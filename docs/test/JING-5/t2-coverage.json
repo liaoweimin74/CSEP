@@ -1,0 +1,58 @@
+{
+  "jira_key": "JING-5",
+  "stage": "T2",
+  "version": "T2 v1.0",
+  "conclusion": "评估完成",
+  "generated_at": "2026-12-27",
+  "baseline": {
+    "t1_doc": "70f94a80-fe07-4882-b459-d9dc8e8f1399",
+    "t1_revision": 4,
+    "t1_version": "v0.3.1",
+    "t1_functional_cases": 27,
+    "t1_api_array": 0,
+    "api_doc": "82828deb-df42-45e0-97f7-bc5844ab6d96",
+    "api_revision": 2,
+    "api_version": "v1.1",
+    "api_cases": 36,
+    "contract_doc": "c785026d-d56c-4778-ac51-3d12077b00ef",
+    "contract_revision": 2,
+    "openapi_version": "1.1.0"
+  },
+  "required_materials": {
+    "ac_source": "评论 01a2b541-954f-7327-a112-8ddcc86c43db（AC-1~AC-6）+ 01a2b54a-d05e-7575-b070-1e07186ff437（OP-1 更新 AC-3）",
+    "t1_cases": "doc 70f94a80-fe07-4882-b459-d9dc8e8f1399 revision 4（Confluence N/A，Multica 工作区文档主副本）",
+    "g2_pass": "评论 01a2b5d8-5310-799b-86a3-d8902b4ae8e6；G3 汇合 PASS 01a2b634-dc07-7d37-be38-45e9138ed410",
+    "frontend_backend_diff": "后端首交 01a2b5f7-d0ec-7476-a4cb-b688847c1934 + 返工 01a2b62a-83e9-7226-a7b1-177d6cad69cb；前端 01a2b602-1c3b-718c-ade2-ae2409bc9489（无 SHA/MR，OP-6 无 git/CI）",
+    "api_contract": "doc c785026d-d56c-4778-ac51-3d12077b00ef revision 2 + docs/backend/JING-5/openapi.json 1.1.0"
+  },
+  "ac_coverage": {
+    "AC-1": { "status": "已覆盖", "t1": ["TC-F-T17-001", "TC-F-T17-002", "TC-F-T17-003", "TC-F-T17-004", "TC-F-T17-005"], "api": ["TC-I-T17-001", "TC-I-T17-002", "TC-I-T17-003", "TC-I-T17-004"], "backend_specs": ["academic-year.spec", "grade-stage.spec", "grade-stage-backfill.spec", "student.service.spec"] },
+    "AC-2": { "status": "已覆盖", "t1": ["TC-F-T17-009", "TC-F-T17-012", "TC-F-T17-016", "TC-F-T17-017", "TC-F-T17-018", "TC-F-T17-023", "TC-F-T17-024"], "api": ["TC-I-T17-027", "TC-I-T17-028", "TC-I-T17-029", "TC-I-T17-030", "TC-I-T17-031", "TC-I-T17-032", "TC-I-T17-033", "TC-I-T17-040"], "backend_specs": ["match-eligibility.spec", "match-processor.spec", "match-query.service.spec", "graduation-match.service.spec"] },
+    "AC-3": { "status": "已覆盖", "t1": ["TC-F-T17-006", "TC-F-T17-007", "TC-F-T17-008", "TC-F-T17-009", "TC-F-T17-010", "TC-F-T17-011", "TC-F-T17-012", "TC-F-T17-013", "TC-F-T17-014", "TC-F-T17-015", "TC-F-T17-027", "TC-F-T17-028"], "api": ["TC-I-T17-011", "TC-I-T17-012", "TC-I-T17-013", "TC-I-T17-014", "TC-I-T17-015", "TC-I-T17-016", "TC-I-T17-017", "TC-I-T17-018", "TC-I-T17-019", "TC-I-T17-037", "TC-I-T17-038", "TC-I-T17-039", "TC-I-T17-040"], "backend_specs": ["academic-year.spec", "graduation-match.service.spec", "student-match.scheduler.spec", "student-match.mailer.spec"] },
+    "AC-4": { "status": "已覆盖", "t1": ["TC-F-T17-021", "TC-F-T17-022", "TC-F-T17-023", "TC-F-T17-024", "TC-F-T17-025"], "api": ["TC-I-T17-005", "TC-I-T17-006", "TC-I-T17-007", "TC-I-T17-008", "TC-I-T17-009", "TC-I-T17-010", "TC-I-T17-015", "TC-I-T17-016", "TC-I-T17-017", "TC-I-T17-018", "TC-I-T17-019"], "backend_specs": ["resume.service.spec", "privacy.service.spec", "student.service.spec", "graduation-match.service.spec"] },
+    "AC-5": { "status": "已覆盖", "t1": ["TC-F-T17-019", "TC-F-T17-020", "TC-F-T17-029"], "api": ["TC-I-T17-020", "TC-I-T17-021", "TC-I-T17-022", "TC-I-T17-023", "TC-I-T17-024", "TC-I-T17-025", "TC-I-T17-026", "TC-I-T17-036", "TC-I-T17-037"], "backend_specs": ["match-query.service.spec", "guidance.service.spec"] },
+    "AC-6": { "status": "已覆盖", "t1": ["TC-F-T17-004", "TC-F-T17-026"], "api": ["TC-I-T17-034", "TC-I-T17-035"], "backend_specs": ["all 29 suites / 389 tests"], "note": "G2.5 N/A（OP-6 无 git/CI），以本地 build/lint/test 输出为证据" }
+  },
+  "t1_revisions": [
+    { "id": "TC-F-T17-012", "action": "修订", "change": "user.status=PENDING → PENDING_REVIEW", "source": "T1 终审 Minor-1" },
+    { "id": "TC-F-T17-018", "action": "修订", "change": "S_INACTIVE(PENDING+...) → PENDING_REVIEW", "source": "T1 终审 Minor-1" },
+    { "id": "TC-F-T17-024", "action": "修订", "change": "预期 3 补 match_auto_enabled=false 断言", "source": "T1 终审 Minor-3" }
+  ],
+  "t2_additional_cases": {
+    "functional": ["TC-F-T17-028", "TC-F-T17-029"],
+    "api": ["TC-I-T17-037", "TC-I-T17-038", "TC-I-T17-039", "TC-I-T17-040"],
+    "total": 6,
+    "json": "test_cases_t2.json",
+    "markdown": "t2-additional-cases.md"
+  },
+  "automation_assets": {
+    "ui_e2e_path": "N/A",
+    "api_manifest": "N/A",
+    "apifox_ids": "N/A",
+    "reason": "工作区无 MULTICA.md §2、无 Apifox 项目/环境/场景凭据、无 git/CI（OP-6）；不臆造路径"
+  },
+  "g25_and_t3": {
+    "g25": "N/A（OP-6：工作区无 git/CI，无 @DevOps 可触发部署）",
+    "t3_mode": "本地验证模式（仅静态 T2 评估完成；T3 执行前不得判验收 PASS）"
+  }
+}

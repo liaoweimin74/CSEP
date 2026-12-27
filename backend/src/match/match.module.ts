@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app.config';
+import { StudentModule } from '../student/student.module';
 import { MatchController } from './match.controller';
 import { MatchQueryController } from './match-query.controller';
 import { MatchQueryService } from './match-query.service';
@@ -20,14 +21,18 @@ import { MatchQueueModule } from './queue/match-queue.module';
  * - MatchQueryController/MatchQueryService（T14）：匹配结果查询接口——学生端推荐岗位
  *   （GET /match/me/jobs[/:jobId]）与企业端推荐学生（GET /match/jobs/:jobId/students[/:studentId]），
  *   默认匹配度降序、可切换时间/薪资排序，6 维明细与匹配理由直接取自 match_results；
+ *   T17 B-1：学生端列表入口注入 GraduationMatchService（惰性兜底自动开启，设计定稿三入口之一）；
  * - semantic/（T12）：EmbeddingService（大模型 embedding API，重试 + 进程内缓存 +
  *   维度校验 + 失败降级）与 SemanticMatchService（两个语义维度打分编排 + pgvector
  *   向量检索，embedding 失败走规则分兜底）；
  * - queue/（T13）：MatchQueueModule——BullMQ 异步匹配流水线（match.calculate /
  *   match.recalculateAll / match.cleanup 任务 + match_results 幂等落库 + 队列监控指标）。
+ *
+ * T17：导入 StudentModule 以向 MatchQueryService 提供 GraduationMatchService；
+ * StudentModule → MatchQueueModule → MatchModule 成环，双方均以 forwardRef 声明。
  */
 @Module({
-  imports: [forwardRef(() => MatchQueueModule)],
+  imports: [forwardRef(() => MatchQueueModule), forwardRef(() => StudentModule)],
   controllers: [MatchController, MatchQueryController],
   providers: [
     MatchService,

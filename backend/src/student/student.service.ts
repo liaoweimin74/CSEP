@@ -11,6 +11,7 @@ import type { AppConfig } from '../config/app.config';
 import { PrismaService } from '../prisma/prisma.service';
 import { MatchQueueService } from '../match/queue/match-queue.service';
 import { NotificationDispatchService } from '../notification/notification-dispatch.service';
+import { GraduationMatchService } from './graduation-match.service';
 import type { StudentRegisterDto } from './dto/student.dto';
 
 /** 邮箱验证码有效期与发送间隔（秒） */
@@ -75,6 +76,7 @@ export class StudentService {
     private readonly config: ConfigService<AppConfig>,
     private readonly matchQueue: MatchQueueService,
     private readonly notificationDispatch: NotificationDispatchService,
+    private readonly graduationMatch: GraduationMatchService,
   ) {}
 
   /** 校内邮箱后缀（可配置；默认 .edu.cn） */
@@ -206,6 +208,7 @@ export class StudentService {
             name: dto.name.trim(),
             major: dto.major.trim(),
             degree: dto.degree,
+            gradeStage: dto.gradeStage,
             enrollmentYear: dto.enrollmentYear,
             graduationYear: dto.graduationYear,
           },
@@ -251,6 +254,7 @@ export class StudentService {
           name: dto.name.trim(),
           major: dto.major.trim(),
           degree: dto.degree,
+          gradeStage: dto.gradeStage,
           enrollmentYear: dto.enrollmentYear,
           graduationYear: dto.graduationYear,
         },
@@ -352,6 +356,17 @@ export class StudentService {
         },
       });
       return row;
+    });
+
+    // T17 惰性兜底（SUG-3）：审核通过即时兜底毕业学年自动开启（eventKey + CAS 幂等，
+    // 与下方 enqueueStudentChanged 共用稳定 jobId，即使均触发也合并为 1 个任务）
+    await this.graduationMatch.ensureAutoEnabledForUser(userId).catch((err: unknown) => {
+      // 兜底失败不阻断审核主流程：次日定时扫描 + 学生端 match-status 兜底补偿
+      this.logger.warn(
+        `审核通过后毕业学年自动开启兜底失败（userId=${userId}）：${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
     });
 
     // T13 触发钩子：审核通过即进入可参与匹配状态（若学生此前已授权企业可见，

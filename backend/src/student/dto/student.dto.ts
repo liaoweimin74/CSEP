@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { AccountStatus } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -16,6 +18,20 @@ import {
 
 /** 学历枚举（EducationLevel 中不含 ANY——ANY 仅用于岗位要求） */
 export const STUDENT_EDUCATION_LEVELS = ['ASSOCIATE', 'BACHELOR', 'MASTER', 'DOCTORATE'] as const;
+
+/** 培养阶段/年级 8 值枚举（与 Prisma TrainingStage 一致：本科大一~大四 / 硕士研一~研三 / 博士） */
+export const TRAINING_STAGE_VALUES = [
+  'BACHELOR_1',
+  'BACHELOR_2',
+  'BACHELOR_3',
+  'BACHELOR_4',
+  'MASTER_1',
+  'MASTER_2',
+  'MASTER_3',
+  'DOCTORATE',
+] as const;
+
+export type TrainingStageValue = (typeof TRAINING_STAGE_VALUES)[number];
 
 /** 审核列表允许筛选的账号状态 */
 export const STUDENT_REVIEW_STATUSES: AccountStatus[] = [
@@ -75,6 +91,14 @@ export class StudentRegisterDto {
   @IsIn(STUDENT_EDUCATION_LEVELS as unknown as string[], { message: '学历取值不正确' })
   degree!: (typeof STUDENT_EDUCATION_LEVELS)[number];
 
+  @ApiProperty({
+    description: '培养阶段/年级（本科大一~大四 / 硕士研一~研三 / 博士）',
+    enum: TRAINING_STAGE_VALUES,
+    example: 'BACHELOR_2',
+  })
+  @IsIn(TRAINING_STAGE_VALUES as unknown as string[], { message: '培养阶段取值不正确' })
+  gradeStage!: TrainingStageValue;
+
   @ApiProperty({ description: '入学年份', example: 2022 })
   @IsInt()
   @Min(2000, { message: '入学年份不正确' })
@@ -132,4 +156,28 @@ export class RejectStudentDto {
   @MinLength(2, { message: '驳回理由至少 2 个字符' })
   @MaxLength(500)
   reason!: string;
+}
+
+/** T17 匹配开关手动开启/关闭（API-5）：仅接收开关布尔值，隐私档位不改写 */
+export class UpdateMatchEnabledDto {
+  @ApiProperty({ description: '企业双向匹配开关（true=开启 / false=关闭）', example: true })
+  /**
+   * D-03（TC-I-019）：M1 全局 ValidationPipe 开启 `enableImplicitConversion:true`
+   * （main.ts:16，M1 既有配置禁改避免回归）。class-transformer 0.5.1 的执行顺序是
+   * **先隐式转换（Boolean(value)）、后 @Transform**——恒等 @Transform 拿到的已是
+   * 转换后的布尔，拦不住 "true"/"false"/1/0 被放行（TC-I-019 实得 200）。
+   * 因此在 transformFn 内改从 `obj`（原始 plain body）取回 raw 值：仅真布尔放行，
+   * 其余（字符串/数字/null/缺失）原样返回保持原类型，由 @IsBoolean 拒绝 →
+   * 400「matchEnabled 须为布尔值」，与契约 v1.1 API-5「缺失/非布尔 400」口径一致。
+   * 行为锁见 student.dto.spec.ts（以与 main.ts 逐项一致的全局 pipe 配置实测）。
+   */
+  @Transform(
+    ({ value, key, obj }) => {
+      const raw: unknown = obj?.[key];
+      return typeof raw === 'boolean' ? value : raw;
+    },
+    { toClassOnly: true },
+  )
+  @IsBoolean({ message: 'matchEnabled 须为布尔值' })
+  matchEnabled!: boolean;
 }

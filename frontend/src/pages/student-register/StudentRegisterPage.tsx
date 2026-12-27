@@ -15,6 +15,7 @@ import {
 import { SafetyCertificateOutlined, MailOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
+import { GRADE_STAGE_OPTIONS, type TrainingStage } from "../../api/student";
 
 const { Text, Title } = Typography;
 
@@ -43,6 +44,7 @@ interface RegisterResponse {
 /**
  * P02 学生注册认证（对应原型 #page-student-register）：
  * 学号 + 校内邮箱验证码注册，提交后进入就业办审核（PENDING_REVIEW）。
+ * T17（F1-01）：新增「培养阶段 / 年级」必选项（8 值枚举，落 students.grade_stage）。
  * 路由（协调会话接线）：/register/student（公开页面，仿 /login 放置在 BasicLayout 之外）。
  */
 export function StudentRegisterPage() {
@@ -83,6 +85,7 @@ export function StudentRegisterPage() {
     code: string;
     major: string;
     degree: string;
+    gradeStage: TrainingStage;
     enrollmentYear: number;
     graduationYear: number;
     password: string;
@@ -97,6 +100,7 @@ export function StudentRegisterPage() {
         code: values.code,
         major: values.major,
         degree: values.degree,
+        gradeStage: values.gradeStage,
         enrollmentYear: values.enrollmentYear,
         graduationYear: values.graduationYear,
         password: values.password,
@@ -248,6 +252,16 @@ export function StudentRegisterPage() {
                   rules={[{ required: true, message: "请选择学历" }]}
                 >
                   <Select placeholder="请选择学历" options={DEGREE_OPTIONS} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  label="培养阶段 / 年级"
+                  name="gradeStage"
+                  rules={[{ required: true, message: "请选择培养阶段" }]}
+                  extra="低年级默认不参与企业双向匹配；进入毕业学年自动开启，可手动提前开启"
+                >
+                  <Select placeholder="请选择培养阶段 / 年级" options={GRADE_STAGE_OPTIONS} />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>

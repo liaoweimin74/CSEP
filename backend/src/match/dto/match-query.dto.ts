@@ -162,15 +162,13 @@ export class EnterpriseMatchStudentsQueryDto {
   city?: string;
 }
 
-/** 路径参数：岗位/学生 UUID 校验（错误信息本地化由全局异常过滤器兜底） */
+/** 路径参数：岗位 UUID 校验（错误信息本地化由全局异常过滤器兜底）。
+ * D-02（TC-I-033）：API-9 企业端明细路径（jobId + studentId）不再走 DTO 校验——
+ * 交叉类型 metatype 非 class 致 ValidationPipe 失效，且 API-9 错误码无 400；
+ * 该路由改为逐值 @Param 提取 + service 入口 UUID 守卫（非法一律 404 不泄露存在性）。
+ * 本 DTO 仍服务 API-7 / API-8（学生端明细、企业端列表），非法 UUID → 400（M1 既有口径）。 */
 export class MatchJobIdParamDto {
   @ApiProperty({ description: '岗位 ID（UUID）' })
   @IsUUID('all', { message: '岗位 ID 格式不正确' })
   jobId!: string;
-}
-
-export class MatchStudentIdParamDto {
-  @ApiProperty({ description: '学生 ID（UUID）' })
-  @IsUUID('all', { message: '学生 ID 格式不正确' })
-  studentId!: string;
 }

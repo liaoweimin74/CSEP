@@ -8,11 +8,16 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { MatchQueryService } from './match-query.service';
 
+/** GraduationMatchService 打桩（B-1 惰性兜底入口；默认无操作） */
+function makeGraduationMock() {
+  return { ensureAutoEnabledForUser: jest.fn(async () => undefined) };
+}
+
 function makePrismaMock() {
   return {
     student: { findUnique: jest.fn() },
     enterprise: { findUnique: jest.fn() },
-    job: { findUnique: jest.fn() },
+    job: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn() },
     matchResult: {
       count: jest.fn(),
       findMany: jest.fn(),
@@ -109,6 +114,7 @@ function makeMatchRow(overrides: Record<string, unknown> = {}) {
       expectedJobDirection: '后端开发',
       updatedAt: new Date('2026-12-20T09:00:00Z'),
       privacyLevel: 'VISIBLE_TO_ENTERPRISE',
+      matchEnabled: true,
       user: { status: 'ACTIVE' },
     },
     ...overrides,
@@ -119,7 +125,7 @@ describe('MatchQueryService · 学生端推荐岗位（GET /match/me/jobs）', (
   it('用户无学生档案时 404', async () => {
     const prisma = makePrismaMock();
     prisma.student.findUnique.mockResolvedValue(null);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     await expect(service.listStudentMatchedJobs(STUDENT_USER_ID, {})).rejects.toThrow(
       new NotFoundException('学生档案不存在，请先完善学生认证资料'),
@@ -129,10 +135,10 @@ describe('MatchQueryService · 学生端推荐岗位（GET /match/me/jobs）', (
 
   it('默认匹配度降序：count/findMany 联查在招岗位，返回数值匹配度与来源标签', async () => {
     const prisma = makePrismaMock();
-    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID });
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
     prisma.matchResult.count.mockResolvedValue(1);
     prisma.matchResult.findMany.mockResolvedValue([makeMatchRow()]);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     const result = await service.listStudentMatchedJobs(STUDENT_USER_ID, {
       sort: 'MATCH',
@@ -164,10 +170,10 @@ describe('MatchQueryService · 学生端推荐岗位（GET /match/me/jobs）', (
 
   it('TIME/SALARY 排序落到岗位字段；筛选条件进入 where', async () => {
     const prisma = makePrismaMock();
-    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID });
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
     prisma.matchResult.count.mockResolvedValue(0);
     prisma.matchResult.findMany.mockResolvedValue([]);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     await service.listStudentMatchedJobs(STUDENT_USER_ID, {
       sort: 'TIME',
@@ -215,14 +221,132 @@ describe('MatchQueryService · 学生端推荐岗位（GET /match/me/jobs）', (
     };
     expect(salaryArg.orderBy[0]).toEqual({ job: { salaryMax: 'desc' } });
   });
+
+  // T17 API-6（REV-3 定稿）：未开启态不读、不计 match_results，相近岗位推荐 + hint
+  it('未开启态（matchEnabled=false）：不读 match_results，返回 null 字段 + hint + 相近岗位（MATCH 降级排序）', async () => {
+    const prisma = makePrismaMock();
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: false });
+    prisma.job.count.mockResolvedValue(2);
+    prisma.job.findMany.mockResolvedValue([
+      {
+        id: JOB_ID,
+        title: 'Java开发工程师',
+        companyName: '星辰科技',
+        salaryMin: 15000,
+        salaryMax: 25000,
+        location: '北京市海淀区',
+        city: '北京',
+        educationRequirement: 'BACHELOR',
+        majorRequirement: null,
+        skillTags: ['Java'],
+        employmentType: 'FULL_TIME',
+        headcount: 2,
+        deadline: new Date('2027-03-01T00:00:00Z'),
+        publishedAt: new Date('2026-12-01T00:00:00Z'),
+        sourceType: 'MANUAL',
+        crawlSource: null,
+        status: 'PUBLISHED',
+      },
+    ]);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
+
+    const result = await service.listStudentMatchedJobs(STUDENT_USER_ID, {
+      sort: 'MATCH',
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(result.matchEnabled).toBe(false);
+    expect(result.hint).toBe('进入毕业学年自动开启，可手动提前开启');
+    expect(result.total).toBe(2);
+    expect(result.items[0]).toMatchObject({
+      matchId: null,
+      matchScore: null,
+      reason: null,
+      computedAt: null,
+    });
+    expect(result.items[0].job.id).toBe(JOB_ID);
+    expect(prisma.matchResult.count).not.toHaveBeenCalled();
+    expect(prisma.matchResult.findMany).not.toHaveBeenCalled();
+
+    // MATCH 默认排序降级为 publishedAt desc, createdAt desc
+    const jobArg = prisma.job.findMany.mock.calls[0][0] as {
+      orderBy: Array<Record<string, unknown>>;
+      where: Record<string, unknown>;
+    };
+    expect(jobArg.orderBy[0]).toEqual({ publishedAt: 'desc' });
+    expect(jobArg.where).toMatchObject({ status: 'PUBLISHED' });
+  });
+
+  // T17 B-1（设计定稿惰性兜底三入口之一，与 match-status / approveStudent 并列）
+  it('B-1 惰性兜底：未开启态首次查询触发 ensureAutoEnabledForUser，开启成功后按最新状态返回开启态', async () => {
+    const prisma = makePrismaMock();
+    const graduation = makeGraduationMock();
+    prisma.student.findUnique
+      .mockResolvedValueOnce({ id: STUDENT_ID, matchEnabled: false }) // 入口首次读取
+      .mockResolvedValueOnce({ id: STUDENT_ID, matchEnabled: true }); // 兜底后重读（模拟 CAS 开启成功）
+    prisma.matchResult.count.mockResolvedValue(1);
+    prisma.matchResult.findMany.mockResolvedValue([makeMatchRow()]);
+    const service = new MatchQueryService(prisma as never, graduation as never);
+
+    const result = await service.listStudentMatchedJobs(STUDENT_USER_ID, {});
+
+    expect(graduation.ensureAutoEnabledForUser).toHaveBeenCalledTimes(1);
+    expect(graduation.ensureAutoEnabledForUser).toHaveBeenCalledWith(STUDENT_USER_ID);
+    expect(result.matchEnabled).toBe(true);
+    expect(result.hint).toBeNull();
+    expect(prisma.job.count).not.toHaveBeenCalled(); // 未走未开启态分支
+  });
+
+  it('B-1：重复查询不重复触发兜底（开启后走开启分支）；兜底失败仅 WARN 不阻断未开启态查询', async () => {
+    const prisma = makePrismaMock();
+    const graduation = makeGraduationMock();
+    // 兜底翻转开关：首次读取 false，之后一律 true（模拟 eventKey + CAS 已决）
+    prisma.student.findUnique
+      .mockResolvedValueOnce({ id: STUDENT_ID, matchEnabled: false })
+      .mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
+    prisma.matchResult.count.mockResolvedValue(0);
+    prisma.matchResult.findMany.mockResolvedValue([]);
+    const service = new MatchQueryService(prisma as never, graduation as never);
+
+    await service.listStudentMatchedJobs(STUDENT_USER_ID, {});
+    await service.listStudentMatchedJobs(STUDENT_USER_ID, {});
+    expect(graduation.ensureAutoEnabledForUser).toHaveBeenCalledTimes(1); // 首次触发、重复不重复
+
+    // 兜底失败（Redis 降级/瞬时异常）：仅 WARN，未开启态 DTO 正常返回
+    const failing = {
+      ensureAutoEnabledForUser: jest.fn(async () => {
+        throw new Error('redis down');
+      }),
+    };
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: false });
+    prisma.job.count.mockResolvedValue(1);
+    prisma.job.findMany.mockResolvedValue([]);
+    const service2 = new MatchQueryService(prisma as never, failing as never);
+    const result = await service2.listStudentMatchedJobs(STUDENT_USER_ID, {});
+    expect(result.matchEnabled).toBe(false);
+    expect(result.hint).toBe('进入毕业学年自动开启，可手动提前开启');
+  });
 });
 
 describe('MatchQueryService · 学生端匹配明细（GET /match/me/jobs/:jobId）', () => {
+  // T17 API-7：未开启态直接 404，不查 match_results（TC-F-T17-019/020）
+  it('未开启态（matchEnabled=false）时 404「匹配未开启，暂不提供匹配分析」，不读 match_results', async () => {
+    const prisma = makePrismaMock();
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: false });
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
+
+    await expect(service.getStudentJobMatch(STUDENT_USER_ID, JOB_ID)).rejects.toThrow(
+      new NotFoundException('匹配未开启，暂不提供匹配分析'),
+    );
+    expect(prisma.matchResult.findUnique).not.toHaveBeenCalled();
+  });
+
   it('结果不存在时 404', async () => {
     const prisma = makePrismaMock();
-    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID });
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
     prisma.matchResult.findUnique.mockResolvedValue(null);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     await expect(service.getStudentJobMatch(STUDENT_USER_ID, JOB_ID)).rejects.toThrow(
       NotFoundException,
@@ -231,20 +355,20 @@ describe('MatchQueryService · 学生端匹配明细（GET /match/me/jobs/:jobId
 
   it('岗位已下架/过期时 404（退出展示）', async () => {
     const prisma = makePrismaMock();
-    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID });
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
     prisma.matchResult.findUnique.mockResolvedValue(
       makeMatchRow({ job: { status: 'OFFLINE', deadline: null, crawlSource: null } }),
     );
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     await expect(service.getStudentJobMatch(STUDENT_USER_ID, JOB_ID)).rejects.toThrow(/不在招/);
   });
 
   it('返回 6 维明细、百分比权重快照与语义元信息；岗位上下文附带、学生为 null', async () => {
     const prisma = makePrismaMock();
-    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID });
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
     prisma.matchResult.findUnique.mockResolvedValue(makeMatchRow());
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     const detail = await service.getStudentJobMatch(STUDENT_USER_ID, JOB_ID);
 
@@ -289,10 +413,10 @@ describe('MatchQueryService · 学生端匹配明细（GET /match/me/jobs/:jobId
 
   it('dimensionReasons 缺失时回退得分列（摘要为空串），不抛错', async () => {
     const prisma = makePrismaMock();
-    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID });
+    prisma.student.findUnique.mockResolvedValue({ id: STUDENT_ID, matchEnabled: true });
     const row = makeMatchRow({ dimensionReasons: null, weightsSnapshot: null });
     prisma.matchResult.findUnique.mockResolvedValue(row);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     const detail = await service.getStudentJobMatch(STUDENT_USER_ID, JOB_ID);
     expect(detail.dimensions.skill).toEqual({ score: 95, summary: '' });
@@ -305,7 +429,7 @@ describe('MatchQueryService · 企业端推荐学生（GET /match/jobs/:jobId/st
   it('用户无企业档案或岗位不属于该企业时 404', async () => {
     const prisma = makePrismaMock();
     prisma.enterprise.findUnique.mockResolvedValue(null);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
     await expect(service.listJobMatchedStudents(ENTERPRISE_USER_ID, JOB_ID, {})).rejects.toThrow(
       new NotFoundException('企业档案不存在，请先完成企业认证'),
     );
@@ -332,7 +456,7 @@ describe('MatchQueryService · 企业端推荐学生（GET /match/jobs/:jobId/st
       status: 'DRAFT',
       deadline: null,
     });
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     await expect(service.listJobMatchedStudents(ENTERPRISE_USER_ID, JOB_ID, {})).rejects.toThrow(
       BadRequestException,
@@ -350,7 +474,7 @@ describe('MatchQueryService · 企业端推荐学生（GET /match/jobs/:jobId/st
     });
     prisma.matchResult.count.mockResolvedValue(1);
     prisma.matchResult.findMany.mockResolvedValue([makeMatchRow()]);
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     const result = await service.listJobMatchedStudents(ENTERPRISE_USER_ID, JOB_ID, {
       sort: 'MATCH',
@@ -368,6 +492,7 @@ describe('MatchQueryService · 企业端推荐学生（GET /match/jobs/:jobId/st
     expect(arg.where.jobId).toBe(JOB_ID);
     expect(arg.where.student).toMatchObject({
       privacyLevel: 'VISIBLE_TO_ENTERPRISE',
+      matchEnabled: true,
       user: { status: 'ACTIVE' },
       major: { contains: '计算机' },
       degree: 'BACHELOR',
@@ -398,7 +523,7 @@ describe('MatchQueryService · 企业端匹配明细（GET /match/jobs/:jobId/st
     const prisma = makePrismaMock();
     mockOwnedJob(prisma);
     prisma.matchResult.findUnique.mockResolvedValue(makeMatchRow());
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
 
     const detail = await service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, OTHER_STUDENT_ID);
 
@@ -431,7 +556,7 @@ describe('MatchQueryService · 企业端匹配明细（GET /match/jobs/:jobId/st
         },
       }),
     );
-    const service = new MatchQueryService(prisma as never);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
     await expect(
       service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, OTHER_STUDENT_ID),
     ).rejects.toThrow(NotFoundException);
@@ -454,8 +579,66 @@ describe('MatchQueryService · 企业端匹配明细（GET /match/jobs/:jobId/st
         },
       }),
     );
+    // T17 API-9：匹配开关关闭的学生不泄露存在性，一律 404
+    prisma.matchResult.findUnique.mockResolvedValue(
+      makeMatchRow({
+        student: {
+          id: OTHER_STUDENT_ID,
+          name: '张明',
+          major: '计算机科学与技术',
+          degree: 'BACHELOR',
+          graduationYear: 2026,
+          school: '本校',
+          skills: [],
+          summary: null,
+          expectedJobDirection: null,
+          updatedAt: new Date('2026-12-20T09:00:00Z'),
+          privacyLevel: 'VISIBLE_TO_ENTERPRISE',
+          matchEnabled: false,
+          user: { status: 'ACTIVE' },
+        },
+      }),
+    );
     await expect(
       service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, OTHER_STUDENT_ID),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('D-02（TC-I-033）：jobId/studentId 非 UUID 一律 404「未找到该学生的匹配结果」，不进 Prisma 不泄露存在性', async () => {
+    const prisma = makePrismaMock();
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
+
+    // jobId 非法 / studentId 非法 / 双非法——修复前直穿 Prisma 抛 Inconsistent column data 500
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, 'not-a-uuid', OTHER_STUDENT_ID),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, 'not-a-uuid'),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, 'not-a-uuid', 'not-a-uuid'),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+
+    // 守卫在任何 DB 访问之前：无 500、无数据面探查（RISK-2 不泄露存在性）
+    expect(prisma.enterprise.findUnique).not.toHaveBeenCalled();
+    expect(prisma.job.findUnique).not.toHaveBeenCalled();
+    expect(prisma.matchResult.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('D-02：合法 UUID 但无匹配结果仍走原 404 语义（守卫不影响既有行为）', async () => {
+    const prisma = makePrismaMock();
+    prisma.enterprise.findUnique.mockResolvedValue({ id: ENTERPRISE_ID, name: '星辰科技' });
+    prisma.job.findUnique.mockResolvedValue({
+      id: JOB_ID,
+      enterpriseId: ENTERPRISE_ID,
+      status: 'PUBLISHED',
+      deadline: null,
+    });
+    prisma.matchResult.findUnique.mockResolvedValue(null);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
+
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, OTHER_STUDENT_ID),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
   });
 });

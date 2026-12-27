@@ -1,0 +1,79 @@
+
+> csep-backend@0.1.0 test
+> jest
+
+PASS src/student/grade-stage-backfill.spec.ts (9.399 s)
+[Nest] 19880  - 2026/12/27 14:21:51    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/3 娆★級锛欻TTP 502锛歡ateway down
+[Nest] 29396  - 2026/12/27 14:21:52     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=3锛?[Nest] 29396  - 2026/12/27 14:21:52    WARN [MatchQueueService] MATCH_QUEUE_ENABLED=false锛屽尮閰嶉槦鍒楀凡鍋滅敤
+PASS src/student/student-match.mailer.spec.ts (10.69 s)
+[Nest] 15312  - 2026/12/27 14:21:52    WARN [StudentMatchMailer] 姣曚笟瀛﹀勾鑷姩寮€鍚偖浠跺彂閫佸け璐ワ紙notificationId=n-fail锛夛細SMTP connection timeout
+PASS src/student/privacy.service.spec.ts (10.853 s)
+[Nest] 19880  - 2026/12/27 14:21:52    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/3 娆★級锛欻TTP 502锛歡ateway down
+PASS src/match/match-query.service.spec.ts (11.214 s)
+[Nest] 40668  - 2026/12/27 14:21:52    WARN [MatchQueryService] match jobs 鎯版€у厹搴曞け璐ワ紙userId=11111111-1111-4111-8111-111111111111锛夛細redis down
+[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?639317
+[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?505636
+[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?567337
+[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?498836
+PASS src/student/graduation-match.service.spec.ts (11.261 s)
+PASS src/guidance/guidance.service.spec.ts (11.255 s)
+PASS src/auth/auth.service.spec.ts
+[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [瀛︾敓娉ㄥ唽] 瀛﹀彿=2023123456 濮撳悕=寮犳槑 宸叉彁浜ゅ鏍革紙userId=u-new锛?[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?301209
+PASS src/student/student.service.spec.ts (11.333 s)
+PASS src/match/queue/match-processor.spec.ts
+[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [瀛︾敓娉ㄥ唽] 閲嶆柊鎻愪氦锛氬鍙?2023123456锛坲serId=u-1锛夊凡鍥炲埌寰呭鏍?[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [瀛︾敓瀹℃牳] 閫氳繃锛歶serId=u-1锛堝鏍镐汉=灏变笟鍔烇級
+[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] match.calculate(STUDENT st-1)锛氬鐢熼€€鍑哄尮閰嶏紝娓呯悊 3 鏉＄粨鏋?[Nest] 28508  - 2026/12/27 14:21:52     LOG [StudentService] [瀛︾敓瀹℃牳] 椹冲洖锛歶serId=u-1 鐞嗙敱=瀛︾睄鏍搁獙鏈€氳繃
+[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] match.calculate(STUDENT st-1)锛氬鐢熼€€鍑哄尮閰嶏紝娓呯悊 0 鏉＄粨鏋?[Nest] 40668  - 2026/12/27 14:21:52    WARN [MatchProcessorService] match.calculate 璺宠繃锛氬鐢熶笉瀛樺湪锛坓one锛?[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] match.calculate(JOB job-1)锛氬矖浣嶉€€鍑哄尮閰嶏紝娓呯悊 12 鏉＄粨鏋?[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] match.calculate(JOB job-1)锛氬矖浣嶉€€鍑哄尮閰嶏紝娓呯悊 1 鏉＄粨鏋?[Nest] 40668  - 2026/12/27 14:21:52    WARN [MatchProcessorService] match.calculate 璺宠繃锛氬矖浣嶄笉瀛樺湪锛坓one锛?[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] 鍏ㄩ噺閲嶇畻瀹屾垚锛? 瀛︾敓 脳 1 宀椾綅锛岃绠?2 瀵癸紝鍐欏叆 2 鏉★紝鑰楁椂 1ms
+[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] 鍏ㄩ噺閲嶇畻瀹屾垚锛? 瀛︾敓 脳 1 宀椾綅锛岃绠?0 瀵癸紝鍐欏叆 0 鏉★紝鑰楁椂 0ms
+[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] 澶遍厤缁撴灉娓呯悊瀹屾垚锛堟噿鎯拌繃鏈熶笅鏋?3 涓矖浣嶏級锛氬矖浣嶄晶 5 鏉?+ 瀛︾敓渚?2 鏉?[Nest] 40668  - 2026/12/27 14:21:52     LOG [MatchProcessorService] match.calculate(STUDENT st-1)锛氬鐢熼€€鍑哄尮閰嶏紝娓呯悊 2 鏉＄粨鏋?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬搷搴?data 鏁伴噺涓嶇锛堟湡鏈?2锛屽疄闄?1锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬搷搴?data 鏁伴噺涓嶇锛堟湡鏈?2锛屽疄闄?1锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬悜閲忓寘鍚潪鏁板€奸」
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬悜閲忓寘鍚潪鏁板€奸」
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氱綉缁滈敊璇細SyntaxError: Unexpected token 'o', "oops" is not valid JSON
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氱綉缁滈敊璇細SyntaxError: Unexpected token 'o', "oops" is not valid JSON
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛欻TTP 503锛歜oom
+PASS src/app.controller.spec.ts
+PASS src/auth/password-reset.service.spec.ts
+PASS src/auth/jwt.strategy.spec.ts
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/3 娆★級锛欻TTP 500锛歠ail-1
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/3 娆★級锛欻TTP 500锛歠ail-2
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 3/3 娆★級锛欻TTP 500锛歠ail-3
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氱綉缁滈敊璇細network down
+PASS src/auth/jwt-roles.guard.spec.ts
+PASS src/match/semantic/embedding.service.spec.ts
+PASS src/match/semantic/semantic-integration.spec.ts (11.956 s)
+[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氳姹傝秴鏃讹紙20ms锛?[Nest] 28232  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氳姹傝秴鏃讹紙20ms锛?[Nest] 19880  - 2026/12/27 14:21:53    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 3/3 娆★級锛欻TTP 502锛歡ateway down
+[Nest] 19880  - 2026/12/27 14:21:53    WARN [SemanticMatchService] 璇箟鎵撳垎闄嶇骇锛堣鍒欏垎鍏滃簳锛夛細HTTP 502锛歡ateway down
+PASS src/match/queue/match-queue-metrics.service.spec.ts
+PASS src/match/match.service.spec.ts
+PASS src/match/match-engine/match-engine.spec.ts
+PASS src/match/semantic/semantic-score.spec.ts
+PASS src/student/academic-year.spec.ts
+PASS src/match/semantic/semantic-match.service.spec.ts
+PASS src/enterprise/enterprise.service.spec.ts
+PASS src/job/job.service.spec.ts (12.153 s)
+PASS src/student/grade-stage.spec.ts
+PASS src/student/match-eligibility.spec.ts
+[Nest] 40004  - 2026/12/27 14:21:53    WARN [SemanticMatchService] 璇箟鎵撳垎闄嶇骇锛堣鍒欏垎鍏滃簳锛夛細HTTP 503锛歲uota
+[Nest] 40004  - 2026/12/27 14:21:53    WARN [SemanticMatchService] pgvector 宀椾綅妫€绱㈠け璐ワ紙杩斿洖绌虹粨鏋滐級锛歞b down
+PASS src/student/resume.service.spec.ts (12.268 s)
+PASS src/application/application.service.spec.ts
+PASS src/match/queue/match-queue.service.spec.ts (13.699 s)
+[Nest] 29396  - 2026/12/27 14:21:55    WARN [MatchQueueService] Redis 涓嶅彲鐢紝鍖归厤闃熷垪闄嶇骇鍋滅敤锛圧edis 杩炴帴瓒呮椂锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55    WARN [MatchQueueService] 鍖归厤浠诲姟鍏ラ槦澶辫触锛坢atch.calculate锛宩obId=match-calc-student-st-1锛夛細redis write failed
+[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 29396  - 2026/12/27 14:21:55    WARN [MatchQueueService] 鍖归厤浠诲姟澶辫触锛?锛?锛夛細boom
+[Nest] 29396  - 2026/12/27 14:21:55     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚壂鎻忓畬鎴愶紙target=2027锛夛細鍊欓€?1锛屽紑鍚?1锛岃烦杩?鍚屽骞村凡鍐? 0锛屽け璐?0锛宒eferred 0锛岄偖浠?PENDING 0锛岃€楁椂 2ms
+[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚壂鎻忓畬鎴愶紙target=2027锛夛細鍊欓€?0锛屽紑鍚?0锛岃烦杩?鍚屽骞村凡鍐? 0锛屽け璐?0锛宒eferred 0锛岄偖浠?PENDING 0锛岃€楁椂 1ms
+[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚壂鎻忓畬鎴愶紙target=2027锛夛細鍊欓€?0锛屽紑鍚?0锛岃烦杩?鍚屽骞村凡鍐? 0锛屽け璐?0锛宒eferred 0锛岄偖浠?PENDING 0锛岃€楁椂 1ms
+[Nest] 16592  - 2026/12/27 14:21:55    WARN [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚け璐ワ紙studentId=s-1锛夛細tx timeout
+[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚壂鎻忓畬鎴愶紙target=2027锛夛細鍊欓€?2锛屽紑鍚?1锛岃烦杩?鍚屽骞村凡鍐? 0锛屽け璐?1锛宒eferred 0锛岄偖浠?PENDING 0锛岃€楁椂 1ms
+[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚壂鎻忓畬鎴愶紙target=2027锛夛細鍊欓€?1锛屽紑鍚?1锛岃烦杩?鍚屽骞村凡鍐? 0锛屽け璐?0锛宒eferred 1锛岄偖浠?PENDING 0锛岃€楁椂 1ms
+[Nest] 16592  - 2026/12/27 14:21:55    WARN [StudentMatchScheduler] deferred 闆嗗悎瓒呰繃涓婇檺 3锛堝綋鍓?4锛夛紝鎴柇淇濈暀鍓?3 鏉★紝浣欓噺渚濊禆鏃㈡湁娓呯悊/鍏ㄩ噺閲嶇畻鍏滃簳
+[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] 姣曚笟瀛﹀勾鑷姩寮€鍚壂鎻忓畬鎴愶紙target=2027锛夛細鍊欓€?2锛屽紑鍚?2锛岃烦杩?鍚屽骞村凡鍐? 0锛屽け璐?0锛宒eferred 4锛岄偖浠?PENDING 0锛岃€楁椂 0ms
+[Nest] 16592  - 2026/12/27 14:21:55    WARN [StudentMatchScheduler] deferred 閲嶇畻琛ラ槦澶辫触锛坰tudentId=b锛夛細redis write failed
+[Nest] 16592  - 2026/12/27 14:21:55     LOG [StudentMatchScheduler] deferred 閲嶇畻琛ラ槦锛氬叆闃?1 涓紙淇濈暀 0 涓緟涓嬫锛?[Nest] 16592  - 2026/12/27 14:21:55    WARN [StudentMatchScheduler] Advisory 閿佽鍏朵粬瀹炰緥鎸佹湁锛坈sep:student-match:scan:2027:2026-10-15锛夛紝鏈疆鎵弿璺宠繃锛堟瘡瀹炰緥閿佸唴鍗曟墽琛岋級
+[Nest] 16592  - 2026/12/27 14:21:55    WARN [StudentMatchScheduler] 鍖归厤闃熷垪涓嶅彲鐢紙闄嶇骇涓級锛屾湰杞瘯涓氬骞磋嚜鍔ㄥ紑鍚壂鎻忚烦杩囷細鐢卞鐢熺 match-status / GET /match/me/jobs 鎯版€у厹搴曡ˉ鍋匡紙B-1 宸叉帴绾匡級
+PASS src/student/student-match.scheduler.spec.ts
+
+Test Suites: 29 passed, 29 total
+Tests:       389 passed, 389 total
+Snapshots:   0 total
+Time:        15.387 s
+Ran all test suites.

@@ -4,9 +4,9 @@
 | --- | --- |
 | **创建者** | Architect-liaoweimin |
 | **创建时间** | 2026-12-27 10:24 |
-| **修订时间** | 2026-12-27 11:05 |
-| **版本** | v0.2 |
-| **状态** | 评审中（第 2 / 3 轮复审待评审） |
+| **修订时间** | 2026-12-27 12:10 |
+| **版本** | v0.3 |
+| **状态** | 评审中（第 3 / 3 轮复审待评审） |
 | **JIRA** | JING-5（T17，父 JING-4） |
 | **上游 PRD** | 《学生就业平台-需求规格说明书-v1.5》（本地 `学生就业平台-需求规格说明书-v1.5.md`，§2.3/§3/§6 F1-01、F2-01、F2-08、F12-04/§6A P02、P11、P12、P17/§7 Student/§8/§9；无 Confluence 页面）；G0 定稿见 JING-5 评论 `01a2b54a-d05e-7575-b070-1e07186ff437` |
 | **关联 T1 用例** | [JING-5 T1 功能用例 — T17 学生年级字段与匹配开关](mention://doc/70f94a80-fe07-4882-b459-d9dc8e8f1399)（v0.2，27 条，`TC-F-T17-001`~`026` + `027`，revision 2） |
@@ -122,7 +122,7 @@ await prisma.$transaction(async (tx) => {
 if (enabled) matchQueue.enqueueStudentChanged(studentId, 'student.match.auto_enable');
 ```
 
-- **并发与幂等证明**：定时扫描与 `GET match-status` / `GET /match/me/jobs` 惰性兜底、回填脚本同时命中同一学生时，① 事务内先查 `eventKey`；② `updateMany` 在 `match_enabled=false` 上取行锁，仅一个事务可翻转成功，其余重评 WHERE 得 `count=0`，不会写第二条通知；③ 提交后 `enqueueStudentChanged` 使用稳定 `studentCalculateJobId(studentId)`，重复入队合并为至多一个待处理任务。若手动关闭与自动开启并发：首次自动开启已写 `eventKey`，关闭后的重开请求被 ① 拦截；若此前从未自动开启（仅手动提前开启后关闭），则本次毕业学年首次自动开启事件允许发生一次，符合「每学年至多一次自动开启」。
+- **并发与幂等证明**：定时扫描与 `GET match-status` / `GET /match/me/jobs` 惰性兜底、回填脚本同时命中同一学生时，① 事务内先查 `eventKey`；② `updateMany` 在 `match_enabled=false` 上取行锁，仅一个事务可翻转成功，其余重评 WHERE 得 `count=0`，不会写第二条通知；③ 提交后 `enqueueStudentChanged` 使用稳定 `studentCalculateJobId(studentId)`，重复入队合并为至多一个待处理任务。若手动关闭与自动开启并发：首次自动开启已写 `eventKey`，关闭后的重开请求被 ① 拦截。**「仅手动提前开启后关闭，则本次毕业学年首次自动开启事件允许发生一次」仅指该关闭发生于毕业学年之前（`PUT match-enabled(false)` 当时不在毕业学年、未写 opt-out 标记）**；毕业学年内的手动关闭一律按 S1 写同键 `MANUAL_DISABLE_OPT_OUT` 标记、按 S2 不重开（与状态机表互为唯一口径，消除 v0.2 字面歧义，SUG-5）。对照单测两条：① 毕业学年前手动开启→关闭→进入毕业学年，自动开启恰一次且站内通知恰 1 条；② 毕业学年内手动开启→关闭（写 opt-out）→次日定时扫描 + `GET match-status` 惰性兜底，均不重开、不新增通知、重复关闭不新增标记（`TC-F-T17-014/024` 断言细化）。
 - **跨学年语义**：`eventKey` 内含 `targetGraduationYear`，按学年天然隔离；`graduationYear == Y + 1` 对固定 4 位毕业年份每个自然学年只成立一次，跨学年后不再命中自动开启。若运维调整 `academicYearStartMonth` 导致 `targetGraduationYear` 变化（SUG-4），视为新学年键需重新判定并输出 WARN；业务上生产固定 `startMonth=9`。
 - **通知与审计必填字段（SUG-1，依据 `schema.prisma`：`Notification.title @db.VarChar(200)`、`content @db.Text` 均 NOT NULL；`AuditLog.result: AuditResult` 必填）**：
 
@@ -132,7 +132,7 @@ if (enabled) matchQueue.enqueueStudentChanged(studentId, 'student.match.auto_ena
 | 邮件事件 `EMAIL` | `毕业学年匹配已自动开启` | `你已进入毕业学年，企业双向匹配已自动开启，请登录学生就业平台完善简历资料。` | `type=SYSTEM`、`channel=EMAIL`、`deliveryStatus=SENT/PENDING`；同上 `eventKey`；未配 SMTP 时 `errorMessage='SMTP_HOST 未配置或 T20 未接入'` |
 | 审计（自动开启） | `student.match.auto_enable` | `毕业学年自动开启匹配（target=<targetGraduationYear>）` | `result:'SUCCESS'`、`actorId:null`、`actorRole:null`、`targetType:'student'`、`targetId:studentId`、`detail={ eventKey, trigger, academicYear, graduationYear }` |
 | 审计（手动开关） | `student.match.manual_enable` / `student.match.manual_disable` | `手动开启/关闭企业双向匹配` | `result:'SUCCESS'`、`actorId:userId`、`actorRole:'STUDENT'`、`targetType:'student'`、`targetId:studentId`、`detail={ eventKey?, trigger:'MANUAL' }` |
-| 关闭 opt-out 标记（毕业学年内手动关闭时写） | `已关闭企业双向匹配` | `你已关闭企业双向匹配，本毕业学年（<targetGraduationYear> 届）不再自动开启；如需参与可手动重新开启。` | `type=SYSTEM`、`channel=IN_APP`、`deliveryStatus=SENT`、`metadata={ eventKey: t17.graduation_auto_enable:<targetGraduationYear>, trigger:'MANUAL_DISABLE_OPT_OUT' }`；零 schema 变更持久化「本学年不自动重开」 |
+| 关闭 opt-out 标记（毕业学年内手动关闭时写，SUG-6 查重） | `已关闭企业双向匹配` | `你已关闭企业双向匹配，本毕业学年（<targetGraduationYear> 届）不再自动开启；如需参与可手动重新开启。` | `type=SYSTEM`、`channel=IN_APP`、`deliveryStatus=SENT`、`metadata={ eventKey: t17.graduation_auto_enable:<targetGraduationYear>, trigger:'MANUAL_DISABLE_OPT_OUT' }`；**写入前按 `userId + metadata.eventKey + trigger='MANUAL_DISABLE_OPT_OUT'` 查重，每学年至多 1 条**（同一学年反复手动开关不产生多条用户可见通知）；零 schema 变更持久化「本学年不自动重开」 |
 
 - **惰性兜底**：`ensureAutoEnabledForUser(userId, now?)` 在以下入口调用（均在 OP-5 边界内）：
   - `GET /api/students/me/match-status`（学生端页面加载时调用，含登录进入学生中心）
@@ -140,19 +140,23 @@ if (enabled) matchQueue.enqueueStudentChanged(studentId, 'student.match.auto_ena
   - `StudentService.approveStudent()` 审核通过即时兜底（见 §6 / SUG-3）
   - 惰性兜底同样只调用 `autoEnableForStudent`，因此与定时任务并发也幂等（`TC-F-T17-010`）。
 
-### 4. 定时扫描唯一宿主与调度生命周期（REV-2）
+### 4. 定时扫描唯一宿主、Worker 触发链路与调度生命周期（REV-2 + REV-5）
 
-**锁定唯一宿主**：`backend/src/student/student-match.scheduler.ts`（`StudentMatchScheduler`）+ `backend/src/student/student-match.queue.ts`（独立轻量 BullMQ `Queue`，队列名 `csep.student-match`；不建 Worker，扫描由调度器自身执行）。M1 的 `MatchQueueService` 自管 `Queue`/`Worker`（`csep.match`，无 BullModule），本设计不与其共用队列、不改 `app.module.ts`，仅由 `StudentModule` 装配并导出接线说明。
+**锁定唯一宿主**：`backend/src/student/student-match.scheduler.ts`（`StudentMatchScheduler`）+ `backend/src/student/student-match.queue.ts`（独立轻量 BullMQ Queue + **最小 Worker**，队列名 `csep.student-match`，模块内装配，不改 `app.module.ts`）。M1 的 `MatchQueueService` 自管 `Queue`/`Worker`（`csep.match`，无 BullModule），本设计不与其共用队列。
+
+- **REV-5 触发链路定稿（选方向 ①）**：BullMQ repeatable job 必须由同名队列的 Worker 消费才会执行，故在 `student-match.queue.ts` 内为 `csep.student-match` 建**最小 Worker**（`concurrency: 1`，`lockDuration: 120_000`，无独立进程），processor 直接调用 `StudentMatchScheduler.runDailyScan(new Date())`。分工：repeatable job 负责「到点唤醒」，Advisory 锁 + `eventKey` + CAS 负责「执行幂等」。不选方向 ②（模块内 `setInterval`/node-cron 本地定时）的理由：与 M1 既有降级/探测/指标体系一致性最低，需自建时区 cron 计算与停机漏跑补偿，且引入第二套定时机制；方向 ① 仅在既有 BullMQ 模式上加一个 Worker，修订面最小。
+- **重启后调度恢复**：repeatable job 的计划存储在 Redis（`bull:csep.student-match:repeat`），进程重启后无需重建即保留；`OnModuleInit` 的 `queue.add(name, {}, { jobId, repeat })` 为幂等 upsert——同 `name + jobId + repeat` 仅刷新同一计划、不产生重复 job，重复启动安全；Worker 随进程启动即恢复消费。若重启跨过 01:00 触发点，该 tick 由 BullMQ 按下一次计划执行，漏跑由惰性兜底 + 次日扫描补偿（扫描按 `graduationYear == target` 全量候选覆盖，漏跑一天不产生永久遗漏）。
 
 | 项 | 定稿值 |
 | --- | --- |
 | job 名 | `student.match.auto_enable_daily` |
 | 固定 repeatable jobId | `student-match:auto-enable-daily`（跨重启/多实例稳定，防重复注册） |
 | repeat 配置 | `repeat: { pattern: '0 1 * * *', tz: config.academicYearTimezone }`（默认 `Asia/Shanghai` 的 01:00，与 OP-1 学年时区同源） |
-| 队列连接 | `connection: { url: config.redisUrl, maxRetriesPerRequest: null }`，`defaultJobOptions: { removeOnComplete: true, removeOnFail: true }` |
-| 生命周期 | `OnModuleInit`：先判 `matchQueueEnabled === false` → 直接标记降级不建 Queue；否则建 Queue、监听 `queue.on('error')` 与 `backend.connection.on('error')`、`withTimeout(3000)` 探测 Redis PING；探测成功调用 `queue.add(name, {}, { jobId, repeat })` 注册 repeatable job；探测失败按 `MatchQueueService` 同口径 `discardQueue` 并 warn 降级。`OnModuleDestroy`：仅 `await queue.close()`，不删除 repeatable job（避免重启丢调度） |
-| Redis 不可用 / `matchQueueEnabled=false` 降级 | 不注册/不执行每日扫描，写 WARN 日志与指标 `student_match_scan_disabled`；由学生端 `match-status` / `/match/me/jobs` 惰性兜底直接走 DB 事务补偿（不依赖 Redis）；匹配重算待 Redis 恢复后经 `enqueueStudentChanged` 或 `POST /api/match/recalculate` 补齐 |
-| 多实例去重 | ① BullMQ repeatable job 同 `jobId` + 同 `repeat.pattern/tz` 在 Redis 中仅注册一份；② 执行前加 Redis  Advisory 锁 `SET csep:student-match:scan:<targetGraduationYear>:<yyyy-MM-dd> <instanceId> NX PX 600000`，`finally` 释放，杜绝多实例同 tick 并发扫描；③ 即便锁异常失效，§3 的 `eventKey` + CAS 仍保证数据幂等 |
+| Queue + Worker | Queue `csep.student-match`：`connection: { url: config.redisUrl, maxRetriesPerRequest: null }`，`defaultJobOptions: { removeOnComplete: true, removeOnFail: true }`；最小 Worker `csep.student-match`：`concurrency: 1`，processor = `await this.scheduler.runDailyScan(new Date())`，异常上抛交 BullMQ 记 failed（`attempts: 1`，次日 repeatable 再触发，扫描自身断点续跑兜底），completed/failed 分别计 `student_match_scan_duration_ms` 与 `student_match_scan_failed` |
+| 生命周期 | `OnModuleInit`：先判 `matchQueueEnabled === false` → 直接标记降级不建 Queue/Worker；否则建 Queue + 最小 Worker、监听 `queue.on('error')` / `worker.on('error')` 与 `backend.connection.on('error')`、`withTimeout(3000)` 探测 Redis PING；探测成功调用 `queue.add(name, {}, { jobId, repeat })` 注册 repeatable job；探测失败按 `MatchQueueService` 同口径 `discardQueue` 并 warn 降级。`OnModuleDestroy`：先 `await worker.close()` 再 `await queue.close()`，不删除 repeatable job（避免重启丢调度） |
+| Redis 不可用 / `matchQueueEnabled=false` 降级 | Queue 与 Worker 均不创建（或探测失败丢弃），repeatable 不注册、每日扫描不执行；写 WARN 日志与指标 `student_match_scan_disabled`；由学生端 `match-status` / `/match/me/jobs` 惰性兜底直接走 DB 事务补偿（不依赖 Redis）；匹配重算待 Redis 恢复后经 `enqueueStudentChanged` 或 `POST /api/match/recalculate` 补齐 |
+| 多实例去重 | ① BullMQ repeatable 同 `jobId` + 同 `repeat.pattern/tz` 在 Redis 中仅注册一份，且同一队列的 job 只会被一个实例的 Worker 取走（每 tick 单实例执行）；② 执行前加 Redis Advisory 锁 `SET csep:student-match:scan:<targetGraduationYear>:<yyyy-MM-dd> <instanceId> NX PX 600000`，`finally` 以 **Lua compare-and-del（值比对后删除，SUG-7）** 释放，杜绝多实例/手动触发并发扫描与锁过期误删；③ 即便锁异常失效，§3 的 `eventKey` + CAS 仍保证数据幂等 |
+| 单测口径（REV-5 新增） | ① Worker 存在且 processor 调用 `runDailyScan`（mock 调度器断言）；② repeatable 注册幂等：重复 `queue.add` 同 `jobId/repeat` 不产生重复计划与重复 job；③ 重启恢复：二次 `OnModuleInit` 后计划仍在、Worker 恢复消费、漏跑 tick 由下次计划/惰性兜底覆盖；④ 降级分支：`matchQueueEnabled=false` 与 Redis 探测失败均不建 Queue/Worker 且记 `student_match_scan_disabled`；⑤ Advisory 锁：获取/并发拒绝/`compare-and-del` 仅删本实例锁值、过期锁不被误删 |
 | 与惰性兜底的关系 | 两者都是 `GraduationMatchService` 的调用入口：定时扫描负责主动批量覆盖，惰性兜底负责 Redis 故障/新注册/过审时的补偿；共用同一 `eventKey`、CAS 与稳定 jobId，不存在两套竞争逻辑 |
 
 ### 5. 批量扫描分页上限、断点续跑、超时与入队背压（REV-4）
@@ -165,7 +169,8 @@ if (enabled) matchQueue.enqueueStudentChanged(studentId, 'student.match.auto_ena
   - 单批内学生处理并发 `studentMatchScanConcurrency=2`（默认），受 DB 连接池与 SMTP 并发上限制约；批间 `await delay(studentMatchEnqueuePaceMs)`（默认 `200ms`）。
 - **入队限速与背压**：
   - 开启成功调用 `matchQueue.enqueueStudentChanged(studentId, 'student.match.auto_enable')`（稳定 jobId 去重）；每批结束限速等待 `studentMatchEnqueuePaceMs`。
-  - 若 `matchQueue.isAvailable === false` 或 `matchQueue.currentQueue.getWaitingCount() > studentMatchQueueBacklogThreshold`（默认 `2000`），本批**跳过重算入队**并累计 `enqueueDeferred`，调用一次 `enqueueCleanup('t17.match_deferred', 'student.match.auto_enable')`（稳定 `CLEANUP_JOB_ID` 去重）兜底清理失配旧分数；队列恢复后由学生端请求或 `POST /api/match/recalculate` 补齐。查询层已有 `matchEnabled === true` 实时复核，延迟重算不会造成越权展示。
+  - 若 `matchQueue.isAvailable === false` 或 `matchQueue.currentQueue.getWaitingCount() > studentMatchQueueBacklogThreshold`（默认 `2000`），本批**跳过重算入队**并累计 `enqueueDeferred`，调用一次 `enqueueCleanup('t17.match_deferred', 'student.match.auto_enable')`（稳定 `CLEANUP_JOB_ID` 去重）兜底清理失配旧分数；查询层已有 `matchEnabled === true` 实时复核，延迟重算不会造成越权展示。
+  - **Deferred 补偿（SUG-7）**：被跳过入队的学生 id 记入 `system_configs` 键 `t17.match_enqueue_deferred`（Json 数组，批间追加去重，上限 10,000 条，溢出转记 WARN 并依赖既有清理/全量重算兜底）；扫描结束时若 `matchQueue.isAvailable` 且 `getWaitingCount() <= studentMatchQueueBacklogThreshold`，对 deferred 集合逐个 `enqueueStudentChanged(studentId, 'student.match.deferred_reenqueue')`（稳定 jobId 去重）并清空集合；次日扫描启动时先执行同样的「低于阈值即补队」检查，避免积压期被开启的学生长期无 `match_results`。
 - **最坏容量估算**：设毕业学年候选学生 N。
   - 游标分页读取：N/100 + 1 次轻量索引查询。
   - 单学生事务：N × ~5~10ms（并发 2 → 5,000 人约 13~25s）；`DB_TX_TIMEOUT_MS=5000` 兜底。
@@ -217,7 +222,7 @@ export function enterpriseMatchEligibleStudentWhere(): Prisma.StudentWhereInput 
 - **P11 基本信息**：`ResumeView.basicInfo` 增 `gradeStage`；`UpdateBasicInfoDto` 增可选 `gradeStage`（`@IsIn`）；`resume.service.ts:updateBasicInfo` 落库；`BasicEducationTabs.tsx` 增可编辑「培养阶段/年级」下拉，学号/校内邮箱保持 `disabled`（`studentNo`/`email` 不在 update DTO 中，服务端无法被改写）。
 - **匹配开关入口（P12 / P17 状态）**：新增 `GET /api/students/me/match-status` 与 `PUT /api/students/me/match-enabled`：
   - `match-status` 返回 `{ gradeStage, graduationYear, privacyLevel, matchEnabled, matchAutoEnabled, matchEnabledAt, academicYear, targetGraduationYear, hint }`；`hint` 在 `matchEnabled=false` 时为「进入毕业学年自动开启，可手动提前开启」。
-  - `PUT match-enabled`：仅更新 `matchEnabled`、`matchAutoEnabled=false`（手动操作）、`matchEnabledAt=now`；**不改 `privacyLevel`**；写 `auditLog(result:'SUCCESS')`；发 `matchQueue.enqueueStudentChanged`；当 `matchEnabled=true && privacyLevel !== 'VISIBLE_TO_ENTERPRISE'` 时响应附 `privacyHint` 引导切换隐私（`TC-F-T17-023/024`）。关闭允许用于自动开启后的撤回（OP-2/§9），并按 §3 在毕业学年内写 opt-out 事件标记（`trigger='MANUAL_DISABLE_OPT_OUT'`）。
+  - `PUT match-enabled`：仅更新 `matchEnabled`、`matchAutoEnabled=false`（手动操作）、`matchEnabledAt=now`；**不改 `privacyLevel`**；写 `auditLog(result:'SUCCESS')`；发 `matchQueue.enqueueStudentChanged`；当 `matchEnabled=true && privacyLevel !== 'VISIBLE_TO_ENTERPRISE'` 时响应附 `privacyHint` 引导切换隐私（`TC-F-T17-023/024`）。关闭允许用于自动开启后的撤回（OP-2/§9），并按 §3 在毕业学年内写 opt-out 事件标记（`trigger='MANUAL_DISABLE_OPT_OUT'`，写入前查重、每学年至多 1 条，SUG-6）。
   - `StudentPrivacyPage.tsx` 增「参与企业双向匹配」独立开关 + 隐私引导提示；P17 页面状态由 `match-status` 提供（P17 UI 归 T25）。
 
 #### AC-5 未开启态 DTO / JSON 契约（唯一判据，对齐 T1 v0.2 M2 / TestReviewer M2）
@@ -271,15 +276,15 @@ export interface MatchedJobList {
 | `backend/src/student/academic-year.ts` | 新增 | 学年 Y 与目标毕业年份纯函数（OP-1 单一事实源） |
 | `backend/src/student/match-eligibility.ts` | 新增 | `ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled` 三条件单一事实源 |
 | `backend/src/student/graduation-match.service.ts` | 新增 | 学年 `eventKey` 查重、CAS 自动开启、通知/邮件事件/审计幂等、断点续跑与背压扫描 |
-| `backend/src/student/student-match.scheduler.ts` | 新增 | **唯一定时扫描宿主**：repeatable job 注册、Redis 探测、Advisory 锁、生命周期 |
-| `backend/src/student/student-match.queue.ts` | 新增 | 独立轻量 `csep.student-match` Queue（无 Worker） |
+| `backend/src/student/student-match.scheduler.ts` | 新增 | **唯一定时扫描宿主**：`runDailyScan` 主体（游标分页/断点续跑/背压）、repeatable job 注册、Redis 探测、Advisory 锁（Lua compare-and-del 释放）、deferred 补偿、生命周期 |
+| `backend/src/student/student-match.queue.ts` | 新增 | 独立 `csep.student-match` Queue + **最小 Worker**（`concurrency: 1`，processor 调 `runDailyScan`，REV-5 方向 ①） |
 | `backend/src/student/student-match.mailer.ts` | 新增 | 复用 `nodemailer` 与 `SMTP_HOST` 配置；10s 超时，未接入时记 `PENDING` 邮件事件 |
 | `backend/src/student/student.service.ts` | 修改 | 注册写 `gradeStage`；过审后惰性兜底自动开启（去重入队） |
 | `backend/src/student/dto/student.dto.ts` | 修改 | `StudentRegisterDto` 增必填 `gradeStage` 与 8 值枚举常量 |
 | `backend/src/student/student.controller.ts` | 修改 | 增 `GET /students/me/match-status`、`PUT /students/me/match-enabled` |
 | `backend/src/student/resume.service.ts`、`dto/resume.dto.ts` | 修改 | `ResumeView.basicInfo` 与 `UpdateBasicInfoDto` 增 `gradeStage` |
 | `backend/src/student/privacy.service.ts`、`privacy.visibility.ts` | 微调 | 隐私逻辑保持独立；匹配专用过滤复用 `match-eligibility.ts` |
-| `backend/src/student/student.module.ts` | 修改 | 注册 `GraduationMatchService`、`StudentMatchMailer`、`StudentMatchScheduler`、轻量 Queue（不改 `app.module.ts`） |
+| `backend/src/student/student.module.ts` | 修改 | 注册 `GraduationMatchService`、`StudentMatchMailer`、`StudentMatchScheduler`、`csep.student-match` Queue + 最小 Worker（不改 `app.module.ts`） |
 | `backend/src/match/queue/match-processor.ts` | 修改 | 资格判定、全量重算、清理钩子加 `matchEnabled`；STUDENT 分支资格 false 时同步清理旧 `match_results` |
 | `backend/src/match/match-query.service.ts`、`dto/match-query.dto.ts` | 修改 | 企业侧资格过滤；学生侧未开启态 `matchScore: number|null` / `reason: string|null` / 顶层 `matchEnabled`/`hint` 契约 |
 | `frontend/src/pages/student-register/StudentRegisterPage.tsx` | 修改 | P02 增必选培养阶段下拉并提交 |
@@ -298,7 +303,7 @@ export interface MatchedJobList {
 | --- | --- | --- | --- | --- | --- |
 | 新注册 / 重新提交 | `POST /students/register` | — | `matchEnabled=false, matchAutoEnabled=false, matchEnabledAt=null` | 无自动开启通知；审计走既有注册日志 | 无 |
 | S0 关闭且本学年无 `eventKey` | 定时扫描 / 惰性兜底 / 回填 | `ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear == Y+1` | `matchEnabled=true, matchAutoEnabled=true, matchEnabledAt=now` | 写 `eventKey` 站内 1 条（尊重 `notifyInApp`）+ 邮件事件 1 条 + `auditLog(result:'SUCCESS')` | 稳定 jobId 入队重算 |
-| S1 已开启（自动或手动提前） | 手动关闭 `PUT match-enabled(false)` | 任意年级/隐私档位 | `matchEnabled=false, matchAutoEnabled=false` | `auditLog(result:'SUCCESS')`；**毕业学年内额外写 `trigger='MANUAL_DISABLE_OPT_OUT'` 且同 `eventKey` 的站内标记**；`privacyLevel` 不变 | 入队重算 + 旧 `match_results` 清理 |
+| S1 已开启（自动或手动提前） | 手动关闭 `PUT match-enabled(false)` | 任意年级/隐私档位 | `matchEnabled=false, matchAutoEnabled=false` | `auditLog(result:'SUCCESS')`；**毕业学年内额外写 `trigger='MANUAL_DISABLE_OPT_OUT'` 且同 `eventKey` 的站内标记（写入前查重，每学年至多 1 条，SUG-6）**；`privacyLevel` 不变 | 入队重算 + 旧 `match_results` 清理 |
 | S2 关闭且本学年 `eventKey` 已存在（自动开启后关闭 / 毕业学年内手动开启后关闭） | 次日定时扫描 / `GET match-status` 惰性兜底 | 同毕业学年 | **不变（不重开、不新增通知、不入队）** | `student_match_scan_skipped_eventkey` +1 | 无 |
 | S3 低年级 / 非 ACTIVE / 非对企业可见 | 手动提前开启 `PUT match-enabled(true)` | 学生主动 | `matchEnabled=true, matchAutoEnabled=false, matchEnabledAt=now` | `auditLog(result:'SUCCESS')`；非对企业可见时响应附 `privacyHint` | 入队重算 |
 | S4 手动提前开启后进入毕业学年且尚无 `eventKey` | 定时扫描 / 惰性兜底 | `ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear == Y+1` | 补齐 `matchAutoEnabled=true` 并写 `eventKey` | 站内 + 邮件事件各 1 条（毕业学年通知一次）+ `auditLog` | 同稳定 jobId 去重 |
@@ -331,8 +336,8 @@ export interface MatchedJobList {
 1. **先迁移**：新增 `20260401000000_t17_grade_match_switch/migration.sql`（§1 DDL），在 PostgreSQL 16 + pgvector 空库执行 `npx prisma migrate deploy && npx prisma generate && npx prisma migrate status`，确认无 drift、无 pending；重复 deploy 验证幂等（`TC-F-T17-004`）。
 2. **纯函数与配置**：新增 `academic-year.ts`、`match-eligibility.ts`；`app.config.ts` 增学年配置（含 `startMonth !== 9` WARN）与扫描批次/超时/背压配置；补单测（1~8 月、9~12 月、8/31 与 9/1、`startMonth=8`、三条件资格矩阵）。
 3. **注册与 P11**：扩展 `StudentRegisterDto`/`StudentService.register()`、`UpdateBasicInfoDto`/`resume.service.ts` 与 `ResumeView`；补单测（8 枚举、必填/非法、落库默认值、学号邮箱不可改）。
-4. **自动开启与通知**：新增 `graduation-match.service.ts`、`student-match.mailer.ts`；单测覆盖 `eventKey` 查重（自动开启后手动关闭不重开、不重复通知）、CAS 并发、邮件超时降级 `PENDING`、非 ACTIVE/非对企业可见跳过、跨学年换键、惰性兜底与定时扫描重合。
-5. **定时宿主**：新增 `student-match.queue.ts`、`student-match.scheduler.ts`；单测覆盖固定 jobId/repeat 注册、`matchQueueEnabled=false` 与 Redis 探测失败降级、Advisory 锁、游标分页与断点续跑、背压跳过入队、指标输出。
+4. **自动开启与通知**：新增 `graduation-match.service.ts`、`student-match.mailer.ts`；单测覆盖 `eventKey` 查重（自动开启后手动关闭不重开、不重复通知）、CAS 并发、邮件超时降级 `PENDING`、非 ACTIVE/非对企业可见跳过、跨学年换键、惰性兜底与定时扫描重合、SUG-5 两条对照用例（毕业学年前手动开启→关闭→进入毕业学年仍自动开启一次 vs 毕业学年内手动关闭→不重开）、SUG-6 opt-out 标记写入前查重（重复关闭不新增标记）。
+5. **定时宿主（REV-5 方向 ①）**：新增 `student-match.queue.ts`（Queue + 最小 Worker `concurrency:1`，processor 调 `runDailyScan`）、`student-match.scheduler.ts`；单测覆盖 Worker 存在性与 processor 调用、固定 jobId/repeat 注册幂等与重启恢复、`matchQueueEnabled=false` 与 Redis 探测失败降级、Advisory 锁获取/拒绝/Lua compare-and-del、游标分页与断点续跑、背压跳过入队与 deferred 补偿、指标输出。
 6. **匹配钩子与 AC-5 契约**：改造 `match-processor.ts`（含资格 false 时清理旧 `match_results`）、`match-query.service.ts`（含未开启态 DTO/JSON 与详情 404）；更新既有单测桩（`MatchStudentRow` 增 `matchEnabled`）与新增未开启态单测。
 7. **开关 API 与模块装配**：`student.controller.ts` 增两个端点 + DTO（含 `auditLog.result:'SUCCESS'`、通知标题正文必填、毕业学年关闭写 opt-out 标记）；`student.module.ts` 装配服务与轻量 Queue；输出 `StudentModule` 接线说明（不改 `app.module.ts`）。
 8. **存量回填**：实现 `backend/prisma/t17-backfill.ts`，在迁移后的库上执行并验证 `TC-F-T17-005`（重跑零重复通知）。
@@ -348,16 +353,21 @@ export interface MatchedJobList {
 
 ### @Tester（T1 v0.2 已 Pass，后续 T2 硬复核）
 
-- 设计 v0.2 采纳「同毕业学年手动关闭后不再自动重开、不重复通知」与 REV-3 未开启态 DTO 契约；按 TestReviewer 第 2 轮与 Leader `01a2b598-5e7d-7ee4-b924-95ded6607c9a` 登记，T2 须按影响范围 `TC-F-T17-005/007/010/012/013/014/015/019/020/024/027` 回改并**重新判门，不得沿用 T1 本轮 PASS**：
+- 设计 v0.3 采纳「同毕业学年手动关闭后不再自动重开、不重复通知」与 REV-3 未开启态 DTO 契约；按 TestReviewer 第 2 轮与 Leader `01a2b598-5e7d-7ee4-b924-95ded6607c9a` 登记，T2 须按影响范围 `TC-F-T17-005/007/010/012/013/014/015/019/020/024/027` 回改并**重新判门，不得沿用 T1 本轮 PASS**：
   - 补断言「毕业学年自动开启后手动关闭 → 次日定时扫描 + `GET match-status` 惰性兜底均不重开、不新增通知」及跨学年换键边界用例；
   - 按 §7 复核 `TC-F-T17-019/020` 的 `matchScore:null, reason:null, matchEnabled:false, hint` 与 `/me/jobs/:jobId` 404；
   - 两项 Minor（TC-021/025 端点、`<targetGraduationYear>` 参数模板）于 T2/S3c 一并补齐。
+- **v0.3 用例断言口径变化（供 Tester T2 回改对齐）**：
+  - REV-5：`TC-F-T17-010/012` 的触发口径明确为「定时扫描由 `csep.student-match` 最小 Worker 消费 repeatable job 触发（`concurrency=1`）」；断言本身不变，仅实现口径澄清。
+  - SUG-5：`TC-F-T17-014/024` 补两条对照断言——毕业学年前手动开启→关闭→进入毕业学年仍自动开启恰一次、通知恰 1 条；毕业学年内手动关闭→不重开、不新增通知。
+  - SUG-6：`TC-F-T17-024` 补「毕业学年内反复手动开关，opt-out 标记通知（`trigger='MANUAL_DISABLE_OPT_OUT'`）至多 1 条」断言。
+  - 其余用例断言口径不变。
 
 ## 非功能需求
 
 - **性能与容量**：游标分页 + 单次 5,000 上限 + 断点续跑 + 并发 2 + SMTP 并发 4 + 入队限速 200ms/批 + 队列等待阈值 2,000 背压；最坏容量与指标见 §5，不引入 N+1 全表打分。
 - **安全与合规（§9）**：学号唯一/校内域邮箱/密码 ≥8 位沿用 M1；未激活不可投递/不被企业查看；隐私档位与开关独立、可随时撤回并留痕；自动开启不绕过隐私档位；通知尊重 `notifyInApp`/`notifyEmail`，`eventKey` 不泄露他校/他人信息；企业侧明细不合规一律 404。
-- **并发与幂等**：学年 `eventKey` 查重 + Student 行 CAS + 稳定 jobId + Redis Advisory 锁；重复触发/多实例/定时与惰性兜底重合均幂等。
+- **并发与幂等**：学年 `eventKey` 查重 + Student 行 CAS + 稳定 jobId + Redis Advisory 锁（Lua compare-and-del 释放，SUG-7）；重复触发/多实例/定时与惰性兜底重合均幂等；repeatable job 经最小 Worker 消费（REV-5 方向 ①），重启后调度自动恢复。
 - **失败与降级**：SMTP 超时/失败记 `PENDING` 不阻断开关与站内通知；BullMQ/Redis 不可用或 `matchQueueEnabled=false` 时定时扫描降级、惰性兜底补偿，匹配重算经队列恢复后补齐；单学生事务失败不中断整批并计入失败指标。
 - **可观测性**：§5 指标表 + `auditLog` + WARN（非 9 月起始月、降级、截断、背压）；后端单测覆盖核心纯函数、状态机与事务分支。
 
@@ -385,7 +395,7 @@ export interface MatchedJobList {
 | FR-1 / BR-1 | P02 年级必选与 8 枚举、注册校验 | `StudentRegisterDto.gradeStage` + P02 Select | Backend 3 / Frontend 1 |
 | FR-2 | P11 维护年级、学号/邮箱不可改 | `ResumeView.basicInfo.gradeStage` + `UpdateBasicInfoDto` 只读约束 | Backend 3 / Frontend 2 |
 | FR-3 / BR-3 | 独立开关、默认关闭、手动提前开启 | `matchEnabled` + `PUT match-enabled` + CAS | Backend 4、7 / Frontend 3 |
-| FR-4 / BR-4 / BR-5 | 毕业学年自动开启 + 站内/邮件通知去重 + 可撤回不重开 | `academic-year.ts` + `GraduationMatchService` + `eventKey` + opt-out 标记 | Backend 2、4、5、7 |
+| FR-4 / BR-4 / BR-5 | 毕业学年自动开启 + 站内/邮件通知去重 + 可撤回不重开 | `academic-year.ts` + `GraduationMatchService` + `eventKey` + opt-out 标记；定时触发经 `csep.student-match` 最小 Worker（REV-5 方向 ①） | Backend 2、4、5、7 |
 | FR-5 | 未开启态相近岗位与提示文案 | `match-status.hint` + `/match/me/jobs` 未开启态完整 DTO/JSON | Backend 6 / Frontend 4 |
 | FR-6 / RISK-1 | 可部署迁移 SQL | T17 迁移 DDL + 空库部署验证 | Backend 1 |
 | FR-7 / BR-2 | 隐私/开关/资格统一适配 | `match-eligibility.ts` + 处理器与查询钩子 + 旧分数清理时机 | Backend 2、6 |
@@ -403,7 +413,7 @@ export interface MatchedJobList {
 | RISK-3 | 邮件网关属 T20，T17 无法真实送达 | 复用 `nodemailer`；未配 SMTP 记 `notifications(channel=EMAIL, PENDING, metadata.eventKey)`，T20 按 `eventKey` 衔接 |
 | RISK-4 | 存量回填不当导致 M1 匹配回归 | 回填脚本幂等分层：仅毕业学年 + 对企业可见补开；前后对比企业推荐列表（`TC-F-T17-005`） |
 | RISK-5 | 无 git/CI，缺 G2.5 部署证据 | OP-6 显式 N/A；以本地 build/lint/单测/迁移命令实际输出为证据 |
-| RISK-6 | BullMQ/Redis 不可用或 `matchQueueEnabled=false` 时每日定时不执行 | 学生端 `match-status` 与 `/match/me/jobs` 惰性兜底补偿；CAS + `eventKey` 保证重合幂等 |
+| RISK-6 | BullMQ/Redis 不可用或 `matchQueueEnabled=false` 时每日定时不执行；进程重启跨过 01:00 触发点 | 惰性兜底（`match-status` / `/match/me/jobs`）+ 次日扫描全量候选覆盖；repeatable 计划存于 Redis 重启不丢、`OnModuleInit` 幂等 upsert；CAS + `eventKey` 保证重合幂等 |
 | RISK-7 | P17 页面尚未由 T25 接线 | 后端 `match-status` 已提供开关状态与提示口径，P17 UI 留 T25，不属本任务 |
 | RISK-8 | `ASSOCIATE`（专科）学历无对应培养阶段枚举 | 回填兜底 `BACHELOR_1` + 日志，列为待确认产品口径（DECISION-5），不阻断 G1/G2 |
 | RISK-9 | 学年切换日批量开启与重算入队峰值（REV-4） | 游标分页 5,000/次上限 + 断点续跑 + 并发/SMTP 超时 + 入队限速与等待阈值背压 + `student_match_*` 指标 |
@@ -419,7 +429,7 @@ export interface MatchedJobList {
 | DECISION-4 | T1 接口用例规划路径与实际 M1 路由不一致 | **采纳以实际 M1 路由为准**；Tester 已在 T1 v0.2（M4）校正为 8 条 `/api` 路由，TestReviewer 第 2 轮核验关闭 |
 | DECISION-5 | `ASSOCIATE`（专科）学历无 8 值培养阶段对应项 | **暂兜底 `BACHELOR_1` + 日志**，列为待确认产品口径，不阻断 G1/G2 |
 
-## 评审回应（对应 ArchReviewer 第 1 / 3 轮 `01a2b555-1db5-736b-b8e8-2b4451065b86`）
+## 评审回应（第 1 / 3 轮 `01a2b555-1db5-736b-b8e8-2b4451065b86`；第 2 / 3 轮 `01a2b5b8-832b-78f3-82b6-85a6d852df87`）
 
 | 编号 | 评审要求摘要 | 本版处理 | 落地章节 |
 | --- | --- | --- | --- |
@@ -431,6 +441,10 @@ export interface MatchedJobList {
 | **SUG-2** | 回填 DECISION 裁决，升版 v0.2，补修订记录与「评审回应」表 | **已采纳**：待决事项表回填 DECISION-1~5 终裁与 OP-5 边界确认；版本升 v0.2、状态「评审中」；新增本节与修订记录 | 元数据、§「待决事项」、§「修订记录」 |
 | **SUG-3** | `approveStudent` 去重入队；明确 `matchEnabled=false` 后旧 `match_results` 清理时机 | **已采纳**：`approveStudent` 先调 `ensureAutoEnabledForUser`，与既有 `enqueueStudentChanged` 共用稳定 `studentCalculateJobId` 合并为 1 个任务；给出 4 层清理时机（入队 → `processRecalculate` STUDENT 分支资格 false 时 `deleteMany` → `processCleanup` OR 增 `matchEnabled:false` → 查询层实时复核），防止重开后读到旧分数 | §6、§「数据与状态」 |
 | **SUG-4** | `academicYearStartMonth` 1~12 取值与 `target=Y+1` 语义约束 | **已采纳**：启动校验 1~12 与合法时区；生产固定 9，非 9 仅测试/运维配置、启动 WARN，上线前须 PM/Leader 确认；T1 `TC-F-T17-008` 属配置测试 | §2、RISK-10 |
+| **REV-5**（第 2 轮，唯一阻断） | `csep.student-match`「不建 Worker」导致 repeatable job 触发链路断裂：repeatable job 必须有同名队列 Worker 消费才执行，需二选一定稿并补「重启后调度恢复」与单测口径 | **已解决（选方向 ①）**：`student-match.queue.ts` 内为 `csep.student-match` 建**最小 Worker**（`concurrency:1`、`lockDuration:120_000`，processor 调 `StudentMatchScheduler.runDailyScan(new Date())`），异常上抛 `attempts:1`、次日 repeatable 再触发；repeatable 负责「到点唤醒」、Advisory 锁 + `eventKey` + CAS 负责「执行幂等」；保留固定 jobId / repeat / 降级 / 指标口径不变。补「重启后调度恢复」：repeatable 计划存于 Redis，`OnModuleInit` 的 `queue.add` 幂等 upsert，重启跨过触发点的漏跑由次日扫描 + 惰性兜底补偿。不选方向 ② 理由：需自建时区 cron 与漏跑补偿、与 M1 既有降级/探测/指标体系一致性最低，方向 ① 修订面最小。单测口径 5 条（Worker/processor、注册幂等、重启恢复、降级、锁） | §4、§「受影响组件」、Backend 5 |
+| **SUG-5**（第 2 轮） | §3「仅手动提前开启后关闭则首次自动开启允许一次」与 S1/S2 状态机字面歧义 | **已采纳**：限定该情形仅指**毕业学年之前**的手动提前开启后关闭（当时无 opt-out 标记）；毕业学年内手动关闭一律按 S1 写标记、按 S2 不重开；补两条对照单测（毕业学年前关闭→进入毕业学年自动开启一次；毕业学年内关闭→不重开不新增通知） | §3 |
+| **SUG-6**（第 2 轮） | opt-out 标记复用 IN_APP 通知行会因反复手动关闭产生重复用户可见通知 | **已采纳**：标记写入前按 `userId + metadata.eventKey + trigger='MANUAL_DISABLE_OPT_OUT'` 查重，每学年至多 1 条；落点在 `PUT match-enabled(false)` 与通知字段表 | §3、§7、§「数据与状态」 |
+| **SUG-7**（第 2 轮） | Advisory 锁释放防误删；背压跳过入队学生的补偿机制 | **已采纳**：① 锁释放改 Lua compare-and-del（`GET` 值 == `instanceId` 才 `DEL`），防锁过期被他实例获取后误删；② 背压跳过入队的学生 id 记入 `system_configs` 键 `t17.match_enqueue_deferred`（追加去重、上限 10,000、溢出 WARN），扫描结束时队列低于阈值即逐个补队（稳定 jobId 去重）并清空，次日扫描启动时先做同样检查 | §4（锁）、§5（deferred） |
 
 ## 修订记录
 
@@ -438,3 +452,4 @@ export interface MatchedJobList {
 | --- | --- | --- | --- |
 | 2026-12-27 | v0.1 | Architect-liaoweimin | 基于 G0 定稿与 M1 现有代码产出初稿；完成 RISK-1 schema↔迁移一致性核对 |
 | 2026-12-27 | v0.2 | Architect-liaoweimin | 按 ArchReviewer 第 1 轮 REV-1~4 / SUG-1~4 原地升版：新增同毕业学年 `eventKey` 查重 + CAS 状态机与手动关闭不重开；锁定 `StudentMatchScheduler` 唯一宿主与 repeatable job 生命周期；定稿 AC-5 未开启态 DTO/JSON 契约；补扫描上限/断点续跑/超时/背压/容量估算与可观测指标；回填 DECISION-1~5、通知/审计必填字段、去重入队与旧分数清理时机、学年起始月约束；补「评审回应」表 |
+| 2026-12-27 | v0.3 | Architect-liaoweimin | 按 ArchReviewer 第 2 轮 REV-5 / SUG-5~7 原地升版：REV-5 选方向 ①，`csep.student-match` 增最小 Worker（`concurrency:1`，processor 调 `runDailyScan`）修复 repeatable 触发链路断裂，补重启后调度恢复说明与 5 条单测口径；SUG-5 限定「手动提前开启后关闭」发生于毕业学年之前并补两条对照单测；SUG-6 opt-out 标记写入前查重（每学年至多 1 条）；SUG-7 Advisory 锁 Lua compare-and-del + deferred 补偿（`system_configs` 键）；「评审回应」表含第 2 轮条目；G0 与 REV-1/3/4 定稿契约未回退 |

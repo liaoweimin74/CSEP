@@ -145,11 +145,16 @@ describe('GuidanceService', () => {
 
     expect(result.total).toBe(1);
     expect(result.items[0].jobId).toBe('job-1');
-    expect(matchQuery.listStudentMatchedJobs).toHaveBeenCalledWith('student-1', {
+    // 传参为 users.id（MatchQueryService 按 userId 查学生档案）；T16 既有缺陷随 T17 B 轮修复
+    expect(matchQuery.listStudentMatchedJobs).toHaveBeenCalledWith('user-1', {
       page: 1,
       pageSize: 100,
       sort: 'MATCH',
     });
+    expect(matchQuery.listStudentMatchedJobs).not.toHaveBeenCalledWith(
+      'student-1',
+      expect.anything(),
+    );
   });
 
   it('非企业可见学生被拒绝，不会触发匹配查询', async () => {
@@ -175,6 +180,8 @@ describe('GuidanceService', () => {
   it('指导内容包含匹配明细、简历差距与岗位相关话术', async () => {
     const result = await service.getGuidance('user-1', 'job-1');
 
+    // 正确传参断言（users.id，非 students.id）：T16 既有缺陷随 T17 B 轮修复
+    expect(matchQuery.getStudentJobMatch).toHaveBeenCalledWith('user-1', 'job-1');
     expect(result.source).toBe('RULE_TEMPLATE');
     expect(result.match.matchScore).toBe(82);
     expect(result.matchReason.join(' ')).toContain('已覆盖：Java、Spring Boot');

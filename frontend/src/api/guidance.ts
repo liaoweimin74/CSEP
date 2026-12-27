@@ -9,10 +9,11 @@ export type GuidanceSource = "AI" | "RULE_TEMPLATE";
 
 export interface GuidanceJobItem {
   jobId: string;
-  matchId: string;
-  matchScore: number;
-  reason: string;
-  computedAt: string;
+  /** T17 双态 DTO：未开启态四个 match 字段为 null（列表仅消费 jobId/job 字段） */
+  matchId: string | null;
+  matchScore: number | null;
+  reason: string | null;
+  computedAt: string | null;
   job: MatchedJobBrief;
 }
 

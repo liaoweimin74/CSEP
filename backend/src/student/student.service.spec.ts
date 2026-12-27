@@ -67,7 +67,17 @@ function makeService(prisma: PrismaMock): StudentService {
   const matchQueue = { enqueueStudentChanged: jest.fn() };
   // F9-02/03 关键事件分发打桩：审核结果 → dispatch（邮件/短信按偏好）
   const notificationDispatch = { dispatch: jest.fn().mockResolvedValue(undefined) };
-  return new StudentService(prisma as unknown as never, config, matchQueue as unknown as never, notificationDispatch as unknown as never);
+  // T17 惰性兜底打桩：审核通过 → 毕业学年自动开启兜底（幂等，默认成功）
+  const graduationMatch = {
+    ensureAutoEnabledForUser: jest.fn(async () => undefined),
+  };
+  return new StudentService(
+    prisma as unknown as never,
+    config,
+    matchQueue as unknown as never,
+    notificationDispatch as unknown as never,
+    graduationMatch as unknown as never,
+  );
 }
 
 /** 取出刚才发送的验证码（service 内部 Map 以学号小写为 key） */
@@ -83,6 +93,7 @@ const registerDto = {
   code: '',
   major: '计算机科学与技术',
   degree: 'BACHELOR' as const,
+  gradeStage: 'BACHELOR_3' as const,
   enrollmentYear: 2022,
   graduationYear: 2026,
   password: 'Passw0rd!',

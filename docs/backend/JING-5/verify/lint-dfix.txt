@@ -1,0 +1,4 @@
+
+> csep-backend@0.1.0 lint:check
+> eslint "{src,apps,libs,test}/**/*.ts"
+

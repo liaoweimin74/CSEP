@@ -12,6 +12,7 @@ function makeStudentRow(overrides: Record<string, unknown> = {}) {
     gender: 'UNDISCLOSED',
     major: '计算机科学与技术',
     degree: 'BACHELOR',
+    gradeStage: 'BACHELOR_3',
     enrollmentYear: 2022,
     graduationYear: 2026,
     school: '本校',
@@ -128,6 +129,8 @@ describe('ResumeService（T06 学生结构化简历）', () => {
       expect(view.basicInfo.name).toBe('张明');
       expect(view.basicInfo.studentNo).toBe('2023123456');
       expect(view.basicInfo.email).toBe('zhangming@university.edu.cn');
+      // T17：培养阶段/年级入 basicInfo（F12 展示，不作匹配开关判据）
+      expect(view.basicInfo.gradeStage).toBe('BACHELOR_3');
       expect(view.educationExperiences).toEqual([]);
       expect(view.skills).toEqual([]);
       expect(view.projects).toEqual([]);

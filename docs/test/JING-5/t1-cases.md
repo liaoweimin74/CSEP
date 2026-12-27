@@ -1,24 +1,24 @@
 # T1 功能用例 — JING-5 T17 学生年级字段与匹配开关
 
-- 版本：v0.2（按 TestReviewer 第 1 轮 M1~M4 + Minor 修订）
+- 版本：v0.3.1（T2 仅回改登记 Minor：TC-012/018 枚举字面量、TC-024 补 match_auto_enabled=false 断言；用例集仍 27 条，AC 覆盖不回退）
 - 生成日期：2026-12-27
-- 状态：待人工审核（阶段 A；XMind / 导入 JIRA：N/A — 本工作区无 Jira 连接，不生成 XMind、不导入）
-- 事实源：《学生就业平台-需求规格说明书-v1.5》§2.3/§3/§6 F1-01/F2-01/F2-08/F12-04/§6A P02/P11/P12/P17/§7 Student/§8/§9；M2任务拆分.md；JING-5 G0 定稿评论；[JING-5 技术设计 v0.1](mention://doc/f7965863-3d64-47e5-85dd-8761bc2df24e)
-- 设计追溯：已核对 [JING-5 技术设计 v0.1](mention://doc/f7965863-3d64-47e5-85dd-8761bc2df24e)（ArchReviewer 第 1 轮 REV-1~4 修订中，终版映射于 T2 复核）
+- 状态：T1 v0.3.1（T2 仅回改登记 Minor：TC-012/018 枚举字面量、TC-024 补 `match_auto_enabled=false` 断言；27 条用例与 AC-1~AC-6 覆盖基线不变；XMind / 导入 JIRA：N/A — 本工作区无 Jira 连接，不生成 XMind、不导入）
+- 事实源：《学生就业平台-需求规格说明书-v1.5》§2.3/§3/§6 F1-01/F2-01/F2-08/F12-04/§6A P02/P11/P12/P17/§7 Student/§8/§9；M2任务拆分.md；JING-5 G0 定稿评论；[JING-5 技术设计 v0.3](mention://doc/f7965863-3d64-47e5-85dd-8761bc2df24e)（revision 3）
+- 设计追溯：已按 [JING-5 技术设计 v0.3](mention://doc/f7965863-3d64-47e5-85dd-8761bc2df24e)（revision 3，ArchReviewer 第 3/3 轮终审 PASS）回改 T1 用例并重新判门；T1 分支本轮 PASS 已失效，不得沿用
 - 平台落地说明：当前工作区未接入 Confluence/Jira 平台 skill 与 Connected Apps，故以 Multica 工作区文档作为主副本，并在 JING-5 评论回传稳定链接与 Markdown 附件
 
-## AC ↔ 设计追溯（初版，基于设计 v0.1）
+## AC ↔ 设计追溯（按设计 v0.3 定稿）
 
-| AC- | 设计章节 | 测试关注点 | 是否进入 T1 验收 |
+| AC- | 设计章节（v0.3） | 测试关注点 | 是否进入 T1 验收 |
 | --- | --- | --- | --- |
-| AC-1 | §1 数据与迁移、实现步骤 Backend 1 | 幂等迁移 DDL、schema↔迁移一致性、8 枚举落库与存量回填 | 是 |
-| AC-2 | §3 资格单一事实源、接口与契约边界（企业端） | `ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled` 三条件过滤与 404 | 是 |
-| AC-3 | §3 OP-1 学年纯函数/单学生原子开启/邮件降级、§4 通知幂等 | `Asia/Shanghai` 学年边界、CAS + `eventKey` 幂等、PENDING 待发 | 是 |
-| AC-4 | §5 P11/P12 匹配开关与隐私独立、接口与契约边界 | `GET match-status` / `PUT match-enabled` 不改隐私、可撤回留痕 | 是 |
-| AC-5 | §5 AC-5 未开启态展示与接口契约 | `matchScore:null, reason:null, matchEnabled:false, hint`、详情 404、前端禁用按匹配度排序 | 是 |
+| AC-1 | §1 数据与迁移、实现步骤 Backend 1/8 | 幂等迁移 DDL、schema↔迁移一致性、8 枚举落库与存量回填（复用 `autoEnableForStudent`） | 是 |
+| AC-2 | §3 资格单一事实源、§7 接口与契约边界（企业端） | `ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled` 三条件过滤与 404 | 是 |
+| AC-3 | §3 OP-1 学年纯函数/状态机/`eventKey` 与 opt-out 查重/通知字段表、§4 最小 Worker repeatable 触发链路、§5 邮件降级 | `Asia/Shanghai` 学年边界、CAS + `eventKey` 幂等、`csep.student-match` 最小 Worker（`concurrency=1`）、SUG-5 对照、SUG-6 每学年至多 1 条标记、PENDING 待发 | 是 |
+| AC-4 | §5 P11/P12 匹配开关与隐私独立、§7 接口与契约边界 | `GET match-status` / `PUT match-enabled` 不改隐私、可撤回留痕、opt-out 不重开 | 是 |
+| AC-5 | §7 REV-3 AC-5 未开启态 DTO/JSON 契约 | `matchScore:null, reason:null, computedAt:null, matchId:null, matchEnabled:false, hint`、`publishedJobWhere` 不读 `match_results`、详情 404、前端禁用按匹配度排序 | 是 |
 | AC-6 | §实现步骤/验证计划 | build/lint/单测及迁移验证命令与实际输出 | 是 |
 
-> 设计有但 AC 无（仅作关注点，不扩写为验收）：定时调度宿主选型、批量扫描背压与容量（REV-2/REV-4）；待设计 v0.2 定稿后于 T2 复核。
+> 设计有但 AC 无（仅作关注点，不扩写为验收）：定时调度宿主选型（REV-5 最小 Worker）、批量扫描背压与 deferred 补偿（REV-4/SUG-7）、Advisory 锁 Lua compare-and-del、`student_match_*` 指标；设计 v0.3 已定稿，实现阶段落实与验证。
 
 ## 修订回应（第 1 轮 TestReviewer → v0.2）
 
@@ -29,6 +29,17 @@
 | M3 | 拆分为「SMTP 已配」（站内 SENT 1 + 邮件 SENT 1，真实送达）与「未配 SMTP/T20 未接入」（站内 SENT 1 + `notifications(channel=EMAIL, deliveryStatus=PENDING, metadata.eventKey=...)` 恰好 1 条）两条独立用例 | TC-F-T17-013、TC-F-T17-027 |
 | M4 | 「接口用例规划」按设计与 M1 实际路由校正（统一 `/api` 前缀，补 `GET match-status`、`PUT match-enabled`、`GET /me/jobs/:jobId`）；功能用例中接口步骤补齐真实端点 | 接口用例规划、TC-F-T17-003/016/017/018/019/020/021/022/023/024/025 |
 | Minor | TC-007 补已开启样本消除矛盾；TC-004 补 shadow DB、Prisma Client 与库列一致性、补丁脚本不重跑确认；TC-005 补幂等重跑步骤替换无步骤的「可回滚」断言；TC-012 补 ACTIVE+ADMIN_ONLY 毕业学年样本（DECISION-1）；补 AC↔设计初版追溯、module 全 `/` 分层、维度列拆分、XMind/JIRA 标注 N/A | 见各用例与文档头尾 |
+
+## 修订回应（v0.2 → v0.3，按技术设计 v0.3 定稿回改并重新判门）
+
+| 编号 | 修订内容 | 涉及用例/章节 |
+| --- | --- | --- |
+| REV-5 | 每日定时扫描触发口径统一改为「`csep.student-match` 最小 Worker（`concurrency=1`）消费 repeatable job」，断言本身不变 | TC-F-T17-006/007/008/010/011/012/013/014/015/027 |
+| REV-1 | 按零 schema 变更 `eventKey=t17.graduation_auto_enable:2027` 状态机复核：事务内先按 `userId + metadata.eventKey` 查重再 CAS、站内与邮件共用 eventKey、通知 title/content 与 `auditLog.result='SUCCESS'` 必填、跨学年换键、定时与惰性兜底并发重合幂等；明确 opt-out 标记与 ALREADY_DECIDED 防重开 | TC-F-T17-005/007/010/012/013/015/024/027 |
+| SUG-5 | 补两条对照断言：毕业学年前手动开启→关闭→进入毕业学年仍自动开启恰一次、站内通知恰 1 条；毕业学年内手动关闭→次日定时扫描 + `GET match-status` 惰性兜底均不重开、不新增通知 | TC-F-T17-014/024 |
+| SUG-6 | 补「毕业学年内反复手动开关，`trigger='MANUAL_DISABLE_OPT_OUT'` 的 opt-out 标记通知按 `userId + eventKey + trigger` 查重、至多 1 条」断言 | TC-F-T17-024 |
+| REV-3 | 按 AC-5 未开启态 DTO 复核：`matchScore/reason/computedAt/matchId` 全 null + 顶层 `matchEnabled:false, hint`、`publishedJobWhere` 仅 PUBLISHED 未过期且不读 `match_results`、MATCH 排序降级发布时间、`total/page/pageSize` 同 M1、详情 404；开启态补 `hint:null` 与数值/理由/明细非空断言 | TC-F-T17-019/020 |
+| Minor | 补齐 `PUT /api/students/me/resume/basic-info`、`PUT /api/students/me/privacy` 真实端点；将 eventKey 参数模板替换为具体年份 2027（`t17.graduation_auto_enable:2027`）并锁定 `2026-09-01 Asia/Shanghai` 时钟 | TC-F-T17-021/022/013/025/027 |
 
 ## AC 覆盖矩阵
 
@@ -163,22 +174,22 @@
 - 覆盖维度：边界场景｜用例类型：功能流程｜优先级：P2
 - 追溯：AC-1 / OP-4 / RISK-4
 - 前置条件：
-  1. 造数：迁移前已存在 M1 存量学生 S_OLD_GRAD（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=当前学年目标毕业年份）、S_OLD_LOW（ACTIVE + VISIBLE_TO_ENTERPRISE + 非毕业年份）、S_OLD_PRIV（ACTIVE + ADMIN_ONLY + 毕业年份）
-- 测试数据：存量 3 类样本：毕业学年对企业可见 / 非毕业学年对企业可见 / 毕业学年仅就业办可见
+  1. 造数：迁移前已存在 M1 存量学生 S_OLD_GRAD（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027）、S_OLD_LOW（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2028）、S_OLD_PRIV（ACTIVE + ADMIN_ONLY + graduationYear=2027）；测试时钟锁定 2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）
+- 测试数据：存量 3 类样本：毕业学年对企业可见 / 非毕业学年对企业可见 / 毕业学年仅就业办可见；eventKey=t17.graduation_auto_enable:2027
 
 **测试步骤：**
 1. 记录迁移前上述 3 名存量学生的 graduationYear、degree、privacyLevel 与 M1 匹配结果
 2. 执行 T17 迁移与回填脚本（npx prisma migrate deploy + npx ts-node prisma/t17-backfill.ts）
-3. 核对 3 名学生的 grade_stage、match_enabled、match_auto_enabled、通知记录
+3. 核对 3 名学生的 grade_stage、match_enabled、match_auto_enabled、通知记录（channel/deliveryStatus/metadata.eventKey/title/content）与 auditLog
 4. 以企业账号登录 /company/students 对比迁移前后推荐学生列表
 5. 再次执行同一回填脚本验证幂等重跑
 
 **预期结果：**
 1. 迁移前基线已记录，可作为回归对照
 2. 迁移与回填成功，无未捕获异常
-3. S_OLD_GRAD 回填对应年级且 match_enabled=true、match_auto_enabled=true，补发 1 条站内 + 1 条邮件事件；S_OLD_LOW 与 S_OLD_PRIV 的 match_enabled=false、无补发通知
+3. S_OLD_GRAD 回填对应年级且 match_enabled=true、match_auto_enabled=true，按 REV-1 状态机复用 autoEnableForStudent 单事务写入：站内 IN_APP SENT 1 条 + 邮件事件 EMAIL 1 条，两条共用 metadata.eventKey=t17.graduation_auto_enable:2027、trigger='GRADUATION_YEAR'、academicYear=2026、graduationYear=2027、reminder='完善资料'，title/content 非空且含「完善简历资料」提醒，auditLog(student.match.auto_enable) result='SUCCESS'；S_OLD_LOW 与 S_OLD_PRIV 的 match_enabled=false、无补发通知、无 eventKey 账本（DECISION-1）
 4. S_OLD_GRAD 保持在企业推荐列表，S_OLD_PRIV 不出现，S_OLD_LOW 不因回填进入推荐列表；M1 既有匹配结果无回归
-5. 重复回填不重复开启、不重复补发通知，各表记录与步骤 3/4 一致
+5. 重复回填命中同 eventKey 查重与 Student 行 CAS（count=0），不重复开启、不重复补发通知，各表记录与步骤 3/4 一致
 
 ---
 
@@ -193,7 +204,7 @@
 
 **测试步骤：**
 1. 将系统当前日期注入为 2026-07-15 23:59（Asia/Shanghai，UTC+8；academicYearTimezone=Asia/Shanghai）
-2. 对 S_GRAD_2026 与 S_LOW_2027 触发每日毕业学年扫描任务
+2. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发每日扫描，对 S_GRAD_2026 与 S_LOW_2027 执行判定
 3. 查询两名学生的 match_enabled、match_auto_enabled、match_enabled_at 与通知记录
 
 **预期结果：**
@@ -214,7 +225,7 @@
 
 **测试步骤：**
 1. 将系统当前日期注入为 2026-09-01 00:00（Asia/Shanghai，UTC+8）
-2. 对 S_GRAD_2027、S_PREV_2026、S_ALREADY_ON_2026 触发每日毕业学年扫描任务
+2. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发每日扫描，对 S_GRAD_2027、S_PREV_2026、S_ALREADY_ON_2026 执行判定
 3. 查询 S_GRAD_2027 与 S_PREV_2026 的 match_enabled、match_auto_enabled 与通知记录
 4. 核对已开启样本 S_ALREADY_ON_2026 的 match_enabled 与通知记录
 
@@ -222,7 +233,7 @@
 1. 系统判定当前属于 2026-2027 学年，目标毕业年份为 2027（9 月学年切换立即生效）
 2. 扫描执行成功
 3. S_GRAD_2027 自动开启并产生通知；S_PREV_2026 不触发自动开启、不产生新通知（前置 matchEnabled=false，学年切换不为已过毕业年份学生自动开启）
-4. 已开启样本 S_ALREADY_ON_2026 保持 match_enabled=true，不因学年切换被静默关闭，且不新增通知
+4. 已开启样本 S_ALREADY_ON_2026 保持 match_enabled=true，不因学年切换被静默关闭，且不新增通知；其旧学年账本 eventKey=t17.graduation_auto_enable:2026 与当前目标 2027 按学年隔离，跨学年换键不误触发/不误关（REV-1）
 
 ---
 
@@ -236,9 +247,9 @@
 - 测试数据：T1=2026-08-31 23:59:59（Asia/Shanghai）；T2=2026-09-01 00:00:00（Asia/Shanghai）；T3=2026-08-05 00:00:00（Asia/Shanghai，startMonth=8）
 
 **测试步骤：**
-1. 注入 T1（Asia/Shanghai）并执行扫描，查询 S_EDGE_2026 与 S_EDGE_2027 的开关与通知
-2. 注入 T2（Asia/Shanghai）并执行扫描，查询两名学生的开关与通知
-3. 引入尚未触发过的独立新样本 S_CFG_2027（不复用已开启样本、不依赖重置），将 academicYearStartMonth 临时改为 8，注入 T3（Asia/Shanghai）执行扫描，查询 S_CFG_2027 的开关、match_auto_enabled 与 notifications 记录
+1. 注入 T1（Asia/Shanghai）并由 csep.student-match 最小 Worker 消费 repeatable job（concurrency=1）触发扫描，查询 S_EDGE_2026 与 S_EDGE_2027 的开关与通知
+2. 注入 T2（Asia/Shanghai）并再次触发扫描，查询两名学生的开关与通知
+3. 引入尚未触发过的独立新样本 S_CFG_2027（不复用已开启样本、不依赖重置），将 academicYearStartMonth 临时改为 8，注入 T3（Asia/Shanghai）触发扫描，查询 S_CFG_2027 的开关、match_auto_enabled 与 notifications 记录
 4. 恢复默认配置 academicYearStartMonth=9
 
 **预期结果：**
@@ -278,18 +289,21 @@
 - 覆盖维度：全量场景｜用例类型：功能流程｜优先级：P2
 - 追溯：AC-3 / FR-4 / OP-1
 - 前置条件：
-  1. 造数 S_CRON（由定时任务触发）与 S_LAZY（跳过定时任务，仅登录/查询触发），均满足毕业学年条件且 matchEnabled=false
-- 测试数据：两种触发路径各 1 名学生，系统日期处于其毕业学年
+  1. 造数 S_CRON（由定时任务触发）与 S_LAZY（跳过定时任务，仅登录/查询触发），均满足 ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027 + matchEnabled=false
+  2. 系统日期=2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）；eventKey=t17.graduation_auto_enable:2027
+- 测试数据：两种触发路径各 1 名学生，另设 1 名两入口并发重合样本；系统处于其毕业学年
 
 **测试步骤：**
-1. 暂停惰性兜底路径，执行每日定时任务，查询 S_CRON 开关与通知
-2. 对 S_LAZY 不执行定时任务，以 S_LAZY 登录系统并进入 学生中心 → 推荐岗位（/student/jobs）
-3. 查询 S_LAZY 开关、通知，并以 E_AUTH 刷新 /company/students
+1. 暂停惰性兜底路径，由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发每日扫描，查询 S_CRON 开关与通知
+2. 对 S_LAZY 不执行定时扫描，以 S_LAZY 登录并调用 GET /api/students/me/match-status 与 GET /api/match/me/jobs（学生中心 → /student/jobs 页面挂载时触发惰性兜底）
+3. 查询 S_LAZY 开关、通知与 auditLog，并以 E_AUTH 刷新 /company/students
+4. 令定时扫描与惰性兜底对同一名未开启毕业学年学生同时命中（并发重合），并重复触发 3 次，核对通知与开关留痕
 
 **预期结果：**
-1. S_CRON 自动开启并产生一次通知
-2. 登录/推荐查询时惰性兜底执行毕业学年判定，页面展示匹配已开启状态
-3. S_LAZY 自动开启、通知仅一次，且出现在企业推荐列表
+1. S_CRON 自动开启并产生一次通知（站内 IN_APP SENT 1 条 + 邮件事件 1 条，共用 metadata.eventKey=t17.graduation_auto_enable:2027）
+2. 两个惰性兜底入口均调用同一 autoEnableForStudent，页面展示匹配已开启状态
+3. S_LAZY 自动开启、通知仅一次，且出现在企业推荐列表；auditLog(student.match.auto_enable) result='SUCCESS'
+4. 定时与惰性兜底共用 eventKey 学年查重 + Student 行 CAS（matchEnabled:false）与稳定 jobId，重复触发不重复开启、不新增通知，通知总数恒为 1（REV-1）
 
 ---
 
@@ -304,7 +318,7 @@
 - 测试数据：枚举与年份交叉 4 组样本
 
 **测试步骤：**
-1. 执行毕业学年扫描
+1. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发毕业学年扫描
 2. 逐一查询 4 名学生的 match_enabled、match_auto_enabled 与通知记录
 
 **预期结果：**
@@ -319,18 +333,18 @@
 - 覆盖维度：异常场景｜用例类型：异常场景｜优先级：P3
 - 追溯：AC-2 / AC-3 / BR-1 / BR-2
 - 前置条件：
-  1. 造数 S_PENDING（user.status=PENDING）、S_DISABLED（user.status=DISABLED）与 S_PRIV_GRAD（ACTIVE + ADMIN_ONLY + graduationYear=目标毕业年份 + matchEnabled=false），三者均处于毕业学年（对应 DECISION-1）
+  1. 造数 S_PENDING（user.status=PENDING_REVIEW）、S_DISABLED（user.status=DISABLED）与 S_PRIV_GRAD（ACTIVE + ADMIN_ONLY + graduationYear=目标毕业年份 + matchEnabled=false），三者均处于毕业学年（对应 DECISION-1）
   2. 系统日期处于其毕业学年
 - 测试数据：ACTIVE 之外两种账号状态 + ACTIVE 但非 VISIBLE_TO_ENTERPRISE 样本
 
 **测试步骤：**
-1. 执行毕业学年扫描与推荐重算，并触发登录/推荐查询惰性兜底
+1. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发每日扫描与推荐重算，并调用 GET /api/students/me/match-status 触发惰性兜底
 2. 查询三名学生 match_enabled 与 notifications 记录
 3. 以 E_AUTH 登录 /company/students 及 GET /api/match/jobs/:jobId/students 检索三名学生
 
 **预期结果：**
 1. 扫描与惰性兜底跳过非 ACTIVE 与非对企业可见账号，无异常报错
-2. 三名学生 match_enabled 均保持 false，且无自动开启站内/邮件通知（含 S_PRIV_GRAD 不误发通知）
+2. 三名学生 match_enabled 均保持 false，且无自动开启站内/邮件通知、无 eventKey=t17.graduation_auto_enable:2027 账本写入（含 S_PRIV_GRAD 不误发通知，DECISION-1）
 3. 企业推荐列表与 GET /api/match/jobs/:jobId/students 均不出现三名学生，明细接口返回 404，符合未激活不可被企业查看与 DECISION-1 约束
 
 ---
@@ -341,19 +355,20 @@
 - 覆盖维度：全量场景｜用例类型：功能流程｜优先级：P1
 - 追溯：AC-3 / FR-4 / OP-3
 - 前置条件：
-  1. 造数 S_NOTIFY（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=目标毕业年份 + matchEnabled=false），邮箱可接收测试邮件
+  1. 造数 S_NOTIFY（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027 + matchEnabled=false），邮箱可接收测试邮件
   2. SMTP 已配置且投递正常（分支 A；分支 B「未配 SMTP / T20 未接入」见 TC-F-T17-027）
-- 测试数据：触发源=毕业学年自动开启；eventKey=t17.graduation_auto_enable:<targetGraduationYear>；通知内容含「完善资料」提醒
+  3. 系统日期=2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）
+- 测试数据：触发源=毕业学年自动开启；eventKey=t17.graduation_auto_enable:2027；academicYear=2026、graduationYear=2027；通知内容含「完善简历资料」提醒
 
 **测试步骤：**
-1. 触发 S_NOTIFY 的毕业学年自动开启
+1. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发 S_NOTIFY 的毕业学年自动开启
 2. 以 S_NOTIFY 登录查看站内通知（通知中心）与邮箱收件箱
-3. 查询 notifications 表，核对 channel、deliveryStatus、metadata.eventKey、标题与正文
+3. 查询 notifications 表与 auditLog，核对 channel、deliveryStatus、metadata.eventKey、trigger、title/content 与 result
 
 **预期结果：**
 1. 开关自动开启成功，matchAutoEnabled=true
-2. 站内出现 1 条毕业学年匹配开启通知并提醒完善资料；邮箱实际收到 1 条邮件，内容一致且指向本人
-3. notifications 中 channel=IN_APP、deliveryStatus=SENT 恰好 1 条，channel=EMAIL、deliveryStatus=SENT 恰好 1 条；两条 metadata.eventKey 均为 t17.graduation_auto_enable:<targetGraduationYear>
+2. 站内出现 1 条「毕业学年匹配已自动开启」通知并提醒完善简历资料；邮箱实际收到 1 条邮件，内容一致且指向本人
+3. notifications 中 channel=IN_APP、deliveryStatus=SENT 恰好 1 条，channel=EMAIL、deliveryStatus=SENT 恰好 1 条；两条共用 metadata.eventKey=t17.graduation_auto_enable:2027、trigger='GRADUATION_YEAR'、academicYear=2026、graduationYear=2027、reminder='完善资料'，title/content 非空且含「完善简历资料」；auditLog(student.match.auto_enable) result='SUCCESS'（REV-1 / SUG-1）
 
 ---
 
@@ -363,19 +378,20 @@
 - 覆盖维度：异常场景｜用例类型：异常场景｜优先级：P1
 - 追溯：AC-3 / FR-4 / OP-3 / RISK-3
 - 前置条件：
-  1. 造数 S_NOTIFY_PENDING（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=目标毕业年份 + matchEnabled=false）
+  1. 造数 S_NOTIFY_PENDING（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027 + matchEnabled=false）
   2. SMTP 未配置或 T20 网关（JING-8）尚未接入（分支 B；分支 A「SMTP 已配」见 TC-F-T17-013）
-- 测试数据：eventKey=t17.graduation_auto_enable:<targetGraduationYear>；deliveryStatus=PENDING
+  3. 系统日期=2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）
+- 测试数据：eventKey=t17.graduation_auto_enable:2027；deliveryStatus=PENDING；errorMessage='SMTP_HOST 未配置或 T20 未接入'
 
 **测试步骤：**
-1. 触发 S_NOTIFY_PENDING 的毕业学年自动开启
+1. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发 S_NOTIFY_PENDING 的毕业学年自动开启
 2. 以 S_NOTIFY_PENDING 登录查看站内通知，并检查邮箱收件箱
-3. 查询 notifications 表按 userId 与 metadata.eventKey 核对 channel、deliveryStatus 与记录条数
+3. 查询 notifications 表与 auditLog，按 userId 与 metadata.eventKey 核对 channel、deliveryStatus、errorMessage 与记录条数
 
 **预期结果：**
 1. 开关自动开启成功，matchAutoEnabled=true，邮件通道未就绪不阻断主流程
-2. 站内出现 1 条毕业学年匹配开启通知并提醒完善资料；邮箱无真实邮件送达
-3. notifications 中 channel=IN_APP、deliveryStatus=SENT 恰好 1 条，且 channel=EMAIL、deliveryStatus=PENDING、metadata.eventKey=t17.graduation_auto_enable:<targetGraduationYear> 恰好 1 条；无未捕获异常，T20 接线后可按 eventKey 补发
+2. 站内出现 1 条「毕业学年匹配已自动开启」通知并提醒完善简历资料；邮箱无真实邮件送达
+3. notifications 中 channel=IN_APP、deliveryStatus=SENT 恰好 1 条，且 channel=EMAIL、deliveryStatus=PENDING、metadata.eventKey=t17.graduation_auto_enable:2027、trigger='GRADUATION_YEAR'、errorMessage='SMTP_HOST 未配置或 T20 未接入' 恰好 1 条；auditLog(student.match.auto_enable) result='SUCCESS'，无未捕获异常，T20 接线后可按 eventKey 补发（REV-1 / SUG-1 / DECISION-3）
 
 ---
 
@@ -385,20 +401,27 @@
 - 覆盖维度：边界场景｜用例类型：功能流程｜优先级：P1
 - 追溯：AC-3 / BR-4
 - 前置条件：
-  1. 造数 S_IDEMP（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=目标毕业年份 + matchEnabled=false）
-- 测试数据：同一学年内重复触发 5 次（定时任务 3 次 + 登录 1 次 + /student/jobs 查询 1 次）
+  1. 造数 S_IDEMP（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027 + matchEnabled=false）、S_PRE_CLOSE（同条件，毕业学年前曾手动开启→关闭）、S_IN_CLOSE（同条件，毕业学年内已开启）
+  2. 系统日期=2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）；eventKey=t17.graduation_auto_enable:2027
+- 测试数据：同一学年内重复触发 5 次（定时任务 3 次 + 登录/查询惰性兜底 2 次）+ SUG-5 两组对照样本
 
 **测试步骤：**
-1. 首次执行毕业学年扫描，记录站内通知与邮件事件数量
-2. 再次连续执行定时任务 2 次
-3. 以 S_IDEMP 登录并连续 2 次打开 /student/jobs，再次触发惰性兜底
-4. 查询通知表、邮件事件表与开关留痕
+1. 由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 首次触发扫描，记录 S_IDEMP 站内通知与邮件事件数量
+2. 再次连续触发定时任务 2 次
+3. 以 S_IDEMP 登录并连续 2 次打开 /student/jobs，触发 GET /api/students/me/match-status 与 GET /api/match/me/jobs 惰性兜底
+4. 查询 S_IDEMP 通知表、邮件事件表与开关留痕
+5. 对照①（SUG-5 毕业学年前关闭）：注入 2026-08-15（毕业学年前，目标毕业年份=2026），对 S_PRE_CLOSE 手动开启后调用 PUT /api/students/me/match-enabled { "matchEnabled": false } 关闭（当时不在毕业学年、不写 opt-out 标记），再注入 2026-09-01 触发扫描并核对开关与通知
+6. 对照②（SUG-5 毕业学年内关闭）：对 S_IN_CLOSE 调用 PUT /api/students/me/match-enabled { "matchEnabled": false } 关闭（写 trigger='MANUAL_DISABLE_OPT_OUT' 同键标记），随后次日定时扫描 + GET /api/students/me/match-status 惰性兜底
+7. 汇总核对三组样本的 notifications.metadata.eventKey 账本与通知条数
 
 **预期结果：**
-1. 首次开启产生 1 条站内通知 + 1 条邮件事件
-2. 重复扫描不重复开启、不新增通知
+1. 首次开启产生 1 条站内通知 + 1 条邮件事件，均带 metadata.eventKey=t17.graduation_auto_enable:2027
+2. 重复扫描先命中同 eventKey 查重与 Student 行 CAS（count=0），不重复开启、不新增通知
 3. 多次登录与查询不新增通知
-4. 通知总数恒为 1、邮件事件总数恒为 1；match_auto_enabled=true 且开启时间不变，幂等键/去重留痕可查
+4. S_IDEMP 通知总数恒为 1、邮件事件总数恒为 1；match_auto_enabled=true 且开启时间不变，幂等键/去重留痕可查
+5. 对照①：S_PRE_CLOSE 因关闭发生于毕业学年之前未写 opt-out 标记，进入毕业学年后自动开启恰一次、站内通知恰 1 条（+ 邮件事件 1 条）
+6. 对照②：S_IN_CLOSE 不重开、不新增自动开启站内/邮件通知，opt-out 标记不重复新增
+7. 三组样本各自按 eventKey 学年隔离，无跨样本串扰（REV-1 / SUG-5）
 
 ---
 
@@ -408,21 +431,22 @@
 - 覆盖维度：异常场景｜用例类型：异常场景｜优先级：P2
 - 追溯：AC-3 / OP-3 / RISK-3
 - 前置条件：
-  1. 造数 S_MAIL_FAIL（满足自动开启条件）
-  2. 模拟 mailer 投递失败/超时，或 T20 网关尚未接线
-- 测试数据：邮件投递失败 1 次后恢复
+  1. 造数 S_MAIL_FAIL（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027 + matchEnabled=false）
+  2. 模拟 SMTP 投递失败/超时（SMTP 已配；未配 SMTP/T20 未接入的降级分支见 TC-F-T17-027）
+  3. 系统日期=2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）
+- 测试数据：eventKey=t17.graduation_auto_enable:2027；邮件投递失败 1 次后恢复
 
 **测试步骤：**
-1. 在邮件通道不可用时触发 S_MAIL_FAIL 自动开启
+1. 在邮件通道不可用时由 csep.student-match 最小 Worker 消费 repeatable job（concurrency=1）触发 S_MAIL_FAIL 自动开启
 2. 查看站内通知、邮件事件/待发状态与日志
-3. 恢复邮件通道后执行重试/补发，再重复执行每日扫描
+3. 恢复邮件通道后按 metadata.eventKey 执行补发，再重复执行每日扫描
 4. 核对最终站内通知与邮件事件总数
 
 **预期结果：**
-1. 自动开启不受邮件故障阻断，match_enabled=true
-2. 站内通知正常送达；邮件记为待发并记录失败原因，无未捕获异常
-3. 恢复后仅补发该待发邮件 1 次；重复扫描不再触发
-4. 站内通知 1 条、邮件成功送达 1 条，无重复骚扰
+1. 自动开启不受邮件故障阻断，match_enabled=true、match_auto_enabled=true，auditLog(student.match.auto_enable) result='SUCCESS'
+2. 站内 IN_APP SENT 通知正常送达；邮件事件保留 channel=EMAIL、deliveryStatus=PENDING、metadata.eventKey=t17.graduation_auto_enable:2027 与 errorMessage，不回滚开关与站内通知，无未捕获异常
+3. 恢复后仅按同 eventKey 补发该待发邮件 1 次（更新为 deliveryStatus=SENT），重复扫描命中 eventKey 查重不再触发新通知/邮件事件
+4. 站内通知 1 条、邮件成功送达 1 条，无重复骚扰（REV-1 / SUG-1 / DECISION-3）
 
 ---
 
@@ -478,7 +502,7 @@
 - 覆盖维度：全量场景｜用例类型：功能流程｜优先级：P2
 - 追溯：AC-2 / BR-1 / BR-2
 - 前置条件：
-  1. 造数 4 人：S_OK（ACTIVE+VISIBLE+true）、S_PRIV（ACTIVE+ADMIN_ONLY+true）、S_INACTIVE（PENDING+VISIBLE+true）、S_OFF（ACTIVE+VISIBLE+false）
+  1. 造数 4 人：S_OK（ACTIVE+VISIBLE+true）、S_PRIV（ACTIVE+ADMIN_ONLY+true）、S_INACTIVE（PENDING_REVIEW+VISIBLE+true）、S_OFF（ACTIVE+VISIBLE+false）
   2. 已认证企业账号 E_AUTH
 - 测试数据：user.status × privacyLevel × matchEnabled 四组组合
 
@@ -502,19 +526,19 @@
 - 前置条件：
   1. 造数 S_LOW_B（BACHELOR_1、ACTIVE + VISIBLE_TO_ENTERPRISE、matchEnabled=false，已完善职业方向意向）
   2. 平台存在已发布在招岗位
-- 测试数据：matchEnabled=false；hint=「进入毕业学年自动开启，可手动提前开启」；items[].matchScore=null, reason=null
+- 测试数据：matchEnabled=false；hint=「进入毕业学年自动开启，可手动提前开启」；items[].matchScore=null, reason=null, computedAt=null, matchId=null；分页 total/page/pageSize 同 M1
 
 **测试步骤：**
 1. 以 S_LOW_B 登录 学生中心 → 推荐岗位（/student/jobs），等待页面挂载拉取 GET /api/students/me/match-status（同时触发惰性兜底）
-2. 调用 GET /api/match/me/jobs，核对列表条目字段与顶层字段
+2. 调用 GET /api/match/me/jobs（分别按 MATCH 与 TIME/SALARY 排序），核对列表条目字段、顶层字段与分页字段
 3. 核对前端匹配度环/进度条展示与「按匹配度排序」控件状态
 4. 对列表中任一 jobId 调用 GET /api/match/me/jobs/:jobId，并查询 match_results 表中该学生的记录
 
 **预期结果：**
 1. 展示相近岗位卡片与提示条「进入毕业学年自动开启，可手动提前开启」，无空白页或报错
-2. GET /api/match/me/jobs 返回相近岗位，每条 item 的 matchScore=null、reason=null，顶层 matchEnabled=false 且 hint=「进入毕业学年自动开启，可手动提前开启」；不读/不计 match_results
+2. GET /api/match/me/jobs 返回 HTTP 200 与相近岗位（复用 publishedJobWhere：仅 PUBLISHED 未过期岗位），每条 item 的 matchScore=null、reason=null、computedAt=null、matchId=null，顶层 matchEnabled=false 且 hint=「进入毕业学年自动开启，可手动提前开启」，total/page/pageSize 同 M1；MATCH 排序降级为发布时间降序、TIME/SALARY 排序保持；不读/不计 match_results（REV-3）
 3. 前端隐藏匹配度环与匹配度进度条，并禁用「按匹配度排序」控件（单一确定状态，不存在二选一）
-4. GET /api/match/me/jobs/:jobId 返回 404（无匹配明细）；match_results 表无该学生新增分数记录
+4. GET /api/match/me/jobs/:jobId 返回 404（不查 match_results）；match_results 表无该学生新增分数记录
 
 ---
 
@@ -525,17 +549,17 @@
 - 追溯：AC-5 / FR-5
 - 前置条件：
   1. 沿用 TC-F-T17-019 的 S_LOW_B，当前 matchEnabled=false
-- 测试数据：matchEnabled=false → true
+- 测试数据：matchEnabled=false → true；开启态 items[].matchScore 为数值、reason/computedAt/matchId 非空
 
 **测试步骤：**
 1. 以 S_LOW_B 登录并在 P12（/student/privacy）调用 PUT /api/students/me/match-enabled 请求 { "matchEnabled": true } 手动开启匹配
-2. 进入 /student/jobs 刷新推荐岗位列表并调用 GET /api/match/me/jobs
+2. 进入 /student/jobs 刷新推荐岗位列表并调用 GET /api/match/me/jobs（按 MATCH 排序）
 3. 对列表中任一 jobId 调用 GET /api/match/me/jobs/:jobId 并进入岗位详情 /jobs/:id 查看匹配面板
 
 **预期结果：**
 1. PUT /api/students/me/match-enabled 返回 200，即时触发匹配重算
-2. 「进入毕业学年自动开启，可手动提前开启」提示消失；GET /api/match/me/jobs 顶层 matchEnabled=true、无 hint，items[].matchScore 为数值且 reason 非空；前端展示匹配度百分比并启用「按匹配度排序」
-3. GET /api/match/me/jobs/:jobId 返回 200 及维度得分明细；详情展示总匹配度、维度得分与匹配理由，与重算结果一致
+2. 「进入毕业学年自动开启，可手动提前开启」提示消失；GET /api/match/me/jobs 返回 200，顶层 matchEnabled=true、hint=null，items[].matchScore 为数值、reason 非空、computedAt/matchId 非空且按匹配度降序；前端展示匹配度百分比并启用「按匹配度排序」（REV-3）
+3. GET /api/match/me/jobs/:jobId 返回 200 及原 P14 维度得分明细；详情展示总匹配度、维度得分与匹配理由，与重算结果一致
 
 ---
 
@@ -549,9 +573,9 @@
 - 测试数据：gradeStage 由 BACHELOR_1 改为 BACHELOR_2；尝试修改学号与校内邮箱
 
 **测试步骤：**
-1. 进入 学生中心 → 简历编辑（/student/resume）→ 基本信息 Tab
+1. 进入 学生中心 → 简历编辑（/student/resume）→ 基本信息 Tab，调用 GET /api/students/me/resume 查看视图
 2. 查看学号、校内邮箱与培养阶段字段状态
-3. 修改培养阶段为「本科大二」，点击保存并刷新页面
+3. 修改培养阶段为「本科大二」，点击保存（调用 PUT /api/students/me/resume/basic-info 提交 { "gradeStage": "BACHELOR_2" }）并刷新页面
 4. 查询 Student 表核对字段
 
 **预期结果：**
@@ -572,13 +596,13 @@
 - 测试数据：清空必填项；接口传 gradeStage="UNKNOWN"
 
 **测试步骤：**
-1. 在 P11 基本信息清空姓名等必填项后点击保存（PUT /api/students/me/resume 的 basic-info）
-2. 通过 PUT /api/students/me/resume（basic-info）以非法 gradeStage="UNKNOWN" 提交基本信息保存
+1. 在 P11 基本信息清空姓名等必填项后点击保存（PUT /api/students/me/resume/basic-info）
+2. 通过 PUT /api/students/me/resume/basic-info 以非法 gradeStage="UNKNOWN" 提交基本信息保存
 3. 刷新 P11 并查询 Student.grade_stage
 
 **预期结果：**
 1. 前端给出必填项校验提示，不提交保存
-2. PUT /api/students/me/resume 返回 400 及字段错误提示，不落库
+2. PUT /api/students/me/resume/basic-info 返回 400 及字段错误提示，不落库
 3. 页面与库中均保持 BACHELOR_2，无部分更新或脏值
 
 ---
@@ -610,22 +634,29 @@
 
 - 所属模块：学生中心/基本信息与隐私开关
 - 覆盖维度：全量场景｜用例类型：功能流程｜优先级：P1
-- 追溯：AC-2 / AC-4 / OP-2 / BR-5
+- 追溯：AC-2 / AC-4 / OP-2 / BR-5 / REV-1 / SUG-5 / SUG-6
 - 前置条件：
-  1. 造数 S_REVOKE（ACTIVE + VISIBLE_TO_ENTERPRISE、matchEnabled=true、matchAutoEnabled=true）与 E_AUTH
-- 测试数据：matchEnabled=true → false；privacyLevel 保持 VISIBLE_TO_ENTERPRISE
+  1. 造数 S_REVOKE（ACTIVE + VISIBLE_TO_ENTERPRISE + graduationYear=2027 + matchEnabled=true + matchAutoEnabled=true）、S_PRE_CLOSE（同条件但在毕业学年前手动开启→关闭）与 E_AUTH
+  2. 系统日期=2026-09-01 00:00（Asia/Shanghai，目标毕业年份=2027）；eventKey=t17.graduation_auto_enable:2027
+- 测试数据：matchEnabled=true → false；privacyLevel 保持 VISIBLE_TO_ENTERPRISE；毕业学年内反复手动开关
 
 **测试步骤：**
 1. 以 E_AUTH 登录 /company/students 确认 S_REVOKE 在推荐列表
 2. 以 S_REVOKE 登录 P12 匹配开关入口，调用 PUT /api/students/me/match-enabled 请求 { "matchEnabled": false } 关闭匹配
-3. 查询 S_REVOKE 的 match_enabled、match_auto_enabled、privacyLevel 与操作留痕（student.match.manual_disable）
+3. 查询 S_REVOKE 的 match_enabled、match_auto_enabled、privacyLevel、操作留痕（student.match.manual_disable）与 opt-out 标记通知
 4. 以 E_AUTH 刷新 /company/students 检索 S_REVOKE
+5. 次日由 csep.student-match 最小 Worker（concurrency=1）消费 repeatable job 触发扫描，并调用 GET /api/students/me/match-status 触发惰性兜底，核对 S_REVOKE 是否重开及通知条数
+6. 毕业学年内以 S_REVOKE 反复手动开关（PUT /api/students/me/match-enabled true/false 连续 3 轮）后再次关闭，核对 opt-out 标记通知条数
+7. 对照（SUG-5）：S_PRE_CLOSE 在毕业学年前手动开启→关闭（未写 opt-out 标记），进入毕业学年后触发扫描，核对自动开启次数与通知条数
 
 **预期结果：**
 1. 关闭前 S_REVOKE 可见于企业推荐列表
 2. 关闭保存成功，页面提示已退出企业匹配
-3. match_enabled=false，privacyLevel 仍为 VISIBLE_TO_ENTERPRISE（开关与隐私独立），留痕记录关闭操作与时间
-4. 实时重算后 S_REVOKE 从企业推荐列表移除
+3. match_enabled=false、match_auto_enabled=false，privacyLevel 仍为 VISIBLE_TO_ENTERPRISE（开关与隐私独立），留痕 student.match.manual_disable（result='SUCCESS'）与关闭时间；写入 1 条 IN_APP SENT 的 opt-out 标记通知（metadata.eventKey=t17.graduation_auto_enable:2027、trigger='MANUAL_DISABLE_OPT_OUT'，提示本毕业学年不再自动开启）
+4. 实时重算后 S_REVOKE 从企业推荐列表移除，旧 match_results 不越权展示
+5. 定时扫描与 GET /api/students/me/match-status 惰性兜底均命中同 eventKey 的 opt-out 标记返回 ALREADY_DECIDED，不重开、不新增自动开启站内/邮件通知（REV-1 / SUG-5）
+6. 反复手动开关按 userId + metadata.eventKey + trigger='MANUAL_DISABLE_OPT_OUT' 查重，opt-out 标记通知至多 1 条，不产生多条用户可见通知（SUG-6）
+7. 对照：S_PRE_CLOSE 因关闭发生于毕业学年之前未写 opt-out 标记，进入毕业学年后自动开启恰一次、站内通知恰 1 条（+ 邮件事件 1 条），与第 5 步形成唯一口径对照（SUG-5）
 
 ---
 
@@ -639,9 +670,9 @@
 - 测试数据：VISIBLE_TO_ENTERPRISE → ADMIN_ONLY → PRIVATE → VISIBLE_TO_ENTERPRISE
 
 **测试步骤：**
-1. 以 S_PRIV_SWITCH 登录 /student/privacy，确认当前「对企业可见」，以 E_AUTH 确认其在推荐列表
-2. 依次切换为「仅就业办可见」「完全隐私」，每次保存后以 E_AUTH 刷新 /company/students 检索
-3. 切回「对企业可见」并保存，以 E_AUTH 再次刷新检索
+1. 以 S_PRIV_SWITCH 登录 /student/privacy，调用 GET /api/students/me/privacy 确认当前「对企业可见」，以 E_AUTH 确认其在推荐列表
+2. 依次调用 PUT /api/students/me/privacy（请求体 { "privacyLevel": "ADMIN_ONLY" } / { "privacyLevel": "PRIVATE" }）切换为「仅就业办可见」「完全隐私」，每次保存后以 E_AUTH 刷新 /company/students 检索
+3. 调用 PUT /api/students/me/privacy 请求 { "privacyLevel": "VISIBLE_TO_ENTERPRISE" } 切回「对企业可见」并保存，以 E_AUTH 再次刷新检索
 
 **预期结果：**
 1. 初始仅「对企业可见」时在推荐列表
@@ -670,17 +701,17 @@
 3. 变更文件均在 OP-5 允许目录内，共享文件未被修改，输出实际命令与完整结果可供 Leader 复跑
 
 ---
-## 接口用例规划（并行，待 API 契约就绪；以实际 M1 路由为准，DECISION-4）
+## 接口用例规划（并行，以 API 契约 v1.0 与实际 M1 路由为准，DECISION-4 已关闭）
 
-当前 API 契约尚未发布，按 generation-workflow 规则**不生成占位接口用例**；API 契约与 Apifox 场景在 S3c 并行阶段按契约补齐。以下路径已按设计「接口与契约边界」及 M1 实际 Controller 路由校正（统一 `/api` 前缀）：
+API 契约 v1.0 已回传（[JING-5 API 契约](mention://doc/c785026d-d56c-4778-ac51-3d12077b00ef)，本地 `docs/backend/JING-5/openapi.json`）；按 generation-workflow 规则**本 T1 阶段不生成占位接口用例**，实际接口用例与 Apifox 场景在 S3c 并行阶段按契约补齐。以下路径已按设计 v0.3 §7、API 契约 v1.0 与 M1 实际 Controller 路由校正（统一 `/api` 前缀）：
 1. `POST /api/students/register`：gradeStage 必填/8 值枚举校验、落库字段与默认值（AC-1）
-2. `GET/PUT /api/students/me/resume`（`basic-info`）：年级维护、学号/邮箱不在 DTO 不可改（AC-4）
+2. `GET /api/students/me/resume`、`PUT /api/students/me/resume/basic-info`：年级维护、学号/邮箱不在 DTO 不可改（AC-4）
 3. `GET /api/students/me/match-status`：返回 gradeStage / graduationYear / privacyLevel / matchEnabled / matchAutoEnabled / matchEnabledAt / academicYear / targetGraduationYear / hint，并触发惰性兜底（AC-3/AC-5）
-4. `PUT /api/students/me/match-enabled`：{ matchEnabled: boolean } → 独立开关、不改 privacyLevel、附 privacyHint、写审计与重算入队（AC-2/AC-4）
-5. `GET /api/students/me/privacy` 及档位/授权接口：契约不变，与开关独立（AC-4）
-6. `GET /api/match/me/jobs`、`GET /api/match/me/jobs/:jobId`：未开启态列表返回相近岗位 `matchScore:null, reason:null` + `matchEnabled:false` + `hint`，明细 404（AC-5）
+4. `PUT /api/students/me/match-enabled`：{ matchEnabled: boolean } → 独立开关、不改 privacyLevel、条件性 privacyHint、写审计与重算入队、毕业学年内关闭写 opt-out 标记（AC-2/AC-4）
+5. `GET/PUT /api/students/me/privacy` 及档位/授权接口：契约不变，与开关独立（AC-4）
+6. `GET /api/match/me/jobs`、`GET /api/match/me/jobs/:jobId`：未开启态列表返回相近岗位 `matchId/matchScore/reason/computedAt:null` + `matchEnabled:false` + `hint`，明细 404（AC-5）
 7. `GET /api/match/jobs/:jobId/students`、`GET /api/match/jobs/:jobId/students/:studentId`：企业侧只返回 `ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled=true` 学生，不合规明细 404（AC-2）
-8. 毕业学年定时扫描/惰性兜底与通知幂等（内部服务，`metadata.eventKey=t17.graduation_auto_enable:<targetGraduationYear>`，AC-3）
+8. 毕业学年定时扫描（`csep.student-match` 最小 Worker 消费 repeatable job，`concurrency=1`）/惰性兜底与通知幂等（内部服务，`metadata.eventKey=t17.graduation_auto_enable:2027`，AC-3）
 
 Apifox 项目/环境/场景 ID：N/A（工作区未接入 Apifox 项目凭据，契约就绪后补录）。
 
@@ -746,11 +777,11 @@ Apifox 项目/环境/场景 ID：N/A（工作区未接入 Apifox 项目凭据，
 
 ## 待确认项
 
-1. 设计 v0.1 已回传（上表为初版追溯）；ArchReviewer 第 1 轮 REV-1~4 修订中，终版 AC ↔ 设计章节映射与状态机口径于 T2 复核。其中 REV-1 指出「自动开启幂等与手动关闭后可撤回」需在 v0.2 收敛，影响 TC-F-T17-014/015/024 的幂等断言，届时复核用例。
-2. `MULTICA.md §2` 与 Apifox 项目凭据缺失，e2e 路径与接口自动化 manifest 暂不落库。
-3. OP-2~OP-6 为 Leader 依推荐项定稿（非人类明示批准）；DECISION-1/3/4/5 由 Leader 裁决，复议窗口延续至 G1 评审。
+1. 设计 v0.3 已定稿（[文档](mention://doc/f7965863-3d64-47e5-85dd-8761bc2df24e) revision 3，ArchReviewer 第 3/3 轮终审 PASS），AC ↔ 设计章节追溯与 REV-1/REV-3/REV-5/SUG-5/SUG-6 断言已全部回改；本版 T1 分支须重新判门，不沿用 v0.2 PASS。
+2. `MULTICA.md §2` 与 Apifox 项目凭据缺失，e2e 路径与接口自动化 manifest 暂不落库；API 契约 v1.0 已发布，接口用例于 S3c 按契约补齐。
+3. OP-2~OP-6 为 Leader 依推荐项定稿（非人类明示批准）；DECISION-1/3/4/5 由 Leader 裁决，复议窗口至 G1 评审已关闭；OBS-1/OBS-2 为非阻断观察，转交实现阶段参考。
 
 ## 交付语
 
-状态：待人工审核（主副本 v0.2 已更新，待 TestReviewer 第 2/3 轮复审）
+状态：T1 v0.3.1 已按 T2 登记 Minor 回改（TC-012/018 枚举字面量、TC-024 补 `match_auto_enabled=false` 断言），用例集 27 条与 AC-1~AC-6 覆盖不变；T2 增量用例与覆盖率评估另册落盘
 XMind / 导入 JIRA：N/A（本工作区无 Jira 连接；不生成 XMind、不导入）

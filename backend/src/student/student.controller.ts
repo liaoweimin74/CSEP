@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
@@ -11,13 +21,18 @@ import {
   SendRegisterCodeDto,
   StudentRegisterDto,
   StudentReviewQueryDto,
+  UpdateMatchEnabledDto,
 } from './dto/student.dto';
 import { StudentService } from './student.service';
+import { GraduationMatchService } from './graduation-match.service';
 
 @ApiTags('学生')
 @Controller('students')
 export class StudentController {
-  constructor(private readonly studentService: StudentService) {}
+  constructor(
+    private readonly studentService: StudentService,
+    private readonly graduationMatch: GraduationMatchService,
+  ) {}
 
   /** P02 第一步：发送校内邮箱验证码（公开接口，注册流程内调用） */
   @Public()
@@ -79,5 +94,49 @@ export class StudentController {
       return this.studentService.rejectStudent(userId, dto.reason, { id: '', name: '系统' });
     }
     return this.studentService.rejectStudent(userId, dto.reason, { id: user.id, name: user.name });
+  }
+
+  // -------------------------------------------------------------------------
+  // T17 企业双向匹配开关（API-4 / API-5 · F2-08 v1.1）
+  // -------------------------------------------------------------------------
+
+  /** P12：匹配开关状态（调用即触发毕业学年惰性兜底，SUG-3） */
+  @UseGuards(JwtRolesGuard)
+  @Get('me/match-status')
+  @ApiBearerAuth()
+  @Roles('STUDENT')
+  @ApiOperation({
+    summary: '读取当前学生企业双向匹配开关状态（毕业学年学生触发惰性自动开启；hint 仅关闭态返回）',
+  })
+  async getMatchStatus(@CurrentUser() user: RequestUser | undefined) {
+    this.assertStudent(user);
+    return this.graduationMatch.getMatchStatusForUser(user.id);
+  }
+
+  /** P12：手动开启/关闭匹配开关（可撤回；不改隐私档位，OP-2） */
+  @UseGuards(JwtRolesGuard)
+  @Put('me/match-enabled')
+  @ApiBearerAuth()
+  @Roles('STUDENT')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      '手动开启/关闭企业双向匹配（可随时撤回；不修改隐私档位；毕业学年内关闭会写本学年 opt-out 标记，不再自动重开）',
+  })
+  async updateMatchEnabled(
+    @Body() dto: UpdateMatchEnabledDto,
+    @CurrentUser() user: RequestUser | undefined,
+  ) {
+    this.assertStudent(user);
+    return this.graduationMatch.updateMatchEnabledForUser(user.id, dto.matchEnabled);
+  }
+
+  /** 学生端点守卫共用：与 M1 assertUser 同口径（角色收窄由 @Roles + JwtRolesGuard 承担） */
+  private assertStudent(user: RequestUser | undefined): asserts user is RequestUser & {
+    id: string;
+  } {
+    if (!user?.id) {
+      throw new BadRequestException('未登录或身份信息缺失');
+    }
   }
 }

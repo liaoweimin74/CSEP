@@ -21,7 +21,14 @@ import dayjs from "dayjs";
 import type { Dayjs } from "dayjs";
 import { useNavigate } from "react-router-dom";
 import { api } from "../../api/client";
-import type { JobSearchList, JobSearchQuery, JobSearchSort } from "../../api/job";
+import type {
+  EducationLevel,
+  EmploymentType,
+  JobSearchList,
+  JobSearchQuery,
+  JobSearchSort,
+  JobSourceType,
+} from "../../api/job";
 import {
   CITY_OPTIONS,
   EDUCATION_LEVEL_LABELS,
@@ -34,11 +41,33 @@ import {
   formatSalary,
   sourceTagColor,
 } from "../../api/job";
+import type { MatchedJobList } from "../../api/match";
+import { MATCH_HINT_DISABLED, studentMatchApi } from "../../api/student";
 
 const { Text, Title } = Typography;
 const { RangePicker } = DatePicker;
 
 const PAGE_SIZE = 10;
+
+/** 岗位卡片视图模型：开启态来自 /jobs/search（含匹配度），未开启态来自 /match/me/jobs（匹配 4 字段 null） */
+interface JobCardItem {
+  id: string;
+  title: string;
+  companyName: string;
+  salaryMin: number | null;
+  salaryMax: number | null;
+  location: string;
+  city: string | null;
+  educationRequirement: string;
+  majorRequirement: string | null;
+  skillTags: string[];
+  employmentType: string;
+  deadline: string | null;
+  publishedAt: string | null;
+  source: { type: JobSourceType; label: string; sourceName: string | null };
+  matchScore: number | null;
+  matchReason: string | null;
+}
 
 /** 匹配度配色（与原型一致：品牌蓝渐变，≥80 高匹配） */
 function matchScoreColor(score: number): string {
@@ -55,17 +84,85 @@ function matchScoreColor(score: number): string {
  *   匹配度进度条与匹配理由摘要（F6-06 匹配度排序）；
  * - 关键字走 PostgreSQL tsvector 全文检索（后端 /jobs/search）；
  * - 点击卡片进入 P14 岗位详情页（/jobs/:id）。
+ *
+ * T17 双态适配（API-4/API-6，契约 v1.1）：挂载拉取 GET /students/me/match-status 触发惰性兜底；
+ * - matchEnabled=true：数据源 /jobs/search（M1 行为不变，含匹配度与匹配理由）；
+ * - matchEnabled=false：数据源切换 GET /match/me/jobs（相近岗位：顶层 matchEnabled/hint、
+ *   items[].job 且 matchId/matchScore/reason/computedAt 均为 null，排序 MATCH 服务端降级为发布时间），
+ *   展示 hint 提示条与「前往开启」入口，隐藏匹配度环、禁用「按匹配度排序」，
+ *   关键字/专业/发布时间筛选不属 API-6 契约参数、未开启态禁用。
  */
 export function StudentJobsPage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState<JobSearchQuery>({ page: 1, pageSize: PAGE_SIZE, sort: "MATCH" });
-  const [data, setData] = useState<JobSearchList>({ total: 0, page: 1, pageSize: PAGE_SIZE, items: [] });
+  const [data, setData] = useState<{ total: number; page: number; pageSize: number; items: JobCardItem[] }>({
+    total: 0,
+    page: 1,
+    pageSize: PAGE_SIZE,
+    items: [],
+  });
   const [loading, setLoading] = useState(false);
+  /** 匹配开关状态（API-4）：null=尚未可知或无学生档案，按 M1 /jobs/search 兜底 */
+  const [matchEnabled, setMatchEnabled] = useState<boolean | null>(null);
+  const [matchHint, setMatchHint] = useState<string | null>(null);
   const { message } = App.useApp();
+
+  // T17 API-4：挂载即拉取开关状态（调用即触发毕业学年惰性兜底；404 无档案时静默降级 M1 行为）
+  useEffect(() => {
+    studentMatchApi
+      .getStatus()
+      .then(({ data }) => {
+        setMatchEnabled(data.matchEnabled);
+        setMatchHint(data.hint);
+      })
+      .catch(() => {
+        setMatchEnabled(null);
+      });
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      if (matchEnabled === false) {
+        // T17 API-6 未开启态：相近岗位（契约参数不含 keyword/major/发布时间区间）
+        const params: Record<string, string | number> = {
+          page: query.page ?? 1,
+          pageSize: query.pageSize ?? PAGE_SIZE,
+          sort: query.sort ?? "MATCH",
+        };
+        if (query.direction) params.direction = query.direction;
+        if (query.city) params.city = query.city;
+        if (query.educationRequirement) params.educationRequirement = query.educationRequirement;
+        if (query.employmentType) params.employmentType = query.employmentType;
+        if (query.sourceType) params.sourceType = query.sourceType;
+        if (query.salaryMin != null) params.salaryMin = query.salaryMin;
+        if (query.salaryMax != null) params.salaryMax = query.salaryMax;
+        const { data: res } = await api.get<MatchedJobList>("/match/me/jobs", { params });
+        setData({
+          total: res.total,
+          page: res.page,
+          pageSize: res.pageSize,
+          items: res.items.map((item) => ({
+            id: item.job.id,
+            title: item.job.title,
+            companyName: item.job.companyName,
+            salaryMin: item.job.salaryMin,
+            salaryMax: item.job.salaryMax,
+            location: item.job.location,
+            city: item.job.city,
+            educationRequirement: item.job.educationRequirement,
+            majorRequirement: item.job.majorRequirement,
+            skillTags: item.job.skillTags,
+            employmentType: item.job.employmentType,
+            deadline: item.job.deadline,
+            publishedAt: item.job.publishedAt,
+            source: item.job.source as JobCardItem["source"],
+            matchScore: item.matchScore,
+            matchReason: item.reason,
+          })),
+        });
+        return;
+      }
       const params: Record<string, string | number> = {
         page: query.page ?? 1,
         pageSize: query.pageSize ?? PAGE_SIZE,
@@ -83,17 +180,29 @@ export function StudentJobsPage() {
       if (query.publishedTo) params.publishedTo = query.publishedTo;
       if (query.sort) params.sort = query.sort;
       const { data: res } = await api.get<JobSearchList>("/jobs/search", { params });
-      setData(res);
+      setData({
+        total: res.total,
+        page: res.page,
+        pageSize: res.pageSize,
+        items: res.items,
+      });
     } catch {
       // 错误提示由 axios 拦截器统一弹出
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [query, matchEnabled]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  // T17：开关未开启时「按匹配度排序」不可用，自动切换为发布时间降序（服务端 MATCH 亦降级，双保险）
+  useEffect(() => {
+    if (matchEnabled === false) {
+      setQuery((q) => (q.sort === "MATCH" || q.sort === undefined ? { ...q, sort: "TIME", page: 1 } : q));
+    }
+  }, [matchEnabled]);
 
   const onRangeChange = (_: unknown, dateStrings: [string, string]) => {
     setQuery((q) => ({
@@ -110,7 +219,7 @@ export function StudentJobsPage() {
       : null;
 
   const reset = () => {
-    setQuery({ page: 1, pageSize: PAGE_SIZE, sort: "MATCH" });
+    setQuery({ page: 1, pageSize: PAGE_SIZE, sort: matchEnabled === false ? "TIME" : "MATCH" });
     void message.success("筛选条件已重置");
   };
 
@@ -128,17 +237,36 @@ export function StudentJobsPage() {
           <Title level={4} style={{ marginBottom: 4 }}>
             推荐岗位
           </Title>
-          <Text type="secondary">基于你的简历实时匹配，支持多条件筛选与匹配度排序</Text>
+          <Text type="secondary">
+            {matchEnabled === false
+              ? "匹配未开启：展示与你相关的在招岗位，开启匹配后可查看匹配度"
+              : "基于你的简历实时匹配，支持多条件筛选与匹配度排序"}
+          </Text>
         </div>
         <Tag style={{ marginInlineEnd: 0 }}>共 {data.total} 个岗位</Tag>
       </div>
 
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        message="匹配度由匹配引擎（规则打分 + AI 语义）实时计算；尚未生成匹配结果的岗位按发布时间排在列表后方。"
-      />
+      {matchEnabled === false ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={matchHint ?? MATCH_HINT_DISABLED}
+          description="你尚未开启企业双向匹配：以下为相近在招岗位（不计匹配度）。开启后系统将按你的简历计算匹配度并推荐。"
+          action={
+            <Button size="small" type="primary" onClick={() => navigate("/student/privacy")}>
+              前往开启
+            </Button>
+          }
+        />
+      ) : (
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="匹配度由匹配引擎（规则打分 + AI 语义）实时计算；尚未生成匹配结果的岗位按发布时间排在列表后方。"
+        />
+      )}
 
       <Card style={{ marginBottom: 16 }}>
         <div
@@ -155,8 +283,9 @@ export function StudentJobsPage() {
             </Text>
             <Input
               allowClear
+              disabled={matchEnabled === false}
               prefix={<SearchOutlined style={{ color: "#94a3b8" }} />}
-              placeholder="岗位 / 企业 / 技能"
+              placeholder={matchEnabled === false ? "匹配未开启时不可用" : "岗位 / 企业 / 技能"}
               style={{ width: 180 }}
               onPressEnter={(e) =>
                 setQuery((q) => ({ ...q, keyword: (e.target as HTMLInputElement).value || undefined, page: 1 }))
@@ -234,6 +363,7 @@ export function StudentJobsPage() {
             </Text>
             <Input
               allowClear
+              disabled={matchEnabled === false}
               placeholder="如 计算机"
               style={{ width: 120 }}
               onPressEnter={(e) =>
@@ -261,7 +391,12 @@ export function StudentJobsPage() {
             <Text type="secondary" style={{ display: "block", marginBottom: 4, fontSize: 12 }}>
               发布时间
             </Text>
-            <RangePicker style={{ width: 230 }} onChange={onRangeChange} value={rangeValue} />
+            <RangePicker
+              style={{ width: 230 }}
+              disabled={matchEnabled === false}
+              onChange={onRangeChange}
+              value={rangeValue}
+            />
           </div>
           <div>
             <Text type="secondary" style={{ display: "block", marginBottom: 4, fontSize: 12 }}>
@@ -270,7 +405,9 @@ export function StudentJobsPage() {
             <Select
               style={{ width: 130 }}
               value={query.sort ?? "MATCH"}
-              options={JOB_SEARCH_SORT_OPTIONS}
+              options={JOB_SEARCH_SORT_OPTIONS.map((o) =>
+                o.value === "MATCH" && matchEnabled === false ? { ...o, disabled: true } : o,
+              )}
               onChange={(v) => setQuery((q) => ({ ...q, sort: v as JobSearchSort, page: 1 }))}
             />
           </div>
@@ -316,8 +453,8 @@ export function StudentJobsPage() {
                       {formatSalary(job.salaryMin, job.salaryMax)}
                     </span>
                     <span>{job.location}</span>
-                    <span>{EDUCATION_LEVEL_LABELS[job.educationRequirement]}</span>
-                    <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType]}</span>
+                    <span>{EDUCATION_LEVEL_LABELS[job.educationRequirement as EducationLevel] ?? job.educationRequirement}</span>
+                    <span>{EMPLOYMENT_TYPE_LABELS[job.employmentType as EmploymentType] ?? job.employmentType}</span>
                     <span>{formatDeadline(job.deadline)}</span>
                   </div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>

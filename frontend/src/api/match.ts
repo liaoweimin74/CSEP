@@ -176,12 +176,12 @@ export interface MatchedJobBrief {
   source: { type: string; label: string; sourceName: string | null };
 }
 
-/** 学生端推荐岗位条目 */
+/** 学生端推荐岗位条目（T17 双态 DTO：未开启态 matchId/matchScore/reason/computedAt 均为 null） */
 export interface MatchedJobItem {
-  matchId: string;
-  matchScore: number;
-  reason: string;
-  computedAt: string;
+  matchId: string | null;
+  matchScore: number | null;
+  reason: string | null;
+  computedAt: string | null;
   job: MatchedJobBrief;
 }
 
@@ -189,6 +189,10 @@ export interface MatchedJobList {
   total: number;
   page: number;
   pageSize: number;
+  /** T17 新增：当前匹配开关状态（未开启态为 false 且带 hint） */
+  matchEnabled: boolean;
+  /** T17 新增：未开启态提示文案；开启态 null */
+  hint: string | null;
   items: MatchedJobItem[];
 }
 

@@ -59,7 +59,7 @@ export function JobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [matchDetail, setMatchDetail] = useState<MatchDetailResponse | null>(null);
-  const [matchState, setMatchState] = useState<"idle" | "loading" | "ok" | "none">("idle");
+  const [matchState, setMatchState] = useState<"idle" | "loading" | "ok" | "none" | "disabled">("idle");
 
   // T15：一键投递（学生）
   const [applyState, setApplyState] = useState<ApplicationByJobState | null>(null);
@@ -107,8 +107,19 @@ export function JobDetailPage() {
           setMatchState("ok");
         }
       })
-      .catch(() => {
-        if (!cancelled) setMatchState("none");
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        // T17 API-7：匹配开关未开启时后端 404「匹配未开启，暂不提供匹配分析」——展示开启引导而非通用占位
+        const status = (err as { response?: { status?: number; data?: { message?: unknown } } }).response;
+        const msg = status?.data?.message;
+        if (
+          status?.status === 404 &&
+          (typeof msg === "string" ? msg : Array.isArray(msg) ? msg.join("") : "").includes("匹配未开启")
+        ) {
+          setMatchState("disabled");
+        } else {
+          setMatchState("none");
+        }
       });
     return () => {
       cancelled = true;
@@ -337,6 +348,24 @@ export function JobDetailPage() {
             <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
               匹配结果由引擎异步计算：完善简历并将隐私档位设为「对企业可见」后自动生成；当前岗位信息变化后也会实时重算。
             </Text>
+          </div>
+        )}
+        {matchState === "disabled" && (
+          <div style={{ padding: "24px 0" }}>
+            <Text type="secondary" style={{ display: "block", marginBottom: 8 }}>
+              匹配未开启，暂不提供匹配分析
+            </Text>
+            <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
+              进入毕业学年自动开启，可手动提前开启；可在「隐私设置」中开启企业双向匹配后查看本岗位的匹配度与六维分析。
+            </Text>
+            <Button
+              type="primary"
+              size="small"
+              style={{ marginTop: 12 }}
+              onClick={() => navigate("/student/privacy")}
+            >
+              前往开启
+            </Button>
           </div>
         )}
         {matchState === "ok" && matchDetail && <MatchAnalysisPanel detail={matchDetail} />}

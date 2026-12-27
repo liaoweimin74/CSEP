@@ -34,7 +34,7 @@ import {
 } from './match-queue.constants';
 import type { MatchQueueJobData } from './match-queue.constants';
 
-/** 可参与匹配的学生行（VISIBLE_TO_ENTERPRISE + ACTIVE） */
+/** 可参与匹配的学生行（VISIBLE_TO_ENTERPRISE + ACTIVE + matchEnabled=true，T17 三条件） */
 function makeStudent(overrides: Partial<MatchStudentRow> = {}): MatchStudentRow {
   return {
     id: 'st-1',
@@ -48,6 +48,7 @@ function makeStudent(overrides: Partial<MatchStudentRow> = {}): MatchStudentRow 
     expectedSalaryMin: 12000,
     expectedSalaryMax: 20000,
     privacyLevel: 'VISIBLE_TO_ENTERPRISE',
+    matchEnabled: true,
     user: { status: 'ACTIVE' },
     ...overrides,
   };
@@ -535,6 +536,8 @@ describe('MatchProcessorService · match.cleanup 与分发', () => {
           OR: [
             { privacyLevel: { not: 'VISIBLE_TO_ENTERPRISE' } },
             { user: { status: { not: 'ACTIVE' } } },
+            // T17：匹配开关关闭的学生退出匹配（F2-08）
+            { matchEnabled: false },
           ],
         },
       },
@@ -572,11 +575,33 @@ describe('MatchProcessorService · 纯函数工具', () => {
     expect(extractProjects(undefined)).toEqual([]);
   });
 
-  it('isStudentEligible：仅「对企业可见 + ACTIVE」参与匹配', () => {
+  it('isStudentEligible：仅「对企业可见 + ACTIVE + matchEnabled」参与匹配（T17 三条件）', () => {
     expect(isStudentEligible(makeStudent())).toBe(true);
     expect(isStudentEligible(makeStudent({ privacyLevel: 'PRIVATE' }))).toBe(false);
     expect(isStudentEligible(makeStudent({ user: null }))).toBe(false);
     expect(isStudentEligible(makeStudent({ user: { status: 'REJECTED' } }))).toBe(false);
+    // T17 F2-08：匹配开关关闭即退出匹配（低年级默认关闭）
+    expect(isStudentEligible(makeStudent({ matchEnabled: false }))).toBe(false);
+  });
+
+  it('match.calculate(STUDENT)：matchEnabled=false 清理旧分数（T17 关闭开关即时退出匹配）', async () => {
+    const deps = makeDeps();
+    deps.prisma.student.findUnique.mockResolvedValue(makeStudent({ matchEnabled: false }));
+    deps.prisma.matchResult.deleteMany.mockResolvedValue({ count: 2 });
+
+    const summary = await deps.processor.processData({
+      kind: MATCH_JOB_CALCULATE,
+      scope: 'STUDENT',
+      studentId: 'st-1',
+      source: 'student.match.manual_disable',
+    } as MatchQueueJobData);
+
+    expect(deps.prisma.matchResult.deleteMany).toHaveBeenCalledWith({
+      where: { studentId: 'st-1' },
+    });
+    expect(deps.prisma.matchResult.upsert).not.toHaveBeenCalled();
+    expect(deps.metrics.recordResultsRemoved).toHaveBeenCalledWith(2);
+    expect(summary.resultsRemoved).toBe(2);
   });
 
   it('isJobEligible：已发布且未过截止时间（边界：截止时刻不参与）', () => {
