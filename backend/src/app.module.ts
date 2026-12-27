@@ -13,6 +13,7 @@ import { EnterpriseModule } from './enterprise/enterprise.module';
 import { JobModule } from './job/job.module';
 import { MatchModule } from './match/match.module';
 import { ApplicationModule } from './application/application.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -31,6 +32,8 @@ import { ApplicationModule } from './application/application.module';
     MatchModule,
     // T15：投递闭环（一键投递 / 学生投递管理 / 企业候选人管理 / 状态通知事件）
     ApplicationModule,
+    // T16：F8-01 数据看板（P40 指标卡 + 图表 + 近期动态）
+    DashboardModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
