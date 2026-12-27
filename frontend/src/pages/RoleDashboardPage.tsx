@@ -84,7 +84,7 @@ export function RoleDashboardPage({ role }: { role: Role }) {
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {recommendations.items.map((item) => (
               <div
-                key={item.matchId}
+                key={item.job.id}
                 onClick={() => navigate(`/jobs/${item.job.id}`)}
                 style={{
                   display: "flex",
@@ -104,9 +104,12 @@ export function RoleDashboardPage({ role }: { role: Role }) {
                     </Text>
                   </div>
                 </div>
-                <Text strong style={{ color: "#0369a1", fontVariantNumeric: "tabular-nums" }}>
-                  {item.matchScore}%
-                </Text>
+                {/* T17 双态 DTO：未开启态 matchScore 为 null，不展示分数 */}
+                {item.matchScore != null && (
+                  <Text strong style={{ color: "#0369a1", fontVariantNumeric: "tabular-nums" }}>
+                    {item.matchScore}%
+                  </Text>
+                )}
               </div>
             ))}
           </div>

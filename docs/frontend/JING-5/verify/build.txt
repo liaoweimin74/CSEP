@@ -1,0 +1,18 @@
+
+> csep-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v5.4.21 building for production...
+transforming...
+鉁?3140 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.39 kB 鈹?gzip:   0.30 kB
+dist/assets/index-DZYfBYc6.css      0.17 kB 鈹?gzip:   0.17 kB
+dist/assets/index-D7f0m7OY.js   1,829.25 kB 鈹?gzip: 583.31 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+鉁?built in 9.47s

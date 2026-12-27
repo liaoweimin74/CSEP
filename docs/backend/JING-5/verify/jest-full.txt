@@ -1,0 +1,64 @@
+
+> csep-backend@0.1.0 test
+> jest
+
+PASS src/match/match-query.service.spec.ts (10.449 s)
+[Nest] 30108  - 2026/12/27 13:26:22    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/3 娆★級锛欻TTP 502锛歡ateway down
+PASS src/auth/auth.service.spec.ts (11.163 s)
+[Nest] 18752  - 2026/12/27 13:26:22     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=3锛?[Nest] 18752  - 2026/12/27 13:26:22    WARN [MatchQueueService] MATCH_QUEUE_ENABLED=false锛屽尮閰嶉槦鍒楀凡鍋滅敤
+[Nest] 30108  - 2026/12/27 13:26:22    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/3 娆★級锛欻TTP 502锛歡ateway down
+PASS src/auth/password-reset.service.spec.ts (11.214 s)
+PASS src/match/queue/match-processor.spec.ts (11.363 s)
+[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] match.calculate(STUDENT st-1)锛氬鐢熼€€鍑哄尮閰嶏紝娓呯悊 3 鏉＄粨鏋?[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] match.calculate(STUDENT st-1)锛氬鐢熼€€鍑哄尮閰嶏紝娓呯悊 0 鏉＄粨鏋?[Nest] 380  - 2026/12/27 13:26:23    WARN [MatchProcessorService] match.calculate 璺宠繃锛氬鐢熶笉瀛樺湪锛坓one锛?[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] match.calculate(JOB job-1)锛氬矖浣嶉€€鍑哄尮閰嶏紝娓呯悊 12 鏉＄粨鏋?[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] match.calculate(JOB job-1)锛氬矖浣嶉€€鍑哄尮閰嶏紝娓呯悊 1 鏉＄粨鏋?[Nest] 380  - 2026/12/27 13:26:23    WARN [MatchProcessorService] match.calculate 璺宠繃锛氬矖浣嶄笉瀛樺湪锛坓one锛?[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] 鍏ㄩ噺閲嶇畻瀹屾垚锛? 瀛︾敓 脳 1 宀椾綅锛岃绠?2 瀵癸紝鍐欏叆 2 鏉★紝鑰楁椂 2ms
+[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] 鍏ㄩ噺閲嶇畻瀹屾垚锛? 瀛︾敓 脳 1 宀椾綅锛岃绠?0 瀵癸紝鍐欏叆 0 鏉★紝鑰楁椂 0ms
+PASS src/student/graduation-match.service.spec.ts (11.909 s)
+[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] 澶遍厤缁撴灉娓呯悊瀹屾垚锛堟噿鎯拌繃鏈熶笅鏋?3 涓矖浣嶏級锛氬矖浣嶄晶 5 鏉?+ 瀛︾敓渚?2 鏉?[Nest] 380  - 2026/12/27 13:26:23     LOG [MatchProcessorService] match.calculate(STUDENT st-1)锛氬鐢熼€€鍑哄尮閰嶏紝娓呯悊 2 鏉＄粨鏋?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬悜閲忕淮搴︿笉绗︼紙鏈熸湜 1536锛屽疄闄?768锛?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬搷搴?data 鏁伴噺涓嶇锛堟湡鏈?2锛屽疄闄?1锛?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬搷搴?data 鏁伴噺涓嶇锛堟湡鏈?2锛屽疄闄?1锛?[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氬悜閲忓寘鍚潪鏁板€奸」
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氬悜閲忓寘鍚潪鏁板€奸」
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氱綉缁滈敊璇細SyntaxError: Unexpected token 'o', "oops" is not valid JSON
+[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?083176
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氱綉缁滈敊璇細SyntaxError: Unexpected token 'o', "oops" is not valid JSON
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛欻TTP 503锛歜oom
+[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?959405
+[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?352864
+[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?695327
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/3 娆★級锛欻TTP 500锛歠ail-1
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/3 娆★級锛欻TTP 500锛歠ail-2
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 3/3 娆★級锛欻TTP 500锛歠ail-3
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氱綉缁滈敊璇細network down
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 1/2 娆★級锛氳姹傝秴鏃讹紙20ms锛?[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [瀛︾敓娉ㄥ唽] 瀛﹀彿=2023123456 濮撳悕=寮犳槑 宸叉彁浜ゅ鏍革紙userId=u-new锛?[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [娉ㄥ唽楠岃瘉鐮乚 瀛﹀彿=2023123456 閭=zhangming@university.edu.cn 楠岃瘉鐮?501066
+PASS src/auth/jwt-roles.guard.spec.ts
+PASS src/match/semantic/embedding.service.spec.ts
+PASS src/student/student.service.spec.ts
+[Nest] 380  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 2/2 娆★級锛氳姹傝秴鏃讹紙20ms锛?[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [瀛︾敓娉ㄥ唽] 閲嶆柊鎻愪氦锛氬鍙?2023123456锛坲serId=u-1锛夊凡鍥炲埌寰呭鏍?[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [瀛︾敓瀹℃牳] 閫氳繃锛歶serId=u-1锛堝鏍镐汉=灏变笟鍔烇級
+[Nest] 24876  - 2026/12/27 13:26:23     LOG [StudentService] [瀛︾敓瀹℃牳] 椹冲洖锛歶serId=u-1 鐞嗙敱=瀛︾睄鏍搁獙鏈€氳繃
+PASS src/student/privacy.service.spec.ts
+PASS src/match/semantic/semantic-integration.spec.ts (12.188 s)
+[Nest] 30108  - 2026/12/27 13:26:23    WARN [EmbeddingService] embedding 璋冪敤澶辫触锛堢 3/3 娆★級锛欻TTP 502锛歡ateway down
+[Nest] 30108  - 2026/12/27 13:26:23    WARN [SemanticMatchService] 璇箟鎵撳垎闄嶇骇锛堣鍒欏垎鍏滃簳锛夛細HTTP 502锛歡ateway down
+PASS src/guidance/guidance.service.spec.ts
+PASS src/match/match.service.spec.ts
+PASS src/match/semantic/semantic-match.service.spec.ts
+PASS src/student/academic-year.spec.ts
+PASS src/match/queue/match-queue-metrics.service.spec.ts
+PASS src/auth/jwt.strategy.spec.ts
+[Nest] 380  - 2026/12/27 13:26:24    WARN [SemanticMatchService] 璇箟鎵撳垎闄嶇骇锛堣鍒欏垎鍏滃簳锛夛細HTTP 503锛歲uota
+[Nest] 380  - 2026/12/27 13:26:24    WARN [SemanticMatchService] pgvector 宀椾綅妫€绱㈠け璐ワ紙杩斿洖绌虹粨鏋滐級锛歞b down
+PASS src/app.controller.spec.ts
+PASS src/match/semantic/semantic-score.spec.ts
+PASS src/match/match-engine/match-engine.spec.ts
+PASS src/student/match-eligibility.spec.ts
+PASS src/student/grade-stage.spec.ts
+PASS src/enterprise/enterprise.service.spec.ts (12.699 s)
+PASS src/application/application.service.spec.ts (12.721 s)
+PASS src/student/resume.service.spec.ts (12.772 s)
+PASS src/job/job.service.spec.ts (12.687 s)
+PASS src/match/queue/match-queue.service.spec.ts (14.266 s)
+[Nest] 18752  - 2026/12/27 13:26:25    WARN [MatchQueueService] Redis 涓嶅彲鐢紝鍖归厤闃熷垪闄嶇骇鍋滅敤锛圧edis 杩炴帴瓒呮椂锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25    WARN [MatchQueueService] 鍖归厤浠诲姟鍏ラ槦澶辫触锛坢atch.calculate锛宩obId=match-calc-student-st-1锛夛細redis write failed
+[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?[Nest] 18752  - 2026/12/27 13:26:25    WARN [MatchQueueService] 鍖归厤浠诲姟澶辫触锛?锛?锛夛細boom
+
+Test Suites: 26 passed, 26 total
+Tests:       366 passed, 366 total
+Snapshots:   0 total
+Time:        15.387 s
+Ran all test suites.
+[Nest] 18752  - 2026/12/27 13:26:25     LOG [MatchQueueService] 鍖归厤闃熷垪宸插惎鍔紙queue=match锛宑oncurrency=2锛?

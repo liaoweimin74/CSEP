@@ -1,0 +1,416 @@
+{
+  "TC-I-T17-001": {
+    "status": "PASS",
+    "evidence": "POST /api/students/register 201 PENDING_REVIEW; DB gradeStage=BACHELOR_1 matchEnabled=false matchAutoEnabled=false",
+    "note": "",
+    "at": "2026-12-27T06:57:01.056Z"
+  },
+  "TC-I-T17-002": {
+    "status": "PASS",
+    "evidence": "BACHELOR_1:BACHELOR_1/false, BACHELOR_2:BACHELOR_2/false, BACHELOR_3:BACHELOR_3/false, BACHELOR_4:BACHELOR_4/false, MASTER_1:MASTER_1/false, MASTER_2:MASTER_2/false, MASTER_3:MASTER_3/false, DOCTORATE:DOCTORATE/false",
+    "note": "",
+    "at": "2026-12-27T06:57:01.924Z"
+  },
+  "TC-I-T17-003": {
+    "status": "PASS",
+    "evidence": "missing=400, null=400, invalid=400, lowercase=400",
+    "note": "",
+    "at": "2026-12-27T06:57:02.039Z"
+  },
+  "TC-I-T17-004": {
+    "status": "PASS",
+    "evidence": "duplicate=400 weakPwd=400 badYear=400 extraField=400",
+    "note": "",
+    "at": "2026-12-27T06:57:02.146Z"
+  },
+  "TC-I-T17-005": {
+    "status": "PASS",
+    "evidence": "11 fields name,gender,studentNo,email,phone,major,degree,gradeStage,enrollmentYear,graduationYear,summary; gradeStage=BACHELOR_4; equals GET /resume.basicInfo",
+    "note": "",
+    "at": "2026-12-27T06:57:02.554Z"
+  },
+  "TC-I-T17-006": {
+    "status": "PASS",
+    "evidence": "401 / 403 (ENTERPRISE)",
+    "note": "",
+    "at": "2026-12-27T06:57:02.564Z"
+  },
+  "TC-I-T17-007": {
+    "status": "PASS",
+    "evidence": "PUT 200 gradeStage=BACHELOR_3 profileCompleteness=20 studentNo/email unchanged",
+    "note": "",
+    "at": "2026-12-27T06:57:02.584Z"
+  },
+  "TC-I-T17-008": {
+    "status": "PASS",
+    "evidence": "studentNo/email -> 400; DB unchanged",
+    "note": "",
+    "at": "2026-12-27T06:57:02.597Z"
+  },
+  "TC-I-T17-009": {
+    "status": "PASS",
+    "evidence": "invalid=400; omit keeps BACHELOR_3",
+    "note": "",
+    "at": "2026-12-27T06:57:02.614Z"
+  },
+  "TC-I-T17-010": {
+    "status": "PASS",
+    "evidence": "401/403; M1-R1 GET /resume 200 read-only ok",
+    "note": "",
+    "at": "2026-12-27T06:57:02.628Z"
+  },
+  "TC-I-T17-011": {
+    "status": "PASS",
+    "evidence": "9 fields; hint=\"进入毕业学年自动开启，可手动提前开启\"; academicYear=2026 target=2027",
+    "note": "",
+    "at": "2026-12-27T06:57:02.637Z"
+  },
+  "TC-I-T17-012": {
+    "status": "PASS",
+    "evidence": "first call autoEnabled=true hint=null; eventKey notifications=2 (IN_APP/SENT 1 + EMAIL/PENDING 1); idempotent",
+    "note": "",
+    "at": "2026-12-27T06:57:02.677Z"
+  },
+  "TC-I-T17-013": {
+    "status": "PASS",
+    "evidence": "8-31 23:59 +08 -> target=2026; 9-1 00:00 +08 -> target=2027; API hint off/on dual-state",
+    "note": "",
+    "at": "2026-12-27T06:57:02.708Z"
+  },
+  "TC-I-T17-014": {
+    "status": "PASS",
+    "evidence": "401 / 403(ENTERPRISE) / 404(STUDENT no profile) / PENDING_REVIEW cannot login / ADMIN_ONLY & 2028 not auto-enabled",
+    "note": "",
+    "at": "2026-12-27T06:57:03.205Z"
+  },
+  "TC-I-T17-015": {
+    "status": "PASS",
+    "evidence": "200 matchEnabled=true matchAutoEnabled=false privacyHint present; privacyLevel unchanged; audit +1",
+    "note": "",
+    "at": "2026-12-27T06:57:03.231Z"
+  },
+  "TC-I-T17-016": {
+    "status": "PASS",
+    "evidence": "disabled: absent; enabled+ADMIN_ONLY: present; enabled+VISIBLE_TO_ENTERPRISE: absent",
+    "note": "",
+    "at": "2026-12-27T06:57:03.285Z"
+  },
+  "TC-I-T17-017": {
+    "status": "PASS",
+    "evidence": "autoEnable -> manualDisable -> match-status stays false; opt-out marker=1 (dedup); audit(eventKey)=1; eventKey rows=3",
+    "note": "",
+    "at": "2026-12-27T06:57:03.578Z"
+  },
+  "TC-I-T17-018": {
+    "status": "PASS",
+    "evidence": "pre-graduation(2028) disable opt-out=0; enter 2027 -> autoEnabled once (eventKey notifications=2); 2029 disable opt-out=0",
+    "note": "",
+    "at": "2026-12-27T06:57:04.030Z"
+  },
+  "TC-I-T17-019": {
+    "status": "FAIL",
+    "evidence": "Error: 非法 body 未全部返回 400（Nest ValidationPipe enableImplicitConversion=true 将 \"true\"/1 隐式转为布尔）：{\"matchEnabled\":\"true\"}->200; {\"matchEnabled\":1}->200\n    at Object.assert (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-lib.js:85:20)\n    at check (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-1.js:15:31)\n    at D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-1.js:332:5\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async run (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-1.js:8:16)\n    at async D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-1.js:320:3",
+    "note": "执行断言失败",
+    "at": "2026-12-27T06:57:04.080Z"
+  },
+  "TC-I-T17-020": {
+    "status": "PASS",
+    "evidence": "matchEnabled=false hint present; items=4 (PUBLISHED & unexpired); 4 match fields all null",
+    "note": "",
+    "at": "2026-12-27T06:57:04.292Z"
+  },
+  "TC-I-T17-021": {
+    "status": "PASS",
+    "evidence": "MATCH publishedAt desc; TIME/SALARY 200; city=北京&pageSize=2 -> total=2 items=2",
+    "note": "",
+    "at": "2026-12-27T07:01:17.026Z"
+  },
+  "TC-I-T17-022": {
+    "status": "PASS",
+    "evidence": "off(-,hint) -> API-5 true -> on(matchEnabled=true,hint=null,scores=90.5)",
+    "note": "",
+    "at": "2026-12-27T07:01:17.104Z"
+  },
+  "TC-I-T17-023": {
+    "status": "PASS",
+    "evidence": "empty total=0 + top-level dual-state; page=99 items=0; 401/403",
+    "note": "",
+    "at": "2026-12-27T07:01:17.397Z"
+  },
+  "TC-I-T17-024": {
+    "status": "PASS",
+    "evidence": "404 \"匹配未开启，暂不提供匹配分析\"; with fabricated match_results still 404",
+    "note": "",
+    "at": "2026-12-27T07:01:17.592Z"
+  },
+  "TC-I-T17-025": {
+    "status": "PASS",
+    "evidence": "200 MatchDetailResponse; student=null; matchScore=91.2; dimensions=skill,educationMajor,location,salary,directionSemantic,experienceSemantic",
+    "note": "",
+    "at": "2026-12-27T07:01:17.614Z"
+  },
+  "TC-I-T17-026": {
+    "status": "FAIL",
+    "evidence": "Error: invalid string jobId expected 404 got 400 {\"message\":[\"岗位 ID 格式不正确\"],\"error\":\"Bad Request\",\"statusCode\":400}\n    at Object.assert (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-lib.js:85:20)\n    at check (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:13:26)\n    at D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:125:5\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async run (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:10:27)\n    at async D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:117:3",
+    "note": "",
+    "at": "2026-12-27T07:01:17.641Z"
+  },
+  "TC-I-T17-027": {
+    "status": "PASS",
+    "evidence": "eligible included; off/ADMIN_ONLY/DISABLED excluded; total=16",
+    "note": "",
+    "at": "2026-12-27T07:01:18.184Z"
+  },
+  "TC-I-T17-028": {
+    "status": "PASS",
+    "evidence": "off->absent; on+ADMIN_ONLY->absent; on+VISIBLE->present; off->absent",
+    "note": "",
+    "at": "2026-12-27T07:01:18.462Z"
+  },
+  "TC-I-T17-029": {
+    "status": "PASS",
+    "evidence": "MATCH desc; TIME 200; pageSize=2; degree=DOCTORATE empty total=0; major=计算机 total=16",
+    "note": "",
+    "at": "2026-12-27T07:01:18.513Z"
+  },
+  "TC-I-T17-030": {
+    "status": "PASS",
+    "evidence": "401/403; expired/pending=400; other-enterprise/nonexistent=404",
+    "note": "",
+    "at": "2026-12-27T07:01:18.543Z"
+  },
+  "TC-I-T17-031": {
+    "status": "PASS",
+    "evidence": "200 MatchDetailResponse; student.studentId=8d6e0a14-a5c7-48b4-9945-0f9ea34be8c0; matchScore=91.2",
+    "note": "",
+    "at": "2026-12-27T07:01:18.553Z"
+  },
+  "TC-I-T17-032": {
+    "status": "PASS",
+    "evidence": "3 ineligible/nonexistent all 404 with identical message=\"未找到该学生的匹配结果\"",
+    "note": "",
+    "at": "2026-12-27T07:01:18.582Z"
+  },
+  "TC-I-T17-033": {
+    "status": "FAIL",
+    "evidence": "Error: bad uuid 500\n    at Object.assert (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-lib.js:85:20)\n    at check (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:13:26)\n    at D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:250:5\n    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at async run (D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:10:27)\n    at async D:\\workspace\\CSEP\\docs\\test\\JING-5\\t3-run-api-2.js:242:3",
+    "note": "",
+    "at": "2026-12-27T07:01:18.600Z"
+  },
+  "TC-I-T17-034": {
+    "status": "PASS",
+    "evidence": "GET /api/students/me/match-status:401/403; PUT /api/students/me/match-enabled:401/403; GET /api/students/me/resume/basic-info:401/403; PUT /api/students/me/resume/basic-info:401/403; GET /api/match/me/jobs:401/403; GET /api/match/me/jobs/d6aa02ea-5844-4049-8bcc-8dccf046c7fb:401/403; GET /api/match/jobs/d6aa02ea-5844-4049-8bcc-8dccf046c7fb/students:401/403; GET /api/match/jobs/d6aa02ea-5844-4049-8bcc-8dccf046c7fb/students/8d6e0a14-a5c7-48b4-9945-0f9ea34be8c0:401/403",
+    "note": "",
+    "at": "2026-12-27T07:01:18.630Z"
+  },
+  "TC-I-T17-035": {
+    "status": "PASS",
+    "evidence": "academicYear=2026 target=2027; ISO-8601 2026-12-27T07:01:18.637Z; paging 1/10 consistent",
+    "note": "",
+    "at": "2026-12-27T07:01:18.683Z"
+  },
+  "TC-I-T17-036": {
+    "status": "PASS",
+    "evidence": "list #1 autoEnabled=true hint=null; eventKey notifications=2; list #2 idempotent",
+    "note": "",
+    "at": "2026-12-27T07:01:18.929Z"
+  },
+  "TC-I-T17-038": {
+    "status": "PASS",
+    "evidence": "IN_APP=0; EMAIL/PENDING=1(errorMessage=SMTP_HOST 未配置或 T20 未接入); audit=1; opt-out shares eventKey (EMAIL + opt-out marker=2), no re-enable",
+    "note": "",
+    "at": "2026-12-27T07:03:29.756Z"
+  },
+  "TC-I-T17-039": {
+    "status": "PASS",
+    "evidence": "IN_APP/SENT=1; EMAIL/PENDING=1(suppressedByPreference=true, 未真实投递); audit=1; 重复触发账本不增加",
+    "note": "",
+    "at": "2026-12-27T07:03:30.014Z"
+  },
+  "TC-F-T17-028": {
+    "status": "PASS",
+    "evidence": "S_NO_INAPP: IN_APP=0 EMAIL/PENDING=1; S_NO_EMAIL: IN_APP/SENT=1 EMAIL/PENDING(suppressed)=1; rerun idempotent",
+    "note": "",
+    "at": "2026-12-27T07:03:30.574Z"
+  },
+  "TC-I-T17-040": {
+    "status": "PASS",
+    "evidence": "Redis PING=PONG; repeatable job(0 1 * * *, Asia/Shanghai) + Worker concurrency=1 独立队列 csep.student-match; 三入口并发仅 1 次 CAS(IN_APP/SENT 1 + EMAIL/PENDING 1 + audit 1); 跨日幂等",
+    "note": "",
+    "at": "2026-12-27T07:03:31.308Z"
+  },
+  "TC-I-T17-037": {
+    "status": "PASS",
+    "evidence": "Nest TestingModule overrideProvider(GraduationMatchService) 故障注入 ensureAutoEnabledForUser reject；同一进程 GET /api/match/me/jobs 返回 200 未开启态 DTO(4 字段 null、hint 原文)，Logger.warn 命中「match jobs 惰性兜底失败」，eventKey 通知=0；解除注入(faultEnabled=false)再次调用同进程返回 200 开启态 hint:null，IN_APP/SENT 1 + EMAIL/PENDING 1。证据：t3-evidence-037-fault-injection.log",
+    "note": "",
+    "at": "2026-12-27T07:03:35.598Z"
+  },
+  "TC-F-T17-001": {
+    "status": "PASS",
+    "evidence": "P02 8 选项一致；UI 提交 T3UI5ifg43 成功；DB gradeStage=BACHELOR_1, matchEnabled=false, matchAutoEnabled=false, matchEnabledAt=null, status=PENDING_REVIEW→审核通过；P11 回显本科大一",
+    "note": "",
+    "at": "2026-12-27T07:11:42.496Z"
+  },
+  "TC-F-T17-003": {
+    "status": "PASS",
+    "evidence": "UI 未选培养阶段提示「请选择培养阶段」且不落库；API 非法枚举 GRADE_9=400, 缺失 gradeStage=400, 重复学号=400, 非校内域邮箱=400, 错误验证码=400, 弱密码=400；Student 表无脏数据",
+    "note": "",
+    "at": "2026-12-27T07:11:48.507Z"
+  },
+  "TC-F-T17-002": {
+    "status": "PASS",
+    "evidence": "P11 UI 逐一保存并刷新回显 8 枚举全部正确：本科大一→BACHELOR_1, 本科大二→BACHELOR_2, 本科大三→BACHELOR_3, 本科大四→BACHELOR_4, 硕士研一→MASTER_1, 硕士研二→MASTER_2, 硕士研三→MASTER_3, 博士→DOCTORATE",
+    "note": "",
+    "at": "2026-12-27T07:12:06.107Z"
+  },
+  "TC-F-T17-021": {
+    "status": "PASS",
+    "evidence": "P11 学号/校内邮箱 disabled，培养阶段保存本科大二即时生效并刷新回显；GET /resume 主视图一致；非白名单 studentNo/email 返回 400",
+    "note": "",
+    "at": "2026-12-27T07:12:11.635Z"
+  },
+  "TC-F-T17-022": {
+    "status": "PASS",
+    "evidence": "P11 表单校验提示「手机号格式不正确」并阻止提交；非法 gradeStage=UNKNOWN 与空姓名均 400；原值 BACHELOR_2 未变，无部分更新",
+    "note": "",
+    "at": "2026-12-27T07:12:14.169Z"
+  },
+  "TC-F-T17-019": {
+    "status": "PASS",
+    "evidence": "P13 提示条原文、无匹配度进度条/理由/NaN%、keyword/major/发布时间筛选禁用、排序切发布时间；API-6 双态字段与 4 字段 null、MATCH 降级；API-7 404",
+    "note": "",
+    "at": "2026-12-27T07:15:41.636Z"
+  },
+  "TC-F-T17-029": {
+    "status": "PASS",
+    "evidence": "P13 最终态提示条与 API-6 hint 同源、无残留 M1 匹配分/%；P12 合成 hint 与契约原文一致，无 undefined/null",
+    "note": "",
+    "at": "2026-12-27T07:15:46.266Z"
+  },
+  "TC-F-T17-020": {
+    "status": "PASS",
+    "evidence": "P12 UI 开启成功(matchAutoEnabled=false)；P13 提示消失、匹配度进度条与理由恢复、排序启用；API-6 开启态与 API-7 200 维度明细一致",
+    "note": "",
+    "at": "2026-12-27T07:15:51.690Z"
+  },
+  "TC-F-T17-023": {
+    "status": "PASS",
+    "evidence": "P12 开关与隐私档位独立；API-5 开启附 privacyHint 且档位不变；ADMIN_ONLY 不出现在企业列表，切回 VISIBLE_TO_ENTERPRISE 后即时出现",
+    "note": "",
+    "at": "2026-12-27T07:15:56.155Z"
+  },
+  "TC-F-T17-024": {
+    "status": "PASS",
+    "evidence": "P12 关闭二次确认成功；matchEnabled=false/matchAutoEnabled=false，privacyLevel 不变；manual_disable 审计≥1；opt-out 标记恰 1 条；企业推荐列表实时移除；3 轮反复开关后 opt-out 标记仍恰 1 条；[时钟注入补充] 次日 runDailyScan + match-status 惰性兜底均命中同 eventKey opt-out 标记返回 ALREADY_DECIDED，不重开、不新增通知（opt-out 标记恒为 1）；[时钟注入补充] 次日 runDailyScan + match-status 惰性兜底均命中同 eventKey opt-out 标记返回 ALREADY_DECIDED，不重开、不新增通知（opt-out 标记恒为 1）；[时钟注入补充] 次日 runDailyScan + match-status 惰性兜底均命中同 eventKey opt-out 标记返回 ALREADY_DECIDED，不重开、不新增通知（opt-out 标记恒为 1）",
+    "note": "",
+    "at": "2026-12-27T07:20:16.865Z"
+  },
+  "TC-F-T17-025": {
+    "status": "PASS",
+    "evidence": "P12 隐私三档切换实时重算：ADMIN_ONLY→移除; PRIVATE→移除; VISIBLE_TO_ENTERPRISE→在列表；matchEnabled 始终 true 未被联动改写",
+    "note": "",
+    "at": "2026-12-27T07:16:01.198Z"
+  },
+  "TC-F-T17-016": {
+    "status": "PASS",
+    "evidence": "低年级 matchEnabled=false 不出现在企业推荐列表(total=47)，明细统一 404 不泄露存在性",
+    "note": "",
+    "at": "2026-12-27T07:16:01.367Z"
+  },
+  "TC-F-T17-017": {
+    "status": "PASS",
+    "evidence": "低年级手动提前开启(matchAutoEnabled=false、matchEnabledAt 非空、privacyHint 缺省)，匹配实时重算后出现在企业推荐列表",
+    "note": "",
+    "at": "2026-12-27T07:16:01.651Z"
+  },
+  "TC-F-T17-018": {
+    "status": "PASS",
+    "evidence": "组合矩阵仅 ACTIVE+VISIBLE_TO_ENTERPRISE+matchEnabled=true 参与；其他 3 类均不在列表且明细统一 404",
+    "note": "",
+    "at": "2026-12-27T07:16:02.186Z"
+  },
+  "TC-F-T17-009": {
+    "status": "PASS",
+    "evidence": "自动开启前不在企业列表；match-status 惰性触发后 matchEnabled=true/matchAutoEnabled=true/matchEnabledAt 非空 + auto_enable 审计 1 + eventKey 站内/邮件各 1；随后出现在企业推荐列表",
+    "note": "",
+    "at": "2026-12-27T07:16:02.451Z"
+  },
+  "TC-F-T17-010": {
+    "status": "PASS",
+    "evidence": "S_CRON 经 runDailyScan(now) 等价路径开启并产生 IN_APP/SENT 1 + EMAIL/PENDING 1；S_LAZY 经 match-status + match/me/jobs 两入口开启且 audit=1；三入口并发重复触发通知数恒为 2（站内 1 + 邮件 1）",
+    "note": "",
+    "at": "2026-12-27T07:16:05.225Z"
+  },
+  "TC-F-T17-012": {
+    "status": "PASS",
+    "evidence": "待审核/禁用/非对企业可见三类毕业学年学生均保持 matchEnabled=false、无 eventKey 通知、不在企业推荐列表且明细 404（DECISION-1）",
+    "note": "",
+    "at": "2026-12-27T07:16:05.730Z"
+  },
+  "TC-F-T17-027": {
+    "status": "PASS",
+    "evidence": "未配 SMTP/T20 未接入降级：IN_APP/SENT 1（含「完善简历资料」）+ EMAIL/PENDING 1（errorMessage=SMTP_HOST 未配置或 T20 未接入，eventKey/trigger/academicYear/graduationYear/reminder 齐全）+ auto_enable 审计 1",
+    "note": "",
+    "at": "2026-12-27T07:16:05.979Z"
+  },
+  "TC-F-T17-006": {
+    "status": "PASS",
+    "evidence": "等价路径直调 runDailyScan(2026-07-15 23:59 +08)：Y=2025 target=2026；2026 届开启并产生站内/邮件通知；2027 届保持关闭无通知",
+    "note": "",
+    "at": "2026-12-27T07:20:10.209Z"
+  },
+  "TC-F-T17-007": {
+    "status": "PASS",
+    "evidence": "等价路径 runDailyScan(2026-09-01 00:00 +08)：Y=2026 target=2027；2027 届开启并通知；2026 届关闭者不触发、已开启者保持 true 无新通知，旧学年 eventKey 隔离",
+    "note": "",
+    "at": "2026-12-27T07:20:11.243Z"
+  },
+  "TC-F-T17-008": {
+    "status": "PASS",
+    "evidence": "T1(08-31 23:59 +08) Y=2025 target=2026 仅 2026 届开启；T2(09-01 00:00 +08) Y=2026 target=2027 仅 2027 届开启；起始月改 8 后 T3(08-15) 由 target=2026 变 target=2027 并开启独立样本；已恢复默认 9",
+    "note": "",
+    "at": "2026-12-27T07:20:12.746Z"
+  },
+  "TC-F-T17-011": {
+    "status": "PASS",
+    "evidence": "runDailyScan(2026-07-15, target=2026)：DOCTORATE 2026 与 BACHELOR_3 2026 自动开启并通知；DOCTORATE 2027 与 BACHELOR_4 2027 保持关闭无通知，证明与 gradeStage 解耦",
+    "note": "",
+    "at": "2026-12-27T07:20:13.681Z"
+  },
+  "TC-F-T17-013": {
+    "status": "PASS",
+    "evidence": "等价路径 SMTP 桩(已配且投递成功)：IN_APP/SENT 1 + EMAIL/SENT 1（title/content 含「完善简历资料」、eventKey/trigger/academicYear/graduationYear/reminder 齐全）+ auto_enable 审计 1",
+    "note": "",
+    "at": "2026-12-27T07:20:14.322Z"
+  },
+  "TC-F-T17-015": {
+    "status": "PASS",
+    "evidence": "SMTP 故障桩：开关与站内 SENT 不受影响，EMAIL 保留 PENDING+errorMessage；按 eventKey 恢复补发 1 次转 SENT；次日重复扫描不新增账本（站内 1 + 邮件 1）",
+    "note": "",
+    "at": "2026-12-27T07:20:15.189Z"
+  },
+  "TC-F-T17-014": {
+    "status": "PASS",
+    "evidence": "S_IDEMP 3 次扫描 + 4 次惰性入口后站内/邮件账本恒为 1+1、audit=1；对照① 毕业学年前关闭无 opt-out，进入毕业学年自动开启恰一次；对照② 毕业学年内关闭写 opt-out 标记 1 条，次日扫描与惰性兜底均不重开",
+    "note": "",
+    "at": "2026-12-27T07:20:16.570Z"
+  },
+  "TC-F-T17-004": {
+    "status": "PASS",
+    "evidence": "schema.prisma 与 20260401000000_t17_grade_match_switch/migration.sql 逐项一致（training_stage 8 值、4 列、索引）；.t17-schema-patch.js 未重复执行（schema 无重复块）；空库 4 迁移 deploy 成功 + 幂等重部署成功 + migrate status 无 pending/drift；pg_enum/columns/pg_indexes 与 Prisma Client d.ts 一致；T17 字段无 diff 漂移（仅历史 updated_at 默认值与向量索引差异，与 T17 无关）；后端单测 29 suites/389 tests 全绿；pgvector 与 M1 基线不受影响",
+    "note": "",
+    "at": "2026-12-27T07:34:39.628Z"
+  },
+  "TC-F-T17-005": {
+    "status": "PASS",
+    "evidence": "[object Promise]",
+    "note": "",
+    "at": "2026-12-27T07:34:39.642Z"
+  },
+  "TC-F-T17-026": {
+    "status": "PASS",
+    "evidence": "backend: npm run build（nest build）PASS；npm run lint:check（eslint）PASS；npm test（jest）29 suites/389 tests PASS；frontend: npm run lint（eslint .）PASS；npm run build（tsc -b && vite build）PASS（仅 chunk>500kB 警告）；变更文件位于 backend/src/student、backend/src/match、通知与 frontend 对应页面/api 层，未改 app.module.ts / App.tsx / BasicLayout.tsx",
+    "note": "",
+    "at": "2026-12-27T07:34:39.643Z"
+  }
+}

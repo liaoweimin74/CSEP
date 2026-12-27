@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { EmploymentType, Gender } from '@prisma/client';
+import { TRAINING_STAGE_VALUES, type TrainingStageValue } from './student.dto';
 
 // ---------------------------------------------------------------------------
 // 共享常量（与 Prisma 枚举、数据模型说明.md §3.3 JSONB 结构一致）
@@ -72,6 +73,15 @@ export class UpdateBasicInfoDto {
   @IsString()
   @MaxLength(1000, { message: '个人简介不能超过 1000 字' })
   summary?: string;
+
+  @ApiPropertyOptional({
+    description: '培养阶段/年级（可选，省略=不修改；学号/邮箱不在本 DTO 白名单内，提交即 400）',
+    enum: TRAINING_STAGE_VALUES,
+    example: 'BACHELOR_4',
+  })
+  @IsOptional()
+  @IsIn(TRAINING_STAGE_VALUES as unknown as string[], { message: '培养阶段取值不正确' })
+  gradeStage?: TrainingStageValue;
 }
 
 // ---------------------------------------------------------------------------

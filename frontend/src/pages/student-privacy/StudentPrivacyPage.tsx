@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, App, Button, Card, Popconfirm, Space, Spin, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Popconfirm, Space, Spin, Switch, Tag, Typography } from "antd";
 import { SafetyCertificateOutlined, StopOutlined } from "@ant-design/icons";
 import { useAuthStorePersisted } from "../../auth/useAuthStorePersisted";
+import {
+  gradeStageLabel,
+  MATCH_HINT_DISABLED,
+  studentMatchApi,
+  type MatchStatusView,
+} from "../../api/student";
 import {
   PRIVACY_LEVEL_OPTIONS,
   privacyApi,
@@ -34,6 +40,8 @@ function formatDateTime(iso: string | null): string {
  *  - 三档隐私档位（对企业可见 / 仅就业办可见 / 完全隐私）保存与生效；
  *    非「对企业可见」不参与匹配、不对企业展示；
  *  - 数据授权与撤回入口：简历信息授权（= 对企业可见）与营销类通知单独授权。
+ * T17（F2-08 / OP-2）：新增「企业双向匹配」独立开关（API-4 match-status / API-5 match-enabled），
+ * 开关与隐私档位独立、可随时撤回；本页加载即触发毕业学年惰性兜底（API-4 副作用）。
  * 路由（协调会话接线）：/student/privacy（STUDENT 角色）。
  */
 export function StudentPrivacyPage() {
@@ -41,6 +49,9 @@ export function StudentPrivacyPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<PrivacyLevel | null>(null);
+  const [matchStatus, setMatchStatus] = useState<MatchStatusView | null>(null);
+  const [matchSaving, setMatchSaving] = useState(false);
+  const [privacyHint, setPrivacyHint] = useState<string | null>(null);
   const hydrated = useAuthStorePersisted();
   const { message, modal } = App.useApp();
 
@@ -57,10 +68,22 @@ export function StudentPrivacyPage() {
     }
   }, []);
 
+  /** 匹配开关状态（API-4；调用即触发毕业学年惰性兜底；404=无学生档案时静默降级） */
+  const loadMatchStatus = useCallback(async () => {
+    try {
+      const res = await studentMatchApi.getStatus();
+      setMatchStatus(res.data);
+    } catch {
+      // 无学生档案 / 网络错误：开关卡片展示降级文案
+      setMatchStatus(null);
+    }
+  }, []);
+
   useEffect(() => {
     if (!hydrated) return;
     void load();
-  }, [hydrated, load]);
+    void loadMatchStatus();
+  }, [hydrated, load, loadMatchStatus]);
 
   const apply = (latest: PrivacyView, tip: string) => {
     setView(latest);
@@ -126,6 +149,58 @@ export function StudentPrivacyPage() {
     } catch {
       // 请求错误由 axios 拦截器统一提示
     }
+  };
+
+  /** T17 API-5：手动开启/关闭企业双向匹配（不改动隐私档位；关闭需二次确认） */
+  const doToggleMatch = async (matchEnabled: boolean) => {
+    setMatchSaving(true);
+    try {
+      const res = await studentMatchApi.updateEnabled(matchEnabled);
+      const { matchEnabled: enabled, matchAutoEnabled, matchEnabledAt, privacyHint: hint } = res.data;
+      setMatchStatus((prev) =>
+        prev
+          ? {
+              ...prev,
+              matchEnabled: enabled,
+              matchAutoEnabled,
+              matchEnabledAt,
+              // 契约 v1.1：hint 仅关闭态有文案，开启态一律 null
+              hint: enabled ? null : (prev.hint ?? MATCH_HINT_DISABLED),
+            }
+          : prev,
+      );
+      setPrivacyHint(hint ?? null);
+      if (matchEnabled) {
+        message.success("已开启企业双向匹配，匹配结果将实时重算");
+      } else {
+        message.success("已关闭企业双向匹配，可随时重新开启");
+      }
+    } catch {
+      // 保存失败：请求错误由 axios 拦截器统一提示
+    } finally {
+      setMatchSaving(false);
+    }
+  };
+
+  const toggleMatch = (next: boolean) => {
+    if (!matchStatus) return;
+    setPrivacyHint(null);
+    if (next) {
+      void doToggleMatch(true);
+      return;
+    }
+    // 毕业学年内关闭将写 opt-out 标记：本学年不再自动重开（契约 API-5 行为，前端透出确认）
+    const inGraduationYear =
+      matchStatus.graduationYear === matchStatus.targetGraduationYear;
+    modal.confirm({
+      title: "确认关闭企业双向匹配？",
+      content: inGraduationYear
+        ? `你正处于毕业学年（${matchStatus.targetGraduationYear} 届），本学年内关闭后将不再自动开启；如需参与可手动重新开启。`
+        : "关闭后将退出企业双向匹配推荐，隐私档位与历史投递不受影响。",
+      okText: "确认关闭",
+      cancelText: "取消",
+      onOk: () => doToggleMatch(false),
+    });
   };
 
   if (!hydrated || (loading && !view)) {
@@ -213,6 +288,57 @@ export function StudentPrivacyPage() {
             </Button>
           </Space>
         </div>
+      </Card>
+
+      <Card title="企业双向匹配" styles={{ header: { fontSize: 15 } }}>
+        {matchStatus === null ? (
+          <Text type="secondary">匹配开关状态不可用（需要学生档案），请稍后重试</Text>
+        ) : (
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <b>参与企业双向匹配</b>
+                <Switch
+                  checked={matchStatus.matchEnabled}
+                  loading={matchSaving}
+                  onChange={(checked) => toggleMatch(checked)}
+                  aria-label="企业双向匹配开关"
+                />
+                {matchStatus.matchEnabled && (
+                  <Tag color={matchStatus.matchAutoEnabled ? "blue" : "green"} style={{ marginInlineEnd: 0 }}>
+                    {matchStatus.matchAutoEnabled ? "系统自动开启" : "手动开启"}
+                  </Tag>
+                )}
+              </div>
+              <div style={{ fontSize: 12, color: "#64748b", marginTop: 8 }}>
+                开启后企业可在推荐列表中查看你并按匹配度推荐；开关与隐私档位独立，可随时关闭。
+                <div style={{ marginTop: 4 }}>
+                  培养阶段：{gradeStageLabel(matchStatus.gradeStage)} · 毕业年份：{matchStatus.graduationYear} ·
+                  当前学年：{matchStatus.academicYear}（毕业学年目标 {matchStatus.targetGraduationYear} 届）
+                  {matchStatus.matchEnabledAt ? ` · 最近开启：${formatDateTime(matchStatus.matchEnabledAt)}` : " · 从未开启"}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+        {!matchStatus?.matchEnabled && matchStatus !== null && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginTop: 12 }}
+            message={matchStatus?.hint ?? MATCH_HINT_DISABLED}
+          />
+        )}
+        {privacyHint && (
+          <Alert
+            type="warning"
+            showIcon
+            closable
+            onClose={() => setPrivacyHint(null)}
+            style={{ marginTop: 12 }}
+            message={privacyHint}
+          />
+        )}
       </Card>
 
       <Card title="数据授权管理" styles={{ header: { fontSize: 15 } }}>

@@ -23,7 +23,6 @@ import type { RequestUser } from '../auth/auth.types';
 import {
   EnterpriseMatchStudentsQueryDto,
   MatchJobIdParamDto,
-  MatchStudentIdParamDto,
   StudentMatchJobsQueryDto,
 } from './dto/match-query.dto';
 import { MatchQueryService } from './match-query.service';
@@ -74,14 +73,16 @@ export class MatchQueryController {
   @Roles('ENTERPRISE')
   @ApiOperation({ summary: '企业端单对匹配明细（P24 查看匹配明细：6 维得分与可解释理由）' })
   async getJobStudentMatch(
-    @Param() params: MatchJobIdParamDto & MatchStudentIdParamDto,
+    // D-02（TC-I-033）：原 `@Param() params: MatchJobIdParamDto & MatchStudentIdParamDto`
+    // 交叉类型在运行期不是 class（metatype 退化为 Object），ValidationPipe 无法实例化校验，
+    // `@IsUUID` 形同虚设 → 非法串直穿 Prisma 抛 Inconsistent column data 500。
+    // 改为逐值 @Param 提取，UUID 格式由 service 入口守卫统一 404（API-9 错误码无 400，
+    // 与「不存在 / 不合规」同口径不泄露存在性，RISK-2）。
+    @Param('jobId') jobId: string,
+    @Param('studentId') studentId: string,
     @CurrentUser() user: RequestUser | undefined,
   ) {
-    return this.matchQuery.getJobStudentMatch(
-      this.requireUser(user).id,
-      params.jobId,
-      params.studentId,
-    );
+    return this.matchQuery.getJobStudentMatch(this.requireUser(user).id, jobId, studentId);
   }
 
   private requireUser(user: RequestUser | undefined): RequestUser {

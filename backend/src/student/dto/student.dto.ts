@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { AccountStatus } from '@prisma/client';
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -16,6 +17,20 @@ import {
 
 /** 学历枚举（EducationLevel 中不含 ANY——ANY 仅用于岗位要求） */
 export const STUDENT_EDUCATION_LEVELS = ['ASSOCIATE', 'BACHELOR', 'MASTER', 'DOCTORATE'] as const;
+
+/** 培养阶段/年级 8 值枚举（与 Prisma TrainingStage 一致：本科大一~大四 / 硕士研一~研三 / 博士） */
+export const TRAINING_STAGE_VALUES = [
+  'BACHELOR_1',
+  'BACHELOR_2',
+  'BACHELOR_3',
+  'BACHELOR_4',
+  'MASTER_1',
+  'MASTER_2',
+  'MASTER_3',
+  'DOCTORATE',
+] as const;
+
+export type TrainingStageValue = (typeof TRAINING_STAGE_VALUES)[number];
 
 /** 审核列表允许筛选的账号状态 */
 export const STUDENT_REVIEW_STATUSES: AccountStatus[] = [
@@ -75,6 +90,14 @@ export class StudentRegisterDto {
   @IsIn(STUDENT_EDUCATION_LEVELS as unknown as string[], { message: '学历取值不正确' })
   degree!: (typeof STUDENT_EDUCATION_LEVELS)[number];
 
+  @ApiProperty({
+    description: '培养阶段/年级（本科大一~大四 / 硕士研一~研三 / 博士）',
+    enum: TRAINING_STAGE_VALUES,
+    example: 'BACHELOR_2',
+  })
+  @IsIn(TRAINING_STAGE_VALUES as unknown as string[], { message: '培养阶段取值不正确' })
+  gradeStage!: TrainingStageValue;
+
   @ApiProperty({ description: '入学年份', example: 2022 })
   @IsInt()
   @Min(2000, { message: '入学年份不正确' })
@@ -132,4 +155,11 @@ export class RejectStudentDto {
   @MinLength(2, { message: '驳回理由至少 2 个字符' })
   @MaxLength(500)
   reason!: string;
+}
+
+/** T17 匹配开关手动开启/关闭（API-5）：仅接收开关布尔值，隐私档位不改写 */
+export class UpdateMatchEnabledDto {
+  @ApiProperty({ description: '企业双向匹配开关（true=开启 / false=关闭）', example: true })
+  @IsBoolean({ message: 'matchEnabled 须为布尔值' })
+  matchEnabled!: boolean;
 }

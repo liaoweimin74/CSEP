@@ -4,7 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { EmploymentType, Gender, Student, EducationLevel } from '@prisma/client';
+import type {
+  EmploymentType,
+  Gender,
+  Student,
+  EducationLevel,
+  TrainingStage,
+} from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MinioStorageService } from '../enterprise/minio-storage.service';
@@ -114,6 +120,16 @@ export class ResumeService {
     return this.toResumeView(student);
   }
 
+  /**
+   * 读取当前学生基本信息块（T17 API-2 新增轻量回显）：
+   * 返回 ResumeView.basicInfo 同构视图（P11 数据源口径：GET /students/me/resume 为主，
+   * 本端点供基本信息块轻量读取 / 编辑回显，两者 basicInfo 结构一致）。
+   */
+  async getMyBasicInfo(userId: string): Promise<ResumeView['basicInfo']> {
+    const student = await this.getOwnedStudent(userId);
+    return this.toResumeView(student).basicInfo;
+  }
+
   /** 附件预览/下载：校验归属后返回 MinIO 预签名 URL（10 分钟有效） */
   async getAttachmentUrl(
     userId: string,
@@ -147,6 +163,7 @@ export class ResumeService {
         data: {
           gender: (dto.gender ?? student.gender) as Gender,
           summary: dto.summary ?? null,
+          ...(dto.gradeStage !== undefined ? { gradeStage: dto.gradeStage } : {}),
         },
       });
       if (dto.phone !== undefined) {
@@ -473,6 +490,7 @@ export class ResumeService {
         phone: student.userPhone,
         major: student.major,
         degree: student.degree as EducationLevel,
+        gradeStage: student.gradeStage,
         enrollmentYear: student.enrollmentYear,
         graduationYear: student.graduationYear,
         summary: student.summary,
@@ -546,6 +564,8 @@ export interface ResumeView {
     phone: string | null;
     major: string;
     degree: EducationLevel;
+    /** 培养阶段/年级（T17 新增：8 值枚举，仅作 F12 展示、不作匹配开关判据） */
+    gradeStage: TrainingStage;
     enrollmentYear: number;
     graduationYear: number;
     summary: string | null;

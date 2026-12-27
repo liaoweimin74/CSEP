@@ -57,11 +57,14 @@ type GuidanceStudent = Prisma.StudentGetPayload<{ select: typeof GuidanceStudent
 
 export interface GuidanceJobItem {
   jobId: string;
-  matchId: string;
-  matchScore: number;
-  /** T14 匹配结果摘要 */
-  reason: string;
-  computedAt: string;
+  /** T17：开关未开启态为 null（GET /match/me/jobs 双态 DTO，REV-3 定稿） */
+  matchId: string | null;
+  /** T17：开关未开启态为 null */
+  matchScore: number | null;
+  /** T14 匹配结果摘要；T17：开关未开启态为 null */
+  reason: string | null;
+  /** T17：开关未开启态为 null */
+  computedAt: string | null;
   job: MatchedJobBrief;
 }
 
@@ -118,8 +121,10 @@ export class GuidanceService {
 
   /** P15 岗位选择器：默认匹配度降序，一次最多返回 100 条推荐岗位 */
   async listGuidanceJobs(userId: string): Promise<GuidanceJobList> {
-    const student = await this.requireEligibleStudent(userId);
-    const result = await this.matchQuery.listStudentMatchedJobs(student.id, {
+    // 资格校验（403 口径不变）；传参为 users.id（MatchQueryService 按 userId 查学生档案）——
+    // T16 既有缺陷随 T17 B 轮修复（原误传 students.id 导致 P15 运行时 404）
+    await this.requireEligibleStudent(userId);
+    const result = await this.matchQuery.listStudentMatchedJobs(userId, {
       page: 1,
       pageSize: 100,
       sort: 'MATCH',
@@ -141,7 +146,8 @@ export class GuidanceService {
   /** 指定岗位的完整指导内容；生成结果每次实时组装，保证随最新简历/匹配明细变化 */
   async getGuidance(userId: string, jobId: string): Promise<GuidanceResponse> {
     const student = await this.requireEligibleStudent(userId);
-    const detail = await this.matchQuery.getStudentJobMatch(student.id, jobId);
+    // 传参为 users.id（同 listGuidanceJobs，T16 既有缺陷随 T17 修复）
+    const detail = await this.matchQuery.getStudentJobMatch(userId, jobId);
     if (!detail.job) {
       // T14 学生视角必然携带岗位；该分支仅为类型安全兜底
       throw new NotFoundException('岗位不存在或已退出展示');

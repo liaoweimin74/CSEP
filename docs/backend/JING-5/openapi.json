@@ -1,0 +1,565 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CSEP T17 学生年级字段与匹配开关 API 契约",
+    "description": "JING-5 (T17) API contract v1.0, aligned with 技术设计 v0.3 (G1 PASS) and G0 定稿. Base path /api (global prefix). Error shape: Nest default {statusCode, message, error}. Academic year rule (OP-1): Y = month >= 9 ? year : year - 1; auto-enable when graduationYear == Y + 1 (timezone Asia/Shanghai).",
+    "version": "1.1.0"
+  },
+  "servers": [{ "url": "/api" }],
+  "tags": [
+    { "name": "T17 学生注册", "description": "注册接口增 gradeStage（API-1）" },
+    { "name": "T17 学生简历", "description": "基本信息增 gradeStage（API-2/3）" },
+    { "name": "T17 匹配开关", "description": "match-status / match-enabled（API-4/5）" },
+    { "name": "T17 匹配结果", "description": "双态 DTO 与资格过滤（API-6~9）" }
+  ],
+  "paths": {
+    "/students/register": {
+      "post": {
+        "tags": ["T17 学生注册"],
+        "summary": "API-1 学生注册认证（新增必填 gradeStage）",
+        "operationId": "registerStudent",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/StudentRegisterDto" } }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "注册成功，账号进入待审核（响应结构同 M1）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "PENDING_REVIEW" },
+                    "message": { "type": "string" },
+                    "studentNo": { "type": "string" }
+                  },
+                  "required": ["status", "message", "studentNo"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/students/me/resume/basic-info": {
+      "get": {
+        "tags": ["T17 学生简历"],
+        "summary": "API-2 读取基本信息（新增 gradeStage 字段）",
+        "operationId": "getMyBasicInfo",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "基本信息视图",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BasicInfoView" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/StudentForbidden" }
+        }
+      },
+      "put": {
+        "tags": ["T17 学生简历"],
+        "summary": "API-3 更新基本信息（增可选 gradeStage；学号/邮箱不在 DTO 白名单，提交返回 400）",
+        "operationId": "updateMyBasicInfo",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/UpdateBasicInfoDto" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的完整简历视图（同 M1 ResumeView 结构，basicInfo 增 gradeStage）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ResumeView" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/StudentForbidden" }
+        }
+      }
+    },
+    "/students/me/match-status": {
+      "get": {
+        "tags": ["T17 匹配开关"],
+        "summary": "API-4 匹配开关状态（调用即触发毕业学年惰性兜底）",
+        "operationId": "getMyMatchStatus",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "开关状态与学年口径",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MatchStatusView" },
+                "example": {
+                  "gradeStage": "BACHELOR_4",
+                  "graduationYear": 2027,
+                  "privacyLevel": "VISIBLE_TO_ENTERPRISE",
+                  "matchEnabled": true,
+                  "matchAutoEnabled": true,
+                  "matchEnabledAt": "2026-12-27T01:00:03.000Z",
+                  "academicYear": 2026,
+                  "targetGraduationYear": 2027,
+                  "hint": null
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/StudentNotFound" }
+        }
+      }
+    },
+    "/students/me/match-enabled": {
+      "put": {
+        "tags": ["T17 匹配开关"],
+        "summary": "API-5 手动开启/关闭匹配开关（毕业学年内关闭写 opt-out 标记，每学年至多 1 条）",
+        "operationId": "updateMyMatchEnabled",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "matchEnabled": { "type": "boolean" }
+                },
+                "required": ["matchEnabled"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新后的开关状态（privacyHint 仅在开启且非对企业可见时返回）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MatchEnabledView" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/StudentNotFound" }
+        }
+      }
+    },
+    "/match/me/jobs": {
+      "get": {
+        "tags": ["T17 匹配结果"],
+        "summary": "API-6 学生端推荐岗位列表（开启/未开启双态 DTO）",
+        "operationId": "listMyMatchedJobs",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["MATCH", "TIME", "SALARY"], "default": "MATCH" }, "description": "未开启态 MATCH 降级为发布时间降序" },
+          { "name": "direction", "in": "query", "schema": { "type": "string" } },
+          { "name": "city", "in": "query", "schema": { "type": "string" } },
+          { "name": "salaryMin", "in": "query", "schema": { "type": "integer" } },
+          { "name": "salaryMax", "in": "query", "schema": { "type": "integer" } },
+          { "name": "educationRequirement", "in": "query", "schema": { "type": "string" } },
+          { "name": "employmentType", "in": "query", "schema": { "type": "string", "enum": ["FULL_TIME", "INTERNSHIP", "PART_TIME"] } },
+          { "name": "sourceType", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "开启态返回真实匹配结果；未开启态不读 match_results，items[].matchScore/reason/computedAt/matchId 均为 null 且顶层 matchEnabled=false + hint",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MatchedJobList" },
+                "example": {
+                  "total": 42,
+                  "page": 1,
+                  "pageSize": 10,
+                  "matchEnabled": false,
+                  "hint": "进入毕业学年自动开启，可手动提前开启",
+                  "items": [
+                    {
+                      "matchId": null,
+                      "matchScore": null,
+                      "reason": null,
+                      "computedAt": null,
+                      "job": {
+                        "id": "job-1",
+                        "title": "后端开发工程师",
+                        "companyName": "某某科技",
+                        "salaryMin": 15000,
+                        "salaryMax": 25000,
+                        "location": "北京",
+                        "city": "北京",
+                        "educationRequirement": "BACHELOR",
+                        "majorRequirement": null,
+                        "skillTags": ["Java"],
+                        "employmentType": "FULL_TIME",
+                        "headcount": 2,
+                        "deadline": "2027-03-01T00:00:00.000Z",
+                        "publishedAt": "2026-12-01T00:00:00.000Z",
+                        "source": { "type": "MANUAL", "label": "手工发布", "sourceName": null }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/StudentNotFound" }
+        }
+      }
+    },
+    "/match/me/jobs/{jobId}": {
+      "get": {
+        "tags": ["T17 匹配结果"],
+        "summary": "API-7 学生端单对匹配明细（未开启态 404，不查 match_results）",
+        "operationId": "getMyJobMatch",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "开启态：原 M1 P14 明细（MatchDetailResponse 结构不变）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MatchDetailResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "未开启（matchEnabled=false）/ 无匹配结果 / 岗位不在招",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": { "statusCode": 404, "message": "匹配未开启，暂不提供匹配分析", "error": "Not Found" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/match/jobs/{jobId}/students": {
+      "get": {
+        "tags": ["T17 匹配结果"],
+        "summary": "API-8 企业端推荐学生列表（资格过滤 ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled=true）",
+        "operationId": "listJobMatchedStudents",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["MATCH", "TIME"], "default": "MATCH" } },
+          { "name": "major", "in": "query", "schema": { "type": "string" } },
+          { "name": "degree", "in": "query", "schema": { "type": "string", "enum": ["ASSOCIATE", "BACHELOR", "MASTER", "DOCTORATE"] } },
+          { "name": "city", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "仅返回满足三条件资格的学生（结构与 M1 不变）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MatchedStudentList" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "description": "岗位不存在或非本企业岗位" }
+        }
+      }
+    },
+    "/match/jobs/{jobId}/students/{studentId}": {
+      "get": {
+        "tags": ["T17 匹配结果"],
+        "summary": "API-9 企业端单对匹配明细（不合规一律 404 不泄露存在性）",
+        "operationId": "getJobStudentMatch",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "jobId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "studentId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "开启态：原 M1 明细（含 student 简要信息）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/MatchDetailResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "学生不满足资格（matchEnabled=false / 非对企业可见 / 非 ACTIVE）或不存在",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": { "statusCode": 404, "message": "未找到该学生的匹配结果", "error": "Not Found" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT" }
+    },
+    "schemas": {
+      "TrainingStage": {
+        "type": "string",
+        "enum": ["BACHELOR_1", "BACHELOR_2", "BACHELOR_3", "BACHELOR_4", "MASTER_1", "MASTER_2", "MASTER_3", "DOCTORATE"],
+        "description": "培养阶段 8 值（仅 F12 展示与落库，不作开关判据）"
+      },
+      "PrivacyLevel": {
+        "type": "string",
+        "enum": ["VISIBLE_TO_ENTERPRISE", "ADMIN_ONLY", "PRIVATE"]
+      },
+      "StudentRegisterDto": {
+        "type": "object",
+        "required": ["studentNo", "name", "email", "code", "major", "degree", "gradeStage", "enrollmentYear", "graduationYear", "password"],
+        "properties": {
+          "studentNo": { "type": "string", "pattern": "^[A-Za-z0-9]{6,32}$", "example": "2023123456" },
+          "name": { "type": "string", "maxLength": 64 },
+          "email": { "type": "string", "format": "email", "maxLength": 255, "description": "校内邮箱（.edu.cn 后缀）" },
+          "code": { "type": "string", "pattern": "^\\d{6}$" },
+          "major": { "type": "string", "maxLength": 120 },
+          "degree": { "type": "string", "enum": ["ASSOCIATE", "BACHELOR", "MASTER", "DOCTORATE"] },
+          "gradeStage": { "$ref": "#/components/schemas/TrainingStage" },
+          "enrollmentYear": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+          "graduationYear": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+          "password": { "type": "string", "format": "password", "description": "至少 8 位且同时包含字母和数字" }
+        }
+      },
+      "UpdateBasicInfoDto": {
+        "type": "object",
+        "properties": {
+          "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER", "UNDISCLOSED"] },
+          "phone": { "type": "string", "pattern": "^\\+?[0-9\\-() ]{6,20}$" },
+          "summary": { "type": "string", "maxLength": 1000 },
+          "gradeStage": { "$ref": "#/components/schemas/TrainingStage" }
+        },
+        "description": "studentNo / email 不在 DTO 白名单（forbidNonWhitelisted:true）：随请求提交将返回 400，不会被静默剥离"
+      },
+      "BasicInfoView": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER", "UNDISCLOSED"] },
+          "studentNo": { "type": "string", "description": "只读" },
+          "email": { "type": "string", "nullable": true, "description": "只读" },
+          "phone": { "type": "string", "nullable": true },
+          "major": { "type": "string" },
+          "degree": { "type": "string", "enum": ["ASSOCIATE", "BACHELOR", "MASTER", "DOCTORATE"] },
+          "gradeStage": { "$ref": "#/components/schemas/TrainingStage" },
+          "enrollmentYear": { "type": "integer" },
+          "graduationYear": { "type": "integer" },
+          "summary": { "type": "string", "nullable": true }
+        }
+      },
+      "ResumeView": {
+        "type": "object",
+        "description": "M1 完整简历视图（PUT basic-info 200 响应结构不变，basicInfo 增 gradeStage）",
+        "properties": {
+          "basicInfo": { "$ref": "#/components/schemas/BasicInfoView" },
+          "educationExperiences": { "type": "array", "items": { "type": "object" } },
+          "skills": { "type": "array", "items": { "type": "object" } },
+          "projects": { "type": "array", "items": { "type": "object" } },
+          "intention": {
+            "type": "object",
+            "properties": {
+              "expectedJobDirection": { "type": "string", "nullable": true },
+              "expectedCities": { "type": "array", "items": { "type": "string" } },
+              "expectedSalaryMin": { "type": "integer", "nullable": true },
+              "expectedSalaryMax": { "type": "integer", "nullable": true },
+              "employmentType": { "type": "string", "enum": ["FULL_TIME", "INTERNSHIP", "PART_TIME"] }
+            }
+          },
+          "portfolioLinks": { "type": "array", "items": { "type": "object" } },
+          "resumeAttachment": { "type": "object", "nullable": true },
+          "profileCompleteness": { "type": "integer", "minimum": 0, "maximum": 100 }
+        }
+      },
+      "MatchStatusView": {
+        "type": "object",
+        "properties": {
+          "gradeStage": { "$ref": "#/components/schemas/TrainingStage" },
+          "graduationYear": { "type": "integer" },
+          "privacyLevel": { "$ref": "#/components/schemas/PrivacyLevel" },
+          "matchEnabled": { "type": "boolean" },
+          "matchAutoEnabled": { "type": "boolean" },
+          "matchEnabledAt": { "type": "string", "format": "date-time", "nullable": true },
+          "academicYear": { "type": "integer", "description": "当前学年起始年 Y（OP-1，Asia/Shanghai）" },
+          "targetGraduationYear": { "type": "integer", "description": "毕业学年目标毕业年份 Y+1" },
+          "hint": { "type": "string", "nullable": true, "description": "取值规则：仅 matchEnabled=false 时为提示文案「进入毕业学年自动开启，可手动提前开启」；matchEnabled=true 时一律 null" }
+        }
+      },
+      "MatchEnabledView": {
+        "type": "object",
+        "properties": {
+          "matchEnabled": { "type": "boolean" },
+          "matchAutoEnabled": { "type": "boolean" },
+          "matchEnabledAt": { "type": "string", "format": "date-time" },
+          "privacyHint": { "type": "string", "description": "仅当 matchEnabled=true 且 privacyLevel != VISIBLE_TO_ENTERPRISE 时返回（字段缺省，不为 null）" }
+        }
+      },
+      "MatchedJobBrief": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "companyName": { "type": "string" },
+          "salaryMin": { "type": "integer", "nullable": true },
+          "salaryMax": { "type": "integer", "nullable": true },
+          "location": { "type": "string" },
+          "city": { "type": "string", "nullable": true },
+          "educationRequirement": { "type": "string" },
+          "majorRequirement": { "type": "string", "nullable": true },
+          "skillTags": { "type": "array", "items": { "type": "string" } },
+          "employmentType": { "type": "string" },
+          "headcount": { "type": "integer", "nullable": true },
+          "deadline": { "type": "string", "format": "date-time", "nullable": true },
+          "publishedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "source": {
+            "type": "object",
+            "properties": {
+              "type": { "type": "string" },
+              "label": { "type": "string" },
+              "sourceName": { "type": "string", "nullable": true }
+            }
+          }
+        }
+      },
+      "MatchedJobItem": {
+        "type": "object",
+        "description": "未开启态：matchId/matchScore/reason/computedAt 均为 null",
+        "properties": {
+          "matchId": { "type": "string", "nullable": true },
+          "matchScore": { "type": "number", "nullable": true },
+          "reason": { "type": "string", "nullable": true },
+          "computedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "job": { "$ref": "#/components/schemas/MatchedJobBrief" }
+        }
+      },
+      "MatchedJobList": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "matchEnabled": { "type": "boolean" },
+          "hint": { "type": "string", "nullable": true },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/MatchedJobItem" } }
+        }
+      },
+      "MatchDimensionReasonView": {
+        "type": "object",
+        "properties": {
+          "score": { "type": "number" },
+          "summary": { "type": "string" },
+          "matched": { "type": "array", "items": { "type": "string" } },
+          "missing": { "type": "array", "items": { "type": "string" } },
+          "cosine": { "type": "number", "nullable": true },
+          "source": { "type": "string", "nullable": true }
+        }
+      },
+      "MatchDetailResponse": {
+        "type": "object",
+        "description": "原 M1 P14/P24 明细结构不变（学生端开启态 / 企业端合规态）",
+        "properties": {
+          "matchId": { "type": "string" },
+          "matchScore": { "type": "number" },
+          "reason": { "type": "string" },
+          "computedAt": { "type": "string", "format": "date-time" },
+          "algorithmVersion": { "type": "string" },
+          "dimensions": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/components/schemas/MatchDimensionReasonView" },
+            "description": "键：skill/educationMajor/location/salary/directionSemantic/experienceSemantic"
+          },
+          "weights": { "type": "object", "additionalProperties": { "type": "number" } },
+          "semantic": { "type": "object", "nullable": true, "properties": { "degraded": { "type": "boolean", "nullable": true }, "degradeReason": { "type": "string", "nullable": true }, "model": { "type": "string", "nullable": true } } },
+          "job": { "oneOf": [{ "$ref": "#/components/schemas/MatchedJobBrief" }, { "type": "null" }] },
+          "student": { "type": "object", "nullable": true }
+        }
+      },
+      "MatchedStudentList": {
+        "type": "object",
+        "description": "结构与 M1 不变；学生侧仅含三条件资格过滤后的学生",
+        "properties": {
+          "total": { "type": "integer" },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "matchId": { "type": "string" },
+                "matchScore": { "type": "number" },
+                "reason": { "type": "string" },
+                "computedAt": { "type": "string", "format": "date-time" },
+                "student": { "type": "object" }
+              }
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": { "type": "integer" },
+          "message": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "参数校验失败（message 为中文文案或字符串数组）",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "Unauthorized": {
+        "description": "未登录或 token 失效",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "Forbidden": {
+        "description": "角色无权访问",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "StudentForbidden": {
+        "description": "登录态无学生档案（沿用 M1 getOwnedStudent() ForbiddenException 文案「当前账号没有学生简历」）或角色非 STUDENT",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } } }
+      },
+      "StudentNotFound": {
+        "description": "学生档案不存在",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "example": { "statusCode": 404, "message": "学生档案不存在，请先完善学生认证资料", "error": "Not Found" }
+          }
+        }
+      }
+    }
+  }
+}

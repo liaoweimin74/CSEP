@@ -1,11 +1,27 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  forwardRef,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { GraduationMatchService } from '../student/graduation-match.service';
 import { MATCH_DIMENSIONS } from './match-engine';
+import {
+  enterpriseMatchEligibleStudentWhere,
+  isStudentMatchEligible,
+  MATCH_STATUS_HINT_DISABLED,
+} from '../student/match-eligibility';
 import type {
   EnterpriseMatchStudentsQueryDto,
   StudentMatchJobsQueryDto,
 } from './dto/match-query.dto';
+
+/** UUID（8-4-4-4-12 十六进制）格式：D-02（TC-I-033）API-9 非法路径参数守卫依据 */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * T14 匹配结果查询（F6-3 双向匹配展示 / F6-4 可解释性 / F6-5 排序）：
@@ -105,14 +121,16 @@ export interface MatchedJobBrief {
   source: { type: string; label: string; sourceName: string | null };
 }
 
-/** 学生端推荐岗位条目 */
+/** 学生端推荐岗位条目（T17 API-6 双态 DTO：未开启态 match 字段均为 null） */
 export interface MatchedJobItem {
-  matchId: string;
-  /** 最终匹配度 0-100（数值口径） */
-  matchScore: number;
-  /** 匹配理由摘要（卡片展示） */
-  reason: string;
-  computedAt: string;
+  /** T17：未开启态 null（开启态 match_results 行 ID） */
+  matchId: string | null;
+  /** T17：未开启态 null（开启态 0-100 数值口径） */
+  matchScore: number | null;
+  /** T17：未开启态 null */
+  reason: string | null;
+  /** T17：未开启态 null */
+  computedAt: string | null;
   job: MatchedJobBrief;
 }
 
@@ -120,6 +138,10 @@ export interface MatchedJobList {
   total: number;
   page: number;
   pageSize: number;
+  /** T17 新增：当前学生企业双向匹配开关状态 */
+  matchEnabled: boolean;
+  /** T17 新增：未开启态提示文案（设计 §7 原文）；开启态 null */
+  hint: string | null;
   items: MatchedJobItem[];
 }
 
@@ -201,24 +223,88 @@ function strArray(value: unknown): string[] | undefined {
 
 @Injectable()
 export class MatchQueryService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(MatchQueryService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    // T17 B-1：惰性兜底入口依赖 GraduationMatchService（MatchModule ↔ StudentModule
+    // 经 MatchQueueModule 成环，双方 forwardRef 注入）
+    @Inject(forwardRef(() => GraduationMatchService))
+    private readonly graduation: GraduationMatchService,
+  ) {}
 
   // -------------------------------------------------------------------------
   // 学生端：推荐岗位列表 / 单对匹配明细
   // -------------------------------------------------------------------------
 
   /**
-   * 学生端推荐岗位列表（P13/P10 数据源，F2-3/F6-5）：
-   * match_results（该学生）× 岗位（已发布且未过截止时间），默认匹配度降序，
-   * 可切换发布时间/薪资排序；筛选：方向/城市/薪资区间/学历/工作性质/来源。
+   * 学生端推荐岗位列表（P13/P10 数据源，F2-3/F6-5 + T17 API-6 双态 DTO）：
+   * - 开启态：match_results（该学生）× 岗位（已发布且未过截止时间），默认匹配度降序，
+   *   可切换发布时间/薪资排序；筛选：方向/城市/薪资区间/学历/工作性质/来源；
+   *   顶层新增 matchEnabled:true, hint:null。
+   * - 未开启态（matchEnabled=false，REV-3 定稿）：不读、不计 match_results；
+   *   相近岗位复用 publishedJobWhere（仅 PUBLISHED 且未过 deadline，含全部筛选参数），
+   *   item 的 matchId/matchScore/reason/computedAt 均为 null；MATCH 排序降级为
+   *   publishedAt desc, createdAt desc（TIME/SALARY 口径不变）；顶层 hint 提示文案。
    */
   async listStudentMatchedJobs(
     userId: string,
     dto: StudentMatchJobsQueryDto,
   ): Promise<MatchedJobList> {
-    const student = await this.requireStudent(userId);
+    let student = await this.requireStudent(userId);
+
+    // T17 B-1 惰性兜底入口（设计定稿三入口之一，与 match-status / approveStudent 并列）：
+    // 未开启态列表查询前尝试自动开启——队列降级期间补偿定时扫描缺失（eventKey + CAS 幂等，
+    // 失败仅 WARN 不阻断查询）。明细接口 getStudentJobMatch 按设计不设兜底入口。
+    if (!student.matchEnabled) {
+      await this.graduation.ensureAutoEnabledForUser(userId).catch((err: unknown) => {
+        this.logger.warn(
+          `match jobs 惰性兜底失败（userId=${userId}）：${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      });
+      // 兜底可能已在本请求内翻转开关（毕业学年学生首次查询即自动开启）：
+      // 重读后按最新状态分流，避免刚开启仍返回未开启态 DTO/hint。
+      student = await this.requireStudent(userId);
+    }
+
     const page = dto.page ?? 1;
     const pageSize = dto.pageSize ?? 10;
+
+    // 未开启态：不查 match_results，相近岗位推荐（publishedJobWhere 同 M1 筛选口径）
+    if (!student.matchEnabled) {
+      const jobWhere = this.publishedJobWhere(dto);
+      const [total, jobs] = await this.prisma.$transaction([
+        this.prisma.job.count({ where: jobWhere }),
+        this.prisma.job.findMany({
+          where: jobWhere,
+          orderBy:
+            dto.sort === 'TIME'
+              ? [{ publishedAt: 'desc' }, { createdAt: 'desc' }]
+              : dto.sort === 'SALARY'
+                ? [{ salaryMax: 'desc' }, { salaryMin: 'desc' }, { publishedAt: 'desc' }]
+                : [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include: { crawlSource: { select: { name: true } } },
+        }),
+      ]);
+      return {
+        total,
+        page,
+        pageSize,
+        matchEnabled: false,
+        hint: MATCH_STATUS_HINT_DISABLED,
+        items: jobs.map((job) => ({
+          matchId: null,
+          matchScore: null,
+          reason: null,
+          computedAt: null,
+          job: this.toJobBrief({ job }),
+        })),
+      };
+    }
 
     const where: Prisma.MatchResultWhereInput = {
       studentId: student.id,
@@ -251,6 +337,8 @@ export class MatchQueryService {
       total,
       page,
       pageSize,
+      matchEnabled: true,
+      hint: null,
       items: rows.map((row) => ({
         matchId: row.id,
         matchScore: toNumber(row.matchScore),
@@ -263,10 +351,15 @@ export class MatchQueryService {
 
   /**
    * 学生端单对匹配明细（P14 匹配分析面板）：6 维得分 + 逐维度可解释明细 +
-   * 权重快照 + 匹配理由；岗位未发布/已下架或结果未生成时 404（前端展示占位提示）。
+   * 权重快照 + 匹配理由；T17 API-7：未开启态（matchEnabled=false）直接 404 不查
+   * match_results（TC-F-T17-019/020）；开启态岗位未发布/已下架或结果未生成时 404。
    */
   async getStudentJobMatch(userId: string, jobId: string): Promise<MatchDetailResponse> {
     const student = await this.requireStudent(userId);
+
+    if (!student.matchEnabled) {
+      throw new NotFoundException('匹配未开启，暂不提供匹配分析');
+    }
 
     const row = await this.prisma.matchResult.findUnique({
       where: { studentId_jobId: { studentId: student.id, jobId } },
@@ -300,9 +393,9 @@ export class MatchQueryService {
     const pageSize = dto.pageSize ?? 10;
 
     const studentWhere: Prisma.StudentWhereInput = {
-      // 隐私复核（F2-2）：仅「对企业可见」学生展示给企业，与 T07 过滤口径一致
-      privacyLevel: 'VISIBLE_TO_ENTERPRISE',
-      user: { status: 'ACTIVE' },
+      // 资格单一事实源（T17 BR-2 三条件，S-1 统一）：ACTIVE + VISIBLE_TO_ENTERPRISE +
+      // matchEnabled=true；低年级/已关闭开关学生不出现在列表与 total 中（API-8）
+      ...enterpriseMatchEligibleStudentWhere(),
       ...(dto.major?.trim() ? { major: { contains: dto.major.trim() } } : {}),
       ...(dto.degree ? { degree: dto.degree } : {}),
       ...(dto.city?.trim() ? { expectedCities: { has: dto.city.trim() } } : {}),
@@ -359,18 +452,17 @@ export class MatchQueryService {
           select: {
             ...MatchStudentSelect,
             privacyLevel: true,
+            matchEnabled: true,
             user: { select: { status: true } },
           },
         },
       },
     });
 
-    // 隐私复核（F2-2）：不存在 / 不对企业可见 / 账号非 ACTIVE 一律 404，不泄露存在性
-    if (
-      !row ||
-      row.student.privacyLevel !== 'VISIBLE_TO_ENTERPRISE' ||
-      row.student.user?.status !== 'ACTIVE'
-    ) {
+    // 资格复核（F2-2 + T17 BR-2 三条件，S-1 统一到 isStudentMatchEligible 单一事实源）：
+    // 不存在 / 不对企业可见 / 账号非 ACTIVE / 匹配开关关闭一律 404，不泄露存在性
+    // （API-9 / RISK-2）
+    if (!row || !isStudentMatchEligible(row.student)) {
       throw new NotFoundException('未找到该学生的匹配结果');
     }
 
@@ -381,11 +473,11 @@ export class MatchQueryService {
   // 内部工具
   // -------------------------------------------------------------------------
 
-  /** users.id → students.id 映射（match_results.student_id 为学生档案 ID） */
-  private async requireStudent(userId: string): Promise<{ id: string }> {
+  /** users.id → students.id 映射（match_results.student_id 为学生档案 ID；T17 带出 matchEnabled） */
+  private async requireStudent(userId: string): Promise<{ id: string; matchEnabled: boolean }> {
     const student = await this.prisma.student.findUnique({
       where: { userId },
-      select: { id: true },
+      select: { id: true, matchEnabled: true },
     });
     if (!student) {
       throw new NotFoundException('学生档案不存在，请先完善学生认证资料');
@@ -467,8 +559,8 @@ export class MatchQueryService {
     }
   }
 
-  /** 匹配结果行 → 岗位简要信息 */
-  private toJobBrief(row: MatchResultWithJob): MatchedJobBrief {
+  /** 岗位行（含 crawlSource）→ 岗位简要信息（match_results 行或未开启态相近岗位共用） */
+  private toJobBrief(row: { job: MatchResultWithJob['job'] }): MatchedJobBrief {
     const job = row.job;
     const sourceName = job.crawlSource?.name ?? null;
     return {

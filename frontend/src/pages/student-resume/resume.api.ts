@@ -1,4 +1,5 @@
 import { api } from "../../api/client";
+import type { TrainingStage } from "../../api/student";
 
 /** 性别（与后端 Gender 枚举一致） */
 export type Gender = "MALE" | "FEMALE" | "OTHER" | "UNDISCLOSED";
@@ -73,6 +74,8 @@ export interface BasicInfo {
   phone: string | null;
   major: string;
   degree: Degree;
+  /** T17 新增：培养阶段/年级（8 值；学号/邮箱不可改，本字段可选维护） */
+  gradeStage: TrainingStage;
   enrollmentYear: number;
   graduationYear: number;
   summary: string | null;
@@ -160,9 +163,13 @@ export const resumeApi = {
   /** 简历总览（七组字段 + 完整度） */
   get: () => api.get<ResumeView>(RESUME_BASE),
 
-  /** 基本信息（性别/手机号/简介） */
-  updateBasicInfo: (data: { gender?: Gender; phone?: string; summary?: string }) =>
-    api.put<ResumeView>(`${RESUME_BASE}/basic-info`, data),
+  /** 基本信息（性别/手机号/简介/培养阶段；学号/邮箱不可改——提交白名单外字段将 400） */
+  updateBasicInfo: (data: {
+    gender?: Gender;
+    phone?: string;
+    summary?: string;
+    gradeStage?: TrainingStage;
+  }) => api.put<ResumeView>(`${RESUME_BASE}/basic-info`, data),
 
   /** 教育经历全量保存（= 增删改） */
   replaceEducation: (items: EducationExperience[]) =>

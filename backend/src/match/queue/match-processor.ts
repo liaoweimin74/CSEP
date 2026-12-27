@@ -23,6 +23,10 @@ import type { Prisma } from '@prisma/client';
 import type { Job } from 'bullmq';
 import { PrismaService } from '../../prisma/prisma.service';
 import { computeMatchScore } from '../match-engine';
+import {
+  isStudentMatchEligible,
+  enterpriseMatchEligibleStudentWhere,
+} from '../../student/match-eligibility';
 import type {
   DimensionReasons,
   JobMatchInput,
@@ -121,6 +125,8 @@ export interface MatchStudentRow {
   expectedSalaryMin: number | null;
   expectedSalaryMax: number | null;
   privacyLevel: string;
+  /** T17 匹配开关（F2-08 v1.1）：关闭即退出匹配 */
+  matchEnabled: boolean;
   user?: { status: string } | null;
 }
 
@@ -140,11 +146,13 @@ export interface MatchJobRow {
 }
 
 /**
- * 学生参与匹配条件（F2-2/F6）：仅「对企业可见」且账号 ACTIVE 的学生参与匹配。
- * 纯函数：处理器计算路径与清理判定共用同一口径。
+ * 学生参与匹配条件（F2-2/F6 + T17 F2-08 v1.1 三条件）：「对企业可见」+ 账号 ACTIVE +
+ * 匹配开关开启（matchEnabled）。单一事实源见 student/match-eligibility.ts，
+ * 处理器计算路径、查询复核（match-query）与清理判定共用同一口径。
+ * 纯函数：便于单测。
  */
 export function isStudentEligible(student: MatchStudentRow): boolean {
-  return student.privacyLevel === 'VISIBLE_TO_ENTERPRISE' && student.user?.status === 'ACTIVE';
+  return isStudentMatchEligible(student);
 }
 
 /**
@@ -398,7 +406,7 @@ export class MatchProcessorService {
     // 分页扫描学生（可参与口径），逐页与全部在招岗位计算；页内分块并发
     for (let skip = 0; ; skip += pageSize) {
       const students = await this.prisma.student.findMany({
-        where: { privacyLevel: 'VISIBLE_TO_ENTERPRISE', user: { status: 'ACTIVE' } },
+        where: enterpriseMatchEligibleStudentWhere(),
         select: this.studentSelect,
         orderBy: { createdAt: 'asc' },
         skip,
@@ -462,13 +470,14 @@ export class MatchProcessorService {
         },
       },
     });
-    // 学生侧：隐私档位非「对企业可见」或账号非 ACTIVE 的学生退出匹配（F2-2）
+    // 学生侧：隐私档位非「对企业可见」/账号非 ACTIVE/匹配开关关闭（T17 F2-08）的学生退出匹配（F2-2）
     const studentSide = await this.prisma.matchResult.deleteMany({
       where: {
         student: {
           OR: [
             { privacyLevel: { not: 'VISIBLE_TO_ENTERPRISE' } },
             { user: { status: { not: 'ACTIVE' } } },
+            { matchEnabled: false },
           ],
         },
       },
@@ -563,6 +572,8 @@ export class MatchProcessorService {
     expectedSalaryMin: true,
     expectedSalaryMax: true,
     privacyLevel: true,
+    // T17 匹配开关：参与条件兜底校验（isStudentEligible → isStudentMatchEligible）
+    matchEnabled: true,
     // 参与条件兜底校验需要账号状态（isStudentEligible）
     user: { select: { status: true } },
   } as const;
@@ -592,10 +603,10 @@ export class MatchProcessorService {
     return rows as unknown as MatchJobRow[];
   }
 
-  /** 全部可参与（对企业可见且账号 ACTIVE）学生的匹配输入字段 */
+  /** 全部可参与（对企业可见 + 账号 ACTIVE + 匹配开关开启）学生的匹配输入字段 */
   private async fetchEligibleStudents(): Promise<MatchStudentRow[]> {
     const rows = await this.prisma.student.findMany({
-      where: { privacyLevel: 'VISIBLE_TO_ENTERPRISE', user: { status: 'ACTIVE' } },
+      where: enterpriseMatchEligibleStudentWhere(),
       select: this.studentSelect,
       orderBy: { createdAt: 'asc' },
     });

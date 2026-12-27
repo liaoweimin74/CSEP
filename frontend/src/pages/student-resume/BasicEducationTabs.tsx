@@ -1,6 +1,7 @@
 import { App, Button, Card, Col, DatePicker, Descriptions, Empty, Form, Input, Row, Select, Space } from "antd";
 import { PlusOutlined, SaveOutlined } from "@ant-design/icons";
 import type { Dayjs } from "dayjs";
+import { GRADE_STAGE_OPTIONS } from "../../api/student";
 import {
   DEGREE_OPTIONS,
   GENDER_OPTIONS,
@@ -17,8 +18,9 @@ function toMonth(d: Dayjs): string {
 }
 
 /**
- * Tab 1 基本信息（F2-01）：性别/手机号/个人简介可编辑；
+ * Tab 1 基本信息（F2-01）：性别/手机号/个人简介/培养阶段（T17 可选维护）可编辑；
  * 姓名、学号、校内邮箱、学历、入学/毕业年份注册后锁定（原型 P11 灰显不可修改）。
+ * 保存返回完整 ResumeView，直接复用响应无需二次刷新完整度（契约 v1.1 API-3）。
  */
 export function BasicInfoTab({
   basicInfo,
@@ -37,6 +39,7 @@ export function BasicInfoTab({
         gender: values.gender,
         phone: values.phone || undefined,
         summary: values.summary || undefined,
+        gradeStage: values.gradeStage || undefined,
       });
       onSaved(res.data);
       message.success("基本信息已保存");
@@ -49,7 +52,12 @@ export function BasicInfoTab({
     <Form
       form={form}
       layout="vertical"
-      initialValues={{ gender: basicInfo.gender, phone: basicInfo.phone ?? "", summary: basicInfo.summary ?? "" }}
+      initialValues={{
+        gender: basicInfo.gender,
+        phone: basicInfo.phone ?? "",
+        summary: basicInfo.summary ?? "",
+        gradeStage: basicInfo.gradeStage,
+      }}
     >
       <Row gutter={24}>
         <Col xs={24} md={12}>
@@ -93,6 +101,15 @@ export function BasicInfoTab({
               options={DEGREE_OPTIONS}
               disabled
             />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12}>
+          <Form.Item
+            label="培养阶段 / 年级"
+            name="gradeStage"
+            extra="进入毕业学年自动开启企业双向匹配，可手动提前开启"
+          >
+            <Select options={GRADE_STAGE_OPTIONS} placeholder="请选择培养阶段 / 年级" />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>

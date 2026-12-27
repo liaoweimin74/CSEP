@@ -61,9 +61,22 @@ export class ResumeController {
     return this.resumeService.getMyResume(user.id);
   }
 
+  @Get('basic-info')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: '读取当前学生基本信息块（轻量回显，学号/邮箱只读展示；与简历总览 basicInfo 结构一致）',
+  })
+  async getMyBasicInfo(@CurrentUser() user: RequestUser | undefined) {
+    this.assertUser(user);
+    return this.resumeService.getMyBasicInfo(user.id);
+  }
+
   @Put('basic-info')
   @ApiBearerAuth()
-  @ApiOperation({ summary: '更新基本信息（性别/手机号/个人简介；学号与校内邮箱不可修改）' })
+  @ApiOperation({
+    summary:
+      '更新基本信息（性别/手机号/个人简介 + 培养阶段可选；学号与校内邮箱不可修改——不在 DTO 白名单，提交即 400）',
+  })
   async updateBasicInfo(
     @Body() dto: UpdateBasicInfoDto,
     @CurrentUser() user: RequestUser | undefined,

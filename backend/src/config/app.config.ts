@@ -37,6 +37,24 @@ export interface AppConfig {
   matchJobMaxAttempts: number;
   /** T13 全量重算的学生分页大小 */
   matchRecalcPageSize: number;
+  /** T17 学年判定：学年起始月（1-12；生产固定 9——非 9 仅测试/运维配置，启动 WARN） */
+  academicYearStartMonth: number;
+  /** T17 学年判定时区（IANA 名称，默认 Asia/Shanghai，与学年/通知口径同源） */
+  academicYearTimezone: string;
+  /** T17 每日自动开启扫描：游标分页批量（默认 100，上限 500） */
+  studentMatchScanBatchSize: number;
+  /** T17 每日自动开启扫描：单次最大页数（默认 50，即单次最多约 5000 名候选学生） */
+  studentMatchScanMaxPages: number;
+  /** T17 扫描单批学生事务处理并发（默认 2） */
+  studentMatchScanConcurrency: number;
+  /** T17 毕业学年邮件发送并发上限（默认 4） */
+  studentMatchMailConcurrency: number;
+  /** T17 每批重算入队限速等待毫秒（默认 200） */
+  studentMatchEnqueuePaceMs: number;
+  /** T17 队列等待任务数背压阈值（超过则本批跳过重算入队转 deferred，默认 2000） */
+  studentMatchQueueBacklogThreshold: number;
+  /** T17 deferred 补偿集合持久化上限（溢出转记 WARN，默认 10000） */
+  studentMatchDeferredLimit: number;
 }
 
 /**
@@ -76,5 +94,16 @@ export default function appConfig(): AppConfig {
     matchWorkerConcurrency: Number(process.env.MATCH_WORKER_CONCURRENCY ?? 2),
     matchJobMaxAttempts: Number(process.env.MATCH_JOB_MAX_ATTEMPTS ?? 3),
     matchRecalcPageSize: Number(process.env.MATCH_RECALC_PAGE_SIZE ?? 100),
+    academicYearStartMonth: Number(process.env.ACADEMIC_YEAR_START_MONTH ?? 9),
+    academicYearTimezone: process.env.ACADEMIC_YEAR_TIMEZONE ?? 'Asia/Shanghai',
+    studentMatchScanBatchSize: Number(process.env.STUDENT_MATCH_SCAN_BATCH_SIZE ?? 100),
+    studentMatchScanMaxPages: Number(process.env.STUDENT_MATCH_SCAN_MAX_PAGES ?? 50),
+    studentMatchScanConcurrency: Number(process.env.STUDENT_MATCH_SCAN_CONCURRENCY ?? 2),
+    studentMatchMailConcurrency: Number(process.env.STUDENT_MATCH_MAIL_CONCURRENCY ?? 4),
+    studentMatchEnqueuePaceMs: Number(process.env.STUDENT_MATCH_ENQUEUE_PACE_MS ?? 200),
+    studentMatchQueueBacklogThreshold: Number(
+      process.env.STUDENT_MATCH_QUEUE_BACKLOG_THRESHOLD ?? 2000,
+    ),
+    studentMatchDeferredLimit: Number(process.env.STUDENT_MATCH_DEFERRED_LIMIT ?? 10000),
   };
 }

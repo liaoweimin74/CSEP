@@ -1,0 +1,674 @@
+[
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-001",
+    "priority": "P1",
+    "title": "P02 注册页展示 8 个培养阶段选项，选择本科大一并提交后落库 Student 且默认不参与匹配"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-002",
+    "priority": "P2",
+    "title": "培养阶段 8 个枚举值（本科大一~大四/硕士研一~研三/博士）逐一保存均可正确落库"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-003",
+    "priority": "P3",
+    "title": "培养阶段未选、传非法枚举或必填项缺失时注册被拒且不落库"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-004",
+    "priority": "P1",
+    "title": "schema 残留与 Prisma 迁移 SQL 一致性核对，PostgreSQL 16 + pgvector 环境可部署"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-005",
+    "priority": "P2",
+    "title": "M1 存量 Student 数据迁移回填：按学历/入学/毕业年份回填年级，毕业学年且对企业可见者开启并补发一次通知"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-006",
+    "priority": "P1",
+    "title": "1~8 月（2026-07-15）按毕业年份=2026 自动开启，2027 届不开"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-007",
+    "priority": "P1",
+    "title": "9~12 月（2026-09-01）按毕业年份=2027 自动开启，2026 届不新触发"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-008",
+    "priority": "P3",
+    "title": "8 月 31 日 23:59 与 9 月 1 日 00:00 的学年切换边界及可配置起始月生效"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-009",
+    "priority": "P1",
+    "title": "毕业学年自动开启后开关字段留痕完整，学生即时进入企业推荐列表"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-010",
+    "priority": "P2",
+    "title": "每日定时任务与登录/推荐查询惰性兜底均能触发自动开启"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-011",
+    "priority": "P2",
+    "title": "自动开启仅以毕业年份判定，与培养阶段枚举值解耦（博士不一律开启，大四年份不符不开启）"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-012",
+    "priority": "P3",
+    "title": "待审核/禁用或毕业学年但非对企业可见的学生均不自动开启、不出现在企业推荐列表"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-013",
+    "priority": "P1",
+    "title": "SMTP 已配分支：毕业学年自动开启产生站内通知 SENT 与邮件提醒完善资料 SENT"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-027",
+    "priority": "P1",
+    "title": "未配 SMTP / T20 未接入降级分支：站内 SENT 1 条 + 邮件 PENDING 待发事件 1 条"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-014",
+    "priority": "P1",
+    "title": "重复执行定时任务、多次登录与推荐查询时通知幂等去重，仅发送一次"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-015",
+    "priority": "P2",
+    "title": "邮件通道不可用或 T20 网关未接入时站内通知不受影响，邮件待发可恢复且不重复发送"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-016",
+    "priority": "P1",
+    "title": "低年级学生（匹配开关关闭）不出现在企业推荐列表及匹配接口结果中"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-017",
+    "priority": "P1",
+    "title": "低年级学生手动提前开启匹配后即时出现在企业推荐列表且匹配实时重算"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-018",
+    "priority": "P2",
+    "title": "企业双向匹配资格组合矩阵：仅 ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled=true 参与"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-019",
+    "priority": "P1",
+    "title": "低年级匹配未开启时学生端推荐岗位展示相近岗位与提示文案，不显示/不计匹配度"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-020",
+    "priority": "P2",
+    "title": "学生手动开启匹配后推荐岗位恢复真实匹配度与匹配理由，提示文案消失"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-021",
+    "priority": "P1",
+    "title": "P11 可查看/维护培养阶段并保存即时生效，学号与校内邮箱只读不可改"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-022",
+    "priority": "P3",
+    "title": "P11 必填校验与非法培养阶段值拒绝，保存失败不改变原值"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-023",
+    "priority": "P1",
+    "title": "P12 隐私档位与匹配开关独立：开关开启但非「对企业可见」时提示引导且不匹配"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-024",
+    "priority": "P1",
+    "title": "学生可随时关闭匹配开关（含自动开启后）并留痕，隐私档位不被联动修改"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-025",
+    "priority": "P2",
+    "title": "P12 隐私三档切换后匹配实时重算，仅「对企业可见」参与企业匹配"
+  },
+  {
+    "src": "test_cases.json",
+    "case_id": "TC-F-T17-026",
+    "priority": "P1",
+    "title": "backend build/lint/单测与 frontend build/lint 全部通过，附实际命令与输出"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-001",
+    "priority": "P1",
+    "api_id": "API-1",
+    "method": "POST",
+    "path": "/api/students/register",
+    "ac": [
+      "AC-1"
+    ],
+    "title": "合法 10 字段（含 gradeStage=BACHELOR_1）注册返回 201 PENDING_REVIEW，落库年级且默认不参与匹配"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-002",
+    "priority": "P1",
+    "api_id": "API-1",
+    "method": "POST",
+    "path": "/api/students/register",
+    "ac": [
+      "AC-1",
+      "AC-3"
+    ],
+    "title": "gradeStage 8 个枚举逐一注册均可落库，且年级取值不改变 matchEnabled 默认关闭语义"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-003",
+    "priority": "P1",
+    "api_id": "API-1",
+    "method": "POST",
+    "path": "/api/students/register",
+    "ac": [
+      "AC-1"
+    ],
+    "title": "gradeStage 缺失、null、非法枚举或大小写不符返回 400，不默认写 BACHELOR_1"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-004",
+    "priority": "P2",
+    "api_id": "API-1",
+    "method": "POST",
+    "path": "/api/students/register",
+    "ac": [
+      "AC-1"
+    ],
+    "title": "注册其余字段业务校验与重复提交返回 400，DTO 白名单外属性同样拒绝"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-005",
+    "priority": "P1",
+    "api_id": "API-2 / M1-R1",
+    "method": "GET",
+    "path": "/api/students/me/resume/basic-info",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "GET basic-info 返回 BasicInfoView 11 字段含 gradeStage，与 M1-R1 GET resume.basicInfo 结构一致"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-006",
+    "priority": "P1",
+    "api_id": "API-2",
+    "method": "GET",
+    "path": "/api/students/me/resume/basic-info",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "API-2 无学生档案返回 403「当前账号没有学生简历」，未登录 401、角色不符 403"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-007",
+    "priority": "P1",
+    "api_id": "API-3 / M1-R1",
+    "method": "PUT",
+    "path": "/api/students/me/resume/basic-info",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "PUT basic-info 含可选 gradeStage 返回完整 ResumeView（含 profileCompleteness），学号邮箱不变"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-008",
+    "priority": "P1",
+    "api_id": "API-3",
+    "method": "PUT",
+    "path": "/api/students/me/resume/basic-info",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "DTO 白名单 400：提交 studentNo / email 非白名单属性直接拒绝，不静默剥离、不落库"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-009",
+    "priority": "P2",
+    "api_id": "API-3",
+    "method": "PUT",
+    "path": "/api/students/me/resume/basic-info",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "非法 gradeStage 返回 400；省略 gradeStage 时保留原值（可选更新语义）"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-010",
+    "priority": "P2",
+    "api_id": "API-3 / M1-R1",
+    "method": "PUT",
+    "path": "/api/students/me/resume/basic-info",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "PUT basic-info 无学生档案 403、未登录 401、非 STUDENT 403；M1-R1 回归只读"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-011",
+    "priority": "P1",
+    "api_id": "API-4",
+    "method": "GET",
+    "path": "/api/students/me/match-status",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "未开启态 GET match-status 返回 9 字段完整视图与固定 hint，学年口径按 OP-1 计算"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-012",
+    "priority": "P1",
+    "api_id": "API-4",
+    "method": "GET",
+    "path": "/api/students/me/match-status",
+    "ac": [
+      "AC-3"
+    ],
+    "title": "API-4 调用即触发惰性兜底且重复调用幂等：仅首次开启与通知，hint 转 null"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-013",
+    "priority": "P1",
+    "api_id": "API-4",
+    "method": "GET",
+    "path": "/api/students/me/match-status",
+    "ac": [
+      "AC-3",
+      "AC-5"
+    ],
+    "title": "学年跨自然年边界与 hint 双态：8-31/9-1 切换、毕业年份不符不开启、开启态 hint 一律 null"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-014",
+    "priority": "P2",
+    "api_id": "API-4",
+    "method": "GET",
+    "path": "/api/students/me/match-status",
+    "ac": [
+      "AC-3",
+      "AC-5"
+    ],
+    "title": "API-4 无学生档案 404、鉴权 401/403；DECISION-1 非 ACTIVE 或非对企业可见不触发兜底"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-015",
+    "priority": "P1",
+    "api_id": "API-5",
+    "method": "PUT",
+    "path": "/api/students/me/match-enabled",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "PUT match-enabled true 手动开启返回 MatchEnabledView，隐私档位不变并写审计与重算入队"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-016",
+    "priority": "P1",
+    "api_id": "API-5",
+    "method": "PUT",
+    "path": "/api/students/me/match-enabled",
+    "ac": [
+      "AC-4"
+    ],
+    "title": "privacyHint 条件返回：仅开启且隐私非对企业可见时出现，关闭或已可见时字段缺省"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-017",
+    "priority": "P1",
+    "api_id": "API-5",
+    "method": "PUT",
+    "path": "/api/students/me/match-enabled",
+    "ac": [
+      "AC-3",
+      "AC-4"
+    ],
+    "title": "毕业学年内关闭写 opt-out 标记且查重至多 1 条，后续 match-status 惰性兜底不重开"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-018",
+    "priority": "P1",
+    "api_id": "API-5",
+    "method": "PUT",
+    "path": "/api/students/me/match-enabled",
+    "ac": [
+      "AC-3"
+    ],
+    "title": "SUG-5 对照：毕业学年前关闭不留 opt-out，进入毕业学年后仍自动开启恰一次；非毕业学年关闭无标记"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-019",
+    "priority": "P2",
+    "api_id": "API-5",
+    "method": "PUT",
+    "path": "/api/students/me/match-enabled",
+    "ac": [
+      "AC-3",
+      "AC-4"
+    ],
+    "title": "PUT match-enabled 非法 body（缺失、非布尔、非白名单属性）400，鉴权与无档案错误码正确"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-020",
+    "priority": "P1",
+    "api_id": "API-6",
+    "method": "GET",
+    "path": "/api/match/me/jobs",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "未开启态双态 DTO：4 个匹配字段全 null + 顶层 matchEnabled:false/hint，仅 PUBLISHED 未过期岗位且不读 match_results"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-021",
+    "priority": "P1",
+    "api_id": "API-6",
+    "method": "GET",
+    "path": "/api/match/me/jobs",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "未开启态 MATCH 排序降级为发布时间降序，TIME/SALARY 排序、筛选参数与分页保持 M1 口径"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-022",
+    "priority": "P1",
+    "api_id": "API-6",
+    "method": "GET",
+    "path": "/api/match/me/jobs",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "开启态 GET match/me/jobs 返回真实匹配分与 hint:null，经 API-5 开启后即时从双态切回 M1 结构"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-023",
+    "priority": "P2",
+    "api_id": "API-6",
+    "method": "GET",
+    "path": "/api/match/me/jobs",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "API-6 空列表与分页越界仍返回正确顶层双态字段，鉴权/无档案返回 401/403/404"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-024",
+    "priority": "P1",
+    "api_id": "API-7",
+    "method": "GET",
+    "path": "/api/match/me/jobs/{jobId}",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "未开启态 GET match/me/jobs/:jobId 一律返回 404 且不查 match_results"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-025",
+    "priority": "P1",
+    "api_id": "API-7",
+    "method": "GET",
+    "path": "/api/match/me/jobs/{jobId}",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "开启态 GET match/me/jobs/:jobId 返回原 M1 MatchDetailResponse，student 字段为 null"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-026",
+    "priority": "P2",
+    "api_id": "API-7",
+    "method": "GET",
+    "path": "/api/match/me/jobs/{jobId}",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "开启态无匹配结果/岗位不在招/非法 jobId 返回 404，未登录 401、角色不符 403"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-027",
+    "priority": "P1",
+    "api_id": "API-8",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students",
+    "ac": [
+      "AC-2"
+    ],
+    "title": "API-8 三条件资格过滤：仅 ACTIVE + VISIBLE_TO_ENTERPRISE + matchEnabled=true 出现在 items 与 total"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-028",
+    "priority": "P1",
+    "api_id": "API-8",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students",
+    "ac": [
+      "AC-2",
+      "AC-4"
+    ],
+    "title": "API-5 开启/关闭开关后企业列表实时增删，隐私切回对企业可见且开关已开时也出现"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-029",
+    "priority": "P2",
+    "api_id": "API-8",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students",
+    "ac": [
+      "AC-2"
+    ],
+    "title": "API-8 sort/分页/major/degree/city 筛选与空结果口径（total/page/pageSize 一致）"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-030",
+    "priority": "P2",
+    "api_id": "API-8",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students",
+    "ac": [
+      "AC-2"
+    ],
+    "title": "API-8 未发布/过期岗位 400，非本企业或不存在岗位 404，未登录 401、非 ENTERPRISE 403"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-031",
+    "priority": "P1",
+    "api_id": "API-9",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students/{studentId}",
+    "ac": [
+      "AC-2"
+    ],
+    "title": "API-9 合规学生明细返回 200 MatchDetailResponse 且含 student 简要信息"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-032",
+    "priority": "P1",
+    "api_id": "API-9",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students/{studentId}",
+    "ac": [
+      "AC-2"
+    ],
+    "title": "API-9 不合规三类学生与不存在学生返回同一 404，不泄露存在性（RISK-2）"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-033",
+    "priority": "P2",
+    "api_id": "API-9",
+    "method": "GET",
+    "path": "/api/match/jobs/{jobId}/students/{studentId}",
+    "ac": [
+      "AC-2"
+    ],
+    "title": "API-9 非本企业岗位、非法 UUID 404；未登录 401、非 ENTERPRISE 403"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-034",
+    "priority": "P1",
+    "api_id": "通用约定",
+    "method": "ALL",
+    "path": "8 条受保护 /api 路由",
+    "ac": [
+      "AC-2",
+      "AC-3",
+      "AC-4",
+      "AC-5"
+    ],
+    "title": "全部受保护路由的 401/403 与 Nest 默认错误体 {statusCode,message,error?} 一致"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-035",
+    "priority": "P2",
+    "api_id": "通用约定",
+    "method": "ALL",
+    "path": "API-4 / API-6 / API-8",
+    "ac": [
+      "AC-3",
+      "AC-5"
+    ],
+    "title": "学年口径、时区、ISO-8601 时间与分页通用约定跨接口一致"
+  },
+  {
+    "src": "test_cases_api.json",
+    "case_id": "TC-I-T17-036",
+    "priority": "P1",
+    "api_id": "API-6",
+    "method": "GET",
+    "path": "/api/match/me/jobs",
+    "ac": [
+      "AC-3",
+      "AC-5"
+    ],
+    "title": "B-1 惰性兜底入口：毕业学年未开启态首次列表查询触发 CAS 自动开启并即时按开启态返回，重复查询不重复通知"
+  },
+  {
+    "src": "test_cases_t2.json",
+    "case_id": "TC-F-T17-028",
+    "priority": "P2",
+    "ac": [
+      "AC-3"
+    ],
+    "title": "通知偏好关闭分支：notifyInApp=false 跳过站内、notifyEmail=false 保留邮件账本带 suppressedByPreference，eventKey 查重与自动开启不受影响"
+  },
+  {
+    "src": "test_cases_t2.json",
+    "case_id": "TC-F-T17-029",
+    "priority": "P2",
+    "ac": [
+      "AC-5"
+    ],
+    "title": "未开启态首拉闪烁与 hint 同源回归：按最终态断言（P13 提示条、匹配度隐藏、筛选禁用、P12 合成 hint）"
+  },
+  {
+    "src": "test_cases_t2.json",
+    "case_id": "TC-I-T17-037",
+    "priority": "P1",
+    "api_id": "API-6",
+    "method": "GET",
+    "path": "/api/match/me/jobs",
+    "ac": [
+      "AC-3",
+      "AC-5"
+    ],
+    "title": "B-1 兜底异常降级分支（故障注入）：ensureAutoEnabledForUser 抛错/超时仅 WARN 不阻断查询，返回未开启态 DTO"
+  },
+  {
+    "src": "test_cases_t2.json",
+    "case_id": "TC-I-T17-038",
+    "priority": "P2",
+    "api_id": "API-4",
+    "method": "GET",
+    "path": "/api/students/me/match-status",
+    "ac": [
+      "AC-3"
+    ],
+    "title": "notifyInApp=false + notifyEmail=true：自动开启跳过站内通知，EMAIL PENDING 必备账本落库且 eventKey 查重有效"
+  },
+  {
+    "src": "test_cases_t2.json",
+    "case_id": "TC-I-T17-039",
+    "priority": "P2",
+    "api_id": "API-4",
+    "method": "GET",
+    "path": "/api/students/me/match-status",
+    "ac": [
+      "AC-3"
+    ],
+    "title": "notifyInApp=true + notifyEmail=false：站内 SENT 1 条，EMAIL 必备账本带 suppressedByPreference=true 且不真实投递"
+  },
+  {
+    "src": "test_cases_t2.json",
+    "case_id": "TC-I-T17-040",
+    "priority": "P1",
+    "api_id": "API-4 / API-6",
+    "method": "ALL",
+    "path": "csep.student-match repeatable job + /api/students/me/match-status + /api/match/me/jobs",
+    "ac": [
+      "AC-3"
+    ],
+    "title": "定时 Worker 隔离与三入口并发 CAS 幂等：repeatable concurrency=1 与 API-4/API-6 同时命中同一学生仅开启一次、通知恰 1 条"
+  }
+]
