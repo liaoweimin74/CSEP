@@ -8,6 +8,7 @@ import {
 import { Enterprise, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationDispatchService } from '../notification/notification-dispatch.service';
 import { MinioStorageService } from './minio-storage.service';
 import {
   EnterpriseProfileDto,
@@ -60,6 +61,7 @@ export class EnterpriseService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: MinioStorageService,
+    private readonly notificationDispatch: NotificationDispatchService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -358,6 +360,23 @@ export class EnterpriseService {
         enterpriseName: enterprise.name,
         result,
         licenseObjectKey: enterprise.businessLicenseKey,
+      },
+    });
+
+    // 关键事件通知（F9-02/03）：审核结果叠加邮件 + 短信（按接收方偏好分发）
+    await this.notificationDispatch.dispatch({
+      userId: enterprise.userId,
+      type: 'AUDIT',
+      title: result === 'APPROVE' ? '企业认证审核通过' : '企业认证审核未通过',
+      content:
+        result === 'APPROVE'
+          ? `你的企业「${enterprise.name}」已通过就业办认证审核，账号已激活，可以登录发布岗位。`
+          : `你的企业「${enterprise.name}」认证审核未通过：${trimmedReason}。请修改资料后重新提交。`,
+      link: '/company/dashboard',
+      metadata: {
+        event: result === 'APPROVE' ? 'ENTERPRISE_REVIEW_APPROVED' : 'ENTERPRISE_REVIEW_REJECTED',
+        enterpriseId: enterprise.id,
+        ...(trimmedReason ? { reason: trimmedReason } : {}),
       },
     });
 

@@ -7,6 +7,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MatchQueueService } from '../match/queue/match-queue.service';
+import { NotificationDispatchService } from '../notification/notification-dispatch.service';
 import {
   JOB_DESCRIPTION_MAX,
   JobAdminListQueryDto,
@@ -190,6 +191,7 @@ export class JobService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly matchQueue: MatchQueueService,
+    private readonly notificationDispatch: NotificationDispatchService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -537,7 +539,10 @@ export class JobService {
       throw new BadRequestException('驳回时必须填写理由');
     }
 
-    const job = await this.prisma.job.findUnique({ where: { id: jobId } });
+    const job = await this.prisma.job.findUnique({
+      where: { id: jobId },
+      include: { enterprise: { select: { userId: true, name: true } } },
+    });
     if (!job) {
       throw new NotFoundException('岗位不存在');
     }
@@ -573,6 +578,25 @@ export class JobService {
       job.id,
       result === 'APPROVE' ? 'job.review.approve' : 'job.review.reject',
     );
+
+    // 关键事件通知（F9-02/03）：审核结果叠加邮件 + 短信（按接收方偏好分发，通知发布企业）
+    if (job.enterprise?.userId) {
+      await this.notificationDispatch.dispatch({
+        userId: job.enterprise.userId,
+        type: 'AUDIT',
+        title: result === 'APPROVE' ? '岗位审核通过' : '岗位审核未通过',
+        content:
+          result === 'APPROVE'
+            ? `你发布的岗位「${job.title}」已通过就业办审核，现已发布至岗位库并参与匹配。`
+            : `你发布的岗位「${job.title}」审核未通过：${trimmedReason}。请修改后重新提交审核。`,
+        link: '/company/jobs',
+        metadata: {
+          event: result === 'APPROVE' ? 'JOB_REVIEW_APPROVED' : 'JOB_REVIEW_REJECTED',
+          jobId: job.id,
+          ...(trimmedReason ? { reason: trimmedReason } : {}),
+        },
+      });
+    }
 
     return {
       id: updated.id,

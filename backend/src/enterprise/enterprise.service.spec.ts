@@ -93,9 +93,12 @@ describe('EnterpriseService', () => {
   };
 
   beforeEach(() => {
+    jest.clearAllMocks();
     prisma = makePrismaMock();
     storage = makeStorageMock();
-    service = new EnterpriseService(prisma as never, storage as unknown as MinioStorageService);
+    // F9-02/03 关键事件分发打桩：审核结果 → dispatch（邮件/短信按偏好）
+    const notificationDispatch = { dispatch: jest.fn().mockResolvedValue(undefined) };
+    service = new EnterpriseService(prisma as never, storage as unknown as MinioStorageService, notificationDispatch as unknown as never);
     // 注册主流程默认成功路径
     prisma.user.findUnique.mockResolvedValue(null);
     prisma.enterprise.findUnique.mockResolvedValue(null);
