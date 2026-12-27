@@ -26,8 +26,8 @@ import {
   cancelEnrollCourse,
   enrollCourse,
   favoriteCourse,
-  fetchCourseCategories,
   fetchInterestTags,
+  fetchStudentCategories,
   fetchStudentCourses,
   recordResourceClick,
   unfavoriteCourse,
@@ -80,7 +80,7 @@ export function StudentCoursesPage() {
   const loadMeta = useCallback(async () => {
     try {
       const [categoryResult, tagResult] = await Promise.all([
-        fetchCourseCategories(),
+        fetchStudentCategories(),
         fetchInterestTags(),
       ]);
       setCategories(categoryResult.items.filter((category) => category.enabled));

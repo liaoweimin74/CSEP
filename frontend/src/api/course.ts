@@ -198,6 +198,12 @@ export async function fetchCourseCategories(): Promise<{ items: CourseCategory[]
   return res.data;
 }
 
+/** 学生端课程分类列表（GET /courses/categories，全部登录角色可用） */
+export async function fetchStudentCategories(): Promise<{ items: CourseCategory[] }> {
+  const res = await api.get("/courses/categories");
+  return res.data;
+}
+
 export async function createCategory(payload: { name: string; description?: string | null; enabled?: boolean }) {
   const res = await api.post("/admin/courses/categories", payload);
   return res.data;

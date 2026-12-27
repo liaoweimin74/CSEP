@@ -15,12 +15,14 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtRolesGuard } from '../auth/jwt-roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import type { RequestUser } from '../auth/auth.types';
+import { CourseService } from './course.service';
 import { CourseStudentService } from './course-student.service';
 import { InterestTagsDto } from './dto/course.dto';
 
 /**
  * F13-03 学生课程中心控制器（P18，仅学生）：
  * - GET  /courses                课程列表（定向过滤 + 推荐置顶 + 类型/形式/关键词筛选 + 我的课程页签）
+ * - GET  /courses/categories    课程分类列表（全部登录角色，与 /admin/courses/categories/list 同一数据口径）
  * - GET  /courses/:id            课程详情（浏览埋点）
  * - POST /courses/:id/favorite   收藏（DELETE 取消）
  * - POST /courses/:id/enroll     报名（DELETE 取消释放名额）
@@ -33,7 +35,10 @@ import { InterestTagsDto } from './dto/course.dto';
 @Controller('courses')
 @Roles('STUDENT')
 export class CourseStudentController {
-  constructor(private readonly courseStudentService: CourseStudentService) {}
+  constructor(
+    private readonly courseStudentService: CourseStudentService,
+    private readonly courseService: CourseService,
+  ) {}
 
   private requireUser(user: RequestUser | undefined): RequestUser {
     if (!user) {
@@ -57,6 +62,17 @@ export class CourseStudentController {
       keyword,
       tab,
     });
+  }
+
+  /**
+   * F13-03 分类列表（全部登录角色）：方法级 @Roles 覆盖类级 STUDENT 限制；
+   * 复用 CourseService.listCategories，与 /admin/courses/categories/list 同一数据口径。
+   */
+  @Get('categories')
+  @Roles('STUDENT', 'ENTERPRISE', 'EMPLOYMENT_ADMIN', 'SYSTEM_ADMIN')
+  @ApiOperation({ summary: '课程分类列表（全部登录角色；与后台分类列表同一数据口径）' })
+  listCategories() {
+    return this.courseService.listCategories();
   }
 
   @Get('me/tags')
