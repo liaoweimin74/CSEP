@@ -27,6 +27,7 @@ import { StudentApplicationsPage } from "./pages/student-applications/StudentApp
 import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandidatesPage";
 import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
 import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
+import { NotificationCenterPage } from "./pages/notification/NotificationCenterPage";
 
 export default function App() {
   return (
@@ -95,6 +96,11 @@ export default function App() {
         {/* 系统管理：SYSTEM_ADMIN */}
         <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
           <Route path="sys/accounts" element={<RoleDashboardPage role="SYSTEM_ADMIN" />} />
+        </Route>
+
+        {/* F9-01：P60 通知中心（公共页面，全部登录用户可见自己的消息） */}
+        <Route element={<RequireAuth />}>
+          <Route path="notifications" element={<NotificationCenterPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

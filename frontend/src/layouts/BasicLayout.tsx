@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag } from "antd";
+import { Avatar, Badge, Button, Dropdown, Layout, Menu, Space, Tag } from "antd";
 import type { ItemType as MenuItemType } from "antd/es/menu/interface";
 import {
   BellOutlined,
@@ -19,10 +19,12 @@ import {
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
+import { useCallback, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../stores/auth";
 import { ROLE_LABELS } from "../auth/roles";
 import type { Role } from "../auth/roles";
+import { notificationApi } from "../api/notification";
 
 const { Header, Sider, Content } = Layout;
 
@@ -48,6 +50,13 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         key: "/jobs",
         icon: <SearchOutlined />,
         label: <Link to="/jobs">岗位库</Link>,
+      },
+      {
+        key: "/notifications",
+        icon: <BellOutlined />,
+        label: <Link to="/notifications">消息中心</Link>,
+        // F9-01：通知中心为公共页面（P60），全部登录角色可见
+        roles: ["STUDENT", "ENTERPRISE", "EMPLOYMENT_ADMIN", "SYSTEM_ADMIN"],
       },
     ],
   },
@@ -232,6 +241,7 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/admin/trend-report": "就业趋势报告",
   "/student/trend-reports": "就业趋势报告",
   "/sys/accounts": "账号权限",
+  "/notifications": "通知中心",
 };
 
 /** 按当前用户角色过滤导航组（组内无可见项时整组隐藏） */
@@ -256,8 +266,24 @@ export function BasicLayout() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const clear = useAuthStore((s) => s.clear);
+  // F9-01：顶栏铃铛未读角标；回到通知中心时刷新，从通知中心离开后也保持最新值
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const visibleItems = filterByRole(NAV_ITEMS, user?.role);
+
+  const refreshUnread = useCallback(() => {
+    if (!useAuthStore.getState().accessToken) return;
+    notificationApi
+      .unreadCount()
+      .then(({ data }) => setUnreadCount(data.count))
+      .catch(() => {
+        // 角标非关键路径，失败静默（错误提示也不弹出）
+      });
+  }, []);
+
+  useEffect(() => {
+    refreshUnread();
+  }, [refreshUnread, location.pathname, user?.id]);
 
   const logout = () => {
     // 预留：服务端注销（吊销 refresh token）在后续任务接入；当前仅清本地登录态
@@ -333,6 +359,12 @@ export function BasicLayout() {
 
             {user ? (
               <Space>
+                <Badge count={unreadCount} size="small" offset={[-2, 4]}>
+                  <BellOutlined
+                    style={{ fontSize: 16, color: "#475569", cursor: "pointer" }}
+                    onClick={() => navigate("/notifications")}
+                  />
+                </Badge>
                 <Tag color="blue">{ROLE_LABELS[user.role]}</Tag>
                 <Dropdown
                   menu={{
