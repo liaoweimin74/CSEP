@@ -13,6 +13,8 @@ import { EnterpriseModule } from './enterprise/enterprise.module';
 import { JobModule } from './job/job.module';
 import { MatchModule } from './match/match.module';
 import { ApplicationModule } from './application/application.module';
+// F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -31,6 +33,8 @@ import { ApplicationModule } from './application/application.module';
     MatchModule,
     // T15：投递闭环（一键投递 / 学生投递管理 / 企业候选人管理 / 状态通知事件）
     ApplicationModule,
+    // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
+    AnalyticsModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

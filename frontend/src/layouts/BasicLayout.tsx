@@ -4,8 +4,10 @@ import type { ItemType as MenuItemType } from "antd/es/menu/interface";
 import {
   BellOutlined,
   BankOutlined,
+  BarChartOutlined,
   DashboardOutlined,
   FileDoneOutlined,
+  FileTextOutlined,
   LockOutlined,
   ReadOutlined,
   HomeOutlined,
@@ -13,6 +15,7 @@ import {
   MenuOutlined,
   SearchOutlined,
   SlidersOutlined,
+  TableOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -81,6 +84,12 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         key: "/student/privacy",
         icon: <LockOutlined />,
         label: <Link to="/student/privacy">隐私设置</Link>,
+        roles: ["STUDENT"],
+      },
+      {
+        key: "/student/trend-reports",
+        icon: <BarChartOutlined />,
+        label: <Link to="/student/trend-reports">就业趋势</Link>,
         roles: ["STUDENT"],
       },
     ],
@@ -163,6 +172,24 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         label: <Link to="/admin/weights">匹配权重</Link>,
         roles: ["EMPLOYMENT_ADMIN"],
       },
+      {
+        key: "/admin/employment-data",
+        icon: <TableOutlined />,
+        label: <Link to="/admin/employment-data">历届就业数据</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+      {
+        key: "/admin/employment-analysis",
+        icon: <BarChartOutlined />,
+        label: <Link to="/admin/employment-analysis">就业数据分析</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+      {
+        key: "/admin/trend-report",
+        icon: <FileTextOutlined />,
+        label: <Link to="/admin/trend-report">趋势报告</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
     ],
   },
   {
@@ -200,6 +227,10 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/admin/companies": "企业审核",
   "/admin/jobs": "岗位审核",
   "/admin/weights": "匹配权重配置",
+  "/admin/employment-data": "历届就业数据管理",
+  "/admin/employment-analysis": "就业数据分析",
+  "/admin/trend-report": "就业趋势报告",
+  "/student/trend-reports": "就业趋势报告",
   "/sys/accounts": "账号权限",
 };
 

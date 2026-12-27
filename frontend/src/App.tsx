@@ -9,6 +9,10 @@ import { StudentResumePage } from "./pages/student-resume/StudentResumePage";
 import { StudentPrivacyPage } from "./pages/student-privacy/StudentPrivacyPage";
 import { StudentRegisterPage } from "./pages/student-register/StudentRegisterPage";
 import { AdminStudentsPage } from "./pages/admin-students/AdminStudentsPage";
+import { AdminEmploymentDataPage } from "./pages/admin-employment-data/AdminEmploymentDataPage";
+import { AdminEmploymentAnalysisPage } from "./pages/admin-employment-analysis/AdminEmploymentAnalysisPage";
+import { AdminTrendReportPage } from "./pages/admin-trend-report/AdminTrendReportPage";
+import { StudentTrendReportsPage } from "./pages/student-trend/StudentTrendReportsPage";
 import { CompanyRegisterPage } from "./pages/CompanyRegisterPage";
 import { CompanyProfilePage } from "./pages/company-profile/CompanyProfilePage";
 import { AdminCompaniesPage } from "./pages/AdminCompaniesPage";
@@ -49,6 +53,8 @@ export default function App() {
           <Route path="student/privacy" element={<StudentPrivacyPage />} />
           {/* T15：P16 投递管理（状态筛选 + 时间线详情 + 撤销） */}
           <Route path="student/applications" element={<StudentApplicationsPage />} />
+          {/* F11：P36 学生端已发布就业趋势报告 */}
+          <Route path="student/trend-reports" element={<StudentTrendReportsPage />} />
         </Route>
 
         {/* 企业中心：ENTERPRISE */}
@@ -75,6 +81,10 @@ export default function App() {
           <Route path="admin/jobs" element={<AdminJobsPage />} />
           {/* T11：P44 匹配权重配置 */}
           <Route path="admin/weights" element={<AdminWeightsPage />} />
+          {/* F11：P46 历届就业数据 / P47 就业分析 / P48 趋势报告 */}
+          <Route path="admin/employment-data" element={<AdminEmploymentDataPage />} />
+          <Route path="admin/employment-analysis" element={<AdminEmploymentAnalysisPage />} />
+          <Route path="admin/trend-report" element={<AdminTrendReportPage />} />
         </Route>
 
         {/* 系统管理：SYSTEM_ADMIN */}

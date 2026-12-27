@@ -37,6 +37,13 @@ export interface AppConfig {
   matchJobMaxAttempts: number;
   /** T13 全量重算的学生分页大小 */
   matchRecalcPageSize: number;
+  /** F11 AI 摘要（OpenAI 兼容 chat/completions；不配置时自动降级纯统计） */
+  aiChatApiUrl: string;
+  aiChatApiKey: string;
+  aiChatModel: string;
+  aiChatTimeoutMs: number;
+  /** F11-04 个人身份字段加密密钥（缺省回退 JWT_SECRET 派生） */
+  analyticsCryptoKey: string;
 }
 
 /**
@@ -76,5 +83,10 @@ export default function appConfig(): AppConfig {
     matchWorkerConcurrency: Number(process.env.MATCH_WORKER_CONCURRENCY ?? 2),
     matchJobMaxAttempts: Number(process.env.MATCH_JOB_MAX_ATTEMPTS ?? 3),
     matchRecalcPageSize: Number(process.env.MATCH_RECALC_PAGE_SIZE ?? 100),
+    aiChatApiUrl: process.env.AI_CHAT_API_URL ?? '',
+    aiChatApiKey: process.env.AI_CHAT_API_KEY ?? '',
+    aiChatModel: process.env.AI_CHAT_MODEL ?? 'deepseek-chat',
+    aiChatTimeoutMs: Number(process.env.AI_CHAT_TIMEOUT_MS ?? 20000),
+    analyticsCryptoKey: process.env.ANALYTICS_CRYPTO_KEY ?? '',
   };
 }

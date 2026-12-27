@@ -33,6 +33,7 @@ import type {
   EnterpriseReviewResult,
 } from "../api/enterprise";
 import { ENTERPRISE_SCALE_LABELS, ENTERPRISE_STATUS_META } from "../api/enterprise";
+import { EnterpriseProfileDrawer } from "./admin-profiles/EnterpriseProfileDrawer";
 
 const { Text, Title } = Typography;
 
@@ -139,6 +140,9 @@ export function AdminCompaniesPage() {
     setRejectTarget(item);
   };
 
+  // F11-11 企业合作档案抽屉
+  const [profileTarget, setProfileTarget] = useState<AdminEnterpriseItem | null>(null);
+
   const columns: ColumnsType<AdminEnterpriseItem> = [
     { title: "企业名称", dataIndex: "name", ellipsis: true },
     { title: "统一社会信用代码", dataIndex: "unifiedSocialCreditCode", width: 190, ellipsis: true },
@@ -172,6 +176,16 @@ export function AdminCompaniesPage() {
         const meta = ENTERPRISE_STATUS_META[v];
         return <Tag color={meta.color}>{meta.label}</Tag>;
       },
+    },
+    {
+      title: "合作档案",
+      key: "profile",
+      width: 100,
+      render: (_: unknown, record) => (
+        <Button size="small" icon={<EyeOutlined />} onClick={() => setProfileTarget(record)}>
+          画像
+        </Button>
+      ),
     },
     {
       title: "操作",
@@ -353,6 +367,15 @@ export function AdminCompaniesPage() {
           </Form.Item>
         </Form>
       </Modal>
+
+      {/* F11-11 企业合作档案抽屉 */}
+      {profileTarget && (
+        <EnterpriseProfileDrawer
+          enterpriseId={profileTarget.id}
+          enterpriseName={profileTarget.name}
+          onClose={() => setProfileTarget(null)}
+        />
+      )}
     </div>
   );
 }

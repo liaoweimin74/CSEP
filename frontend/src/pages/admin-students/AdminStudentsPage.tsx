@@ -13,8 +13,10 @@ import {
   Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { CheckOutlined, CloseOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { CheckOutlined, CloseOutlined, ProfileOutlined, ReloadOutlined, SearchOutlined } from "@ant-design/icons";
 import { api } from "../../api/client";
+import { fetchAttentionFlags } from "../../api/analytics";
+import { StudentProfileDrawer } from "../admin-profiles/StudentProfileDrawer";
 
 const { Text } = Typography;
 
@@ -82,6 +84,9 @@ export function AdminStudentsPage() {
   const [rejectTarget, setRejectTarget] = useState<ReviewItem | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // F11-10：个体画像抽屉 + 重点关注标记
+  const [profileStudentId, setProfileStudentId] = useState<string | null>(null);
+  const [attentionFlags, setAttentionFlags] = useState<Record<string, boolean>>({});
   const { message, modal } = App.useApp();
 
   const fetchData = useCallback(async () => {
@@ -106,6 +111,17 @@ export function AdminStudentsPage() {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  // F11-10：当前页学生重点关注标记（批量查询，失败静默）
+  useEffect(() => {
+    if (data?.items.length) {
+      void fetchAttentionFlags(data.items.map((i) => i.studentId))
+        .then(setAttentionFlags)
+        .catch(() => undefined);
+    } else {
+      setAttentionFlags({});
+    }
+  }, [data]);
 
   const columns = useMemo<ColumnsType<ReviewItem>>(
     () => [
@@ -153,6 +169,23 @@ export function AdminStudentsPage() {
             <Tag color={meta.color}>{meta.label}</Tag>
           );
         },
+      },
+      {
+        title: "画像",
+        key: "profile",
+        width: 150,
+        render: (_, record) => (
+          <Space size={4}>
+            <Button
+              size="small"
+              icon={<ProfileOutlined />}
+              onClick={() => setProfileStudentId(record.studentId)}
+            >
+              画像
+            </Button>
+            {attentionFlags[record.studentId] && <Tag color="red">重点关注</Tag>}
+          </Space>
+        ),
       },
       {
         title: "操作",
@@ -304,7 +337,7 @@ export function AdminStudentsPage() {
               showTotal: (t) => `共 ${t} 条`,
               onChange: onPageChange,
             }}
-            scroll={{ x: 1080 }}
+            scroll={{ x: 1230 }}
             locale={{ emptyText: tab === "PENDING_REVIEW" ? "暂无待审核的学生申请" : "暂无数据" }}
           />
         </Space>
@@ -331,6 +364,11 @@ export function AdminStudentsPage() {
           onChange={(e) => setRejectReason(e.target.value)}
         />
       </Modal>
+
+      {/* F11-10 学生个体画像抽屉 */}
+      {profileStudentId && (
+        <StudentProfileDrawer studentId={profileStudentId} onClose={() => setProfileStudentId(null)} />
+      )}
     </div>
   );
 }

@@ -207,6 +207,26 @@ enum AuditResult {
   @@map("audit_result")
 }
 
+/// 就业去向类型（F11-01~04）：就业 / 升学 / 出国 / 自由职业 / 待就业
+enum DestinationType {
+  EMPLOYED
+  FURTHER_STUDY
+  ABROAD
+  FREELANCE
+  UNEMPLOYED
+
+  @@map("destination_type")
+}
+
+/// 趋势报告状态（F11-08~09）：草稿 / 已发布 / 已下架
+enum TrendReportStatus {
+  DRAFT
+  PUBLISHED
+  OFFLINE
+
+  @@map("trend_report_status")
+}
+
 // ---------------------------------------------------------------------------
 // 1. 账号 users
 // ---------------------------------------------------------------------------
@@ -666,4 +686,193 @@ model SystemConfig {
 
   @@index([category], map: "system_configs_category_idx")
   @@map("system_configs")
+}
+
+// ---------------------------------------------------------------------------
+// 11. 历届就业去向记录 employment_records（F11-01 ~ F11-04）
+// ---------------------------------------------------------------------------
+
+/// 历届毕业生就业去向记录；姓名/学号等个人身份字段加密存储（AES-256-GCM），
+/// 学号另存 SHA-256 摘要用于「毕业年份+学号」唯一键与查询。
+model EmploymentRecord {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  graduationYear  Int             @map("graduation_year") @db.SmallInt
+  /// 学号密文（AES-256-GCM，base64(iv|tag|cipher)）
+  studentNoCipher String          @map("student_no_cipher") @db.VarChar(255)
+  /// 学号 SHA-256 摘要（唯一键与查询用，不含明文）
+  studentNoHash   String          @map("student_no_hash") @db.VarChar(64)
+  /// 姓名密文
+  nameCipher      String          @map("name_cipher") @db.VarChar(255)
+  major           String          @db.VarChar(120)
+  /// 学院（导入缺失时按专业字典回填）
+  college         String?         @db.VarChar(120)
+  degree          EducationLevel
+  trainingStage   TrainingStage?  @map("training_stage")
+  destinationType DestinationType @map("destination_type")
+  employer        String?         @db.VarChar(200)
+  jobTitle        String?         @map("job_title") @db.VarChar(120)
+  city            String?         @db.VarChar(64)
+  /// 行业（统一行业字典归一化后）；原始值不在字典时归入「其他」
+  industry        String?         @db.VarChar(100)
+  /// 行业原始值（归一化前的导入值，供字典补充）
+  industryRaw     String?         @map("industry_raw") @db.VarChar(100)
+  /// 单位性质：国企/民企/外企/公务员事业/其他
+  orgNature       String?         @map("org_nature") @db.VarChar(32)
+  salaryMin       Int?            @map("salary_min")
+  salaryMax       Int?            @map("salary_max")
+  /// 记录来源：IMPORT（批量导入）/ MANUAL（手工补录）
+  source          String          @default("MANUAL") @db.VarChar(16)
+  /// 批量导入批次号（同一批次覆盖更新聚合展示）
+  importBatchNo   String?         @map("import_batch_no") @db.VarChar(64)
+  /// 覆盖更新次数（唯一键冲突覆盖时 +1，留痕）
+  overwriteCount  Int             @default(0) @map("overwrite_count") @db.SmallInt
+  /// 最近一次覆盖更新说明（谁在何时覆盖）
+  lastOverwriteAt DateTime?       @map("last_overwrite_at") @db.Timestamptz(3)
+  lastUpdatedById String?         @map("last_updated_by_id") @db.Uuid
+  lastUpdatedByName String?       @map("last_updated_by_name") @db.VarChar(64)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([graduationYear, studentNoHash], map: "employment_records_year_student_hash_key")
+  @@index([graduationYear])
+  @@index([college, major])
+  @@index([major])
+  @@index([destinationType])
+  @@index([employer])
+  @@map("employment_records")
+}
+
+// ---------------------------------------------------------------------------
+// 12. 统一行业字典 industry_terms（F11-02 行业归一化，就业办可维护）
+// ---------------------------------------------------------------------------
+
+model IndustryTerm {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 行业名称（归一化目标值，如「软件和信息技术服务业」）
+  name      String   @unique @db.VarChar(100)
+  /// 别名/关键词（导入值按别名精确匹配归一化）
+  aliases   String[] @default([])
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([enabled])
+  @@map("industry_terms")
+}
+
+// ---------------------------------------------------------------------------
+// 13. 专业→学院字典 major_college_maps（F11-02 学院缺失回填）
+// ---------------------------------------------------------------------------
+
+model MajorCollegeMap {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  major     String   @unique @db.VarChar(120)
+  college   String   @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([college])
+  @@map("major_college_maps")
+}
+
+// ---------------------------------------------------------------------------
+// 14. 就业趋势报告 trend_reports（F11-08 ~ F11-09）
+// ---------------------------------------------------------------------------
+
+model TrendReport {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title          String           @db.VarChar(200)
+  graduationYear Int              @map("graduation_year") @db.SmallInt
+  /// 范围：学院（空 = 全部学院）
+  colleges       String[]         @default([])
+  /// 范围：专业（空 = 范围内全部专业）
+  majors         String[]         @default([])
+  status         TrendReportStatus @default(DRAFT)
+  /// 统计数据快照（指标卡 + 分布 + 趋势，与生成时点一致）
+  statistics     Json
+  /// AI 摘要（AI 失败时为纯统计说明并标注「AI 摘要暂不可用」）
+  aiSummary      String?          @map("ai_summary") @db.Text
+  /// 摘要来源：AI / STATISTICS_FALLBACK（降级）
+  aiSource       String?          @map("ai_source") @db.VarChar(32)
+  /// 发布次数（每次发布 +1，作为版本号）
+  version        Int              @default(1) @db.SmallInt
+  publishedAt    DateTime?        @map("published_at") @db.Timestamptz(3)
+  publishedById  String?          @map("published_by_id") @db.Uuid
+  publishedByName String?         @map("published_by_name") @db.VarChar(64)
+  offlineAt      DateTime?        @map("offline_at") @db.Timestamptz(3)
+  offlineReason  String?          @map("offline_reason") @db.Text
+  createdById    String?          @map("created_by_id") @db.Uuid
+  createdByName  String?          @map("created_by_name") @db.VarChar(64)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, publishedAt(sort: Desc)], map: "trend_reports_status_published_at_idx")
+  @@index([graduationYear])
+  @@map("trend_reports")
+}
+
+// ---------------------------------------------------------------------------
+// 15. AI 摘要缓存 ai_summary_caches（F11-08/10/11）
+// ---------------------------------------------------------------------------
+
+/// AI 摘要缓存：首次生成落库；数据变化（dataHash 不一致）后过期重算；
+/// AI 失败降级为纯统计说明（source=STATISTICS_FALLBACK），可手动重试。
+model AiSummaryCache {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 摘要对象类型：TREND_REPORT / STUDENT_PROFILE / ENTERPRISE_PROFILE
+  targetType String   @map("target_type") @db.VarChar(32)
+  targetId   String   @map("target_id") @db.VarChar(64)
+  /// 摘要输入统计数据的 SHA-256；不一致视为数据重大变化，触发重算
+  dataHash   String   @map("data_hash") @db.VarChar(64)
+  content    String   @db.Text
+  /// 来源：AI / STATISTICS_FALLBACK
+  source     String   @db.VarChar(32)
+  generatedAt DateTime @map("generated_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([targetType, targetId], map: "ai_summary_caches_target_key")
+  @@map("ai_summary_caches")
+}
+
+// ---------------------------------------------------------------------------
+// 16. 学生画像跟进记录 student_profile_notes（F11-10 指导记录 + 重点关注）
+// ---------------------------------------------------------------------------
+
+/// kind=GUIDANCE 指导记录（时间/方式/内容/下一步，与 F7 求职指导互通展示）；
+/// kind=FLAG 重点关注标记（content 记录标记/取消说明）。
+model StudentProfileNote {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  kind          String   @db.VarChar(16)
+  /// 指导方式：面谈 / 电话 / 站内 / 邮件（GUIDANCE 时填写）
+  method        String?  @db.VarChar(32)
+  content       String   @db.Text
+  nextStep      String?  @map("next_step") @db.Text
+  /// FLAG 行：true=标记重点关注，false=取消标记
+  flagged       Boolean?
+  createdById   String   @map("created_by_id") @db.Uuid
+  createdByName String   @map("created_by_name") @db.VarChar(64)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([studentId, kind, createdAt(sort: Desc)], map: "student_profile_notes_student_kind_idx")
+  @@map("student_profile_notes")
+}
+
+// ---------------------------------------------------------------------------
+// 17. 企业画像合作备注 enterprise_profile_notes（F11-11）
+// ---------------------------------------------------------------------------
+
+model EnterpriseProfileNote {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  enterpriseId  String   @map("enterprise_id") @db.Uuid
+  /// 对接人（企业侧）
+  contact       String?  @db.VarChar(64)
+  content       String   @db.Text
+  createdById   String   @map("created_by_id") @db.Uuid
+  createdByName String   @map("created_by_name") @db.VarChar(64)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([enterpriseId, createdAt(sort: Desc)], map: "enterprise_profile_notes_enterprise_idx")
+  @@map("enterprise_profile_notes")
 }
