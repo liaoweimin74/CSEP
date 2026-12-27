@@ -1,4 +1,4 @@
-import { BadRequestException, Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtRolesGuard } from '../auth/jwt-roles.guard';
@@ -26,9 +26,15 @@ export class GuidanceController {
   }
 
   @Get('jobs/:jobId')
-  @ApiOperation({ summary: '生成指定岗位的求职指导（P15 四个区块）' })
-  async getGuidance(@Param('jobId') jobId: string, @CurrentUser() user: RequestUser | undefined) {
-    return this.guidanceService.getGuidance(this.requireUser(user).id, jobId);
+  @ApiOperation({ summary: '生成指定岗位的求职指导（P15 四个区块，AI 生成 + 规则模板兜底）' })
+  async getGuidance(
+    @Param('jobId') jobId: string,
+    @Query('refresh') refresh: string | undefined,
+    @CurrentUser() user: RequestUser | undefined,
+  ) {
+    return this.guidanceService.getGuidance(this.requireUser(user).id, jobId, {
+      refresh: refresh === 'true',
+    });
   }
 
   private requireUser(user: RequestUser | undefined): RequestUser {
