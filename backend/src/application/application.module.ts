@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { EnterpriseModule } from '../enterprise/enterprise.module';
+import { NotificationModule } from '../notification/notification.module';
 import { ApplicationController } from './application.controller';
 import { ApplicationService } from './application.service';
 import { ApplicationNotificationService } from './application-notification.service';
@@ -15,13 +16,14 @@ import { ApplicationNotificationService } from './application-notification.servi
  *
  * 依赖：
  *  - EnterpriseModule 的 MinioStorageService（投递附件对象存储，复用 T05 基础设施）；
- *  - PrismaService（applications / notifications / audit_logs）；
- *  - 状态通知事件写 notifications（type=APPLICATION），邮件/短信网关由后续任务统一接入。
+ *  - NotificationModule 的 NotificationDispatchService（F9-02/03 关键事件分发：
+ *    状态通知按接收方偏好分发站内/邮件/短信三渠道）；
+ *  - PrismaService（applications / audit_logs）。
  *
  * 接线提示（协调会话执行）：在 AppModule imports 中加入 ApplicationModule。
  */
 @Module({
-  imports: [EnterpriseModule],
+  imports: [EnterpriseModule, NotificationModule],
   controllers: [ApplicationController],
   providers: [ApplicationService, ApplicationNotificationService],
   exports: [ApplicationService],

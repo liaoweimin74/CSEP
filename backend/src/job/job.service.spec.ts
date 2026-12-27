@@ -111,11 +111,13 @@ describe('JobService', () => {
     enqueueJobChanged: jest.fn(),
     enqueueCleanup: jest.fn(),
   };
+  // F9-02/03 关键事件分发打桩：审核结果 → dispatch（邮件/短信按偏好）
+  const notificationDispatch = { dispatch: jest.fn().mockResolvedValue(undefined) };
 
   beforeEach(() => {
     jest.clearAllMocks();
     prisma = makePrismaMock();
-    service = new JobService(prisma as never, matchQueue as never);
+    service = new JobService(prisma as never, matchQueue as never, notificationDispatch as never);
     // 默认：当前账号有已认证企业
     prisma.enterprise.findUnique.mockResolvedValue(makeEnterprise());
     // 默认：无过期岗位

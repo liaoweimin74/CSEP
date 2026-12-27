@@ -65,7 +65,9 @@ function makeService(prisma: PrismaMock): StudentService {
   } as unknown as ConfigService<AppConfig>;
   // T13 触发钩子打桩：审核通过 → match.calculate(STUDENT)
   const matchQueue = { enqueueStudentChanged: jest.fn() };
-  return new StudentService(prisma as unknown as never, config, matchQueue as unknown as never);
+  // F9-02/03 关键事件分发打桩：审核结果 → dispatch（邮件/短信按偏好）
+  const notificationDispatch = { dispatch: jest.fn().mockResolvedValue(undefined) };
+  return new StudentService(prisma as unknown as never, config, matchQueue as unknown as never, notificationDispatch as unknown as never);
 }
 
 /** 取出刚才发送的验证码（service 内部 Map 以学号小写为 key） */

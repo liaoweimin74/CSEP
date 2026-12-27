@@ -20,6 +20,11 @@ export interface AppConfig {
   smtpUser: string;
   smtpPassword: string;
   smtpFrom: string;
+  /** F9-03 短信通知：可配置短信网关（OpenAPI 风格 HTTP JSON）；SMS_API_URL 未配置时降级记日志 */
+  smsApiUrl: string;
+  smsApiKey: string;
+  /** F9-03 短信签名（部分网关要求；未配置不传） */
+  smsSignName: string;
   /** 大模型 embedding API（T12 语义维度，OpenAI 兼容协议） */
   embeddingApiUrl: string;
   embeddingApiKey: string;
@@ -77,6 +82,9 @@ export default function appConfig(): AppConfig {
     smtpUser: process.env.SMTP_USER ?? '',
     smtpPassword: process.env.SMTP_PASSWORD ?? '',
     smtpFrom: process.env.SMTP_FROM ?? '学生就业平台 <no-reply@csep.edu.cn>',
+    smsApiUrl: process.env.SMS_API_URL ?? '',
+    smsApiKey: process.env.SMS_API_KEY ?? '',
+    smsSignName: process.env.SMS_SIGN_NAME ?? '',
     embeddingApiUrl: process.env.EMBEDDING_API_URL ?? 'https://api.deepseek.com/v1/embeddings',
     embeddingApiKey: process.env.EMBEDDING_API_KEY ?? '',
     embeddingModel: process.env.EMBEDDING_MODEL ?? 'text-embedding-v3',

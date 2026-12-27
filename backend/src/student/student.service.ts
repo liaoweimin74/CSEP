@@ -10,6 +10,7 @@ import * as bcrypt from 'bcryptjs';
 import type { AppConfig } from '../config/app.config';
 import { PrismaService } from '../prisma/prisma.service';
 import { MatchQueueService } from '../match/queue/match-queue.service';
+import { NotificationDispatchService } from '../notification/notification-dispatch.service';
 import type { StudentRegisterDto } from './dto/student.dto';
 
 /** 邮箱验证码有效期与发送间隔（秒） */
@@ -73,6 +74,7 @@ export class StudentService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService<AppConfig>,
     private readonly matchQueue: MatchQueueService,
+    private readonly notificationDispatch: NotificationDispatchService,
   ) {}
 
   /** 校内邮箱后缀（可配置；默认 .edu.cn） */
@@ -358,6 +360,16 @@ export class StudentService {
       this.matchQueue.enqueueStudentChanged(user.student.id, 'student.review.approve');
     }
 
+    // 关键事件通知（F9-02/03）：审核结果叠加邮件 + 短信（按接收方偏好分发）
+    await this.notificationDispatch.dispatch({
+      userId,
+      type: 'AUDIT',
+      title: '学生认证审核通过',
+      content: '你的学生认证已通过就业办审核，现在可以正常浏览岗位并投递简历。',
+      link: '/student/dashboard',
+      metadata: { event: 'STUDENT_REVIEW_APPROVED', reviewerId: reviewer.id },
+    });
+
     this.logger.log(`[学生审核] 通过：userId=${userId}（审核人=${reviewer.name}）`);
     return { id: updated.id, status: updated.status };
   }
@@ -392,6 +404,16 @@ export class StudentService {
         },
       });
       return row;
+    });
+
+    // 关键事件通知（F9-02/03）：审核结果叠加邮件 + 短信（按接收方偏好分发）
+    await this.notificationDispatch.dispatch({
+      userId,
+      type: 'AUDIT',
+      title: '学生认证审核未通过',
+      content: `你的学生认证未通过就业办审核：${reason.trim()}。请修改资料后重新提交。`,
+      link: '/student/dashboard',
+      metadata: { event: 'STUDENT_REVIEW_REJECTED', reason: reason.trim(), reviewerId: reviewer.id },
     });
 
     this.logger.log(`[学生审核] 驳回：userId=${userId} 理由=${reason.trim()}`);

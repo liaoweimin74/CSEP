@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { EnterpriseModule } from '../enterprise/enterprise.module';
 import { MatchQueueModule } from '../match/queue/match-queue.module';
+import { NotificationModule } from '../notification/notification.module';
 import { StudentController } from './student.controller';
 import { StudentService } from './student.service';
 import { ResumeController } from './resume.controller';
@@ -23,7 +24,7 @@ import { PrivacyService } from './privacy.service';
  * 接线提示（协调会话执行）：在 AppModule imports 中加入 StudentModule。
  */
 @Module({
-  imports: [EnterpriseModule, MatchQueueModule],
+  imports: [EnterpriseModule, MatchQueueModule, NotificationModule],
   controllers: [StudentController, ResumeController, PrivacyController],
   providers: [StudentService, ResumeService, PrivacyService],
   exports: [StudentService, ResumeService, PrivacyService],
