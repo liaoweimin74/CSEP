@@ -17,12 +17,10 @@ import { CrawlModule } from './crawl/crawl.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 // F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
 import { AnalyticsModule } from './analytics/analytics.module';
-// F9-01：站内消息中心（通知查询/已读/删除，P60）
-import { NotificationModule } from './notification/notification.module';
-// F10：系统管理（F10-01 账号权限管理 P50 / F10-02 系统配置 / F10-03 操作日志审计）
-import { SystemModule } from './system/system.module';
 // F10-04：数据备份恢复（备份列表/立即备份/下载/恢复 + 每日自动备份，仅系统管理员）
 import { BackupModule } from './backup/backup.module';
+// F13：培训课程管理（P49 课程发布/分类字典/兴趣统计 + P18 学生课程中心）
+import { CourseModule } from './course/course.module';
 
 @Module({
   imports: [
@@ -47,12 +45,10 @@ import { BackupModule } from './backup/backup.module';
     DashboardModule,
     // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
     AnalyticsModule,
-    // F9-01：站内消息中心（通知查询/已读/删除，P60）
-    NotificationModule,
-    // F10：系统管理（F10-01 账号列表/新建/禁用启用/角色修改，F10-02 系统配置，F10-03 日志审计，系统管理员专属）
-    SystemModule,
     // F10-04：数据备份恢复（P52 备份列表/立即备份/下载/恢复 + 每日自动备份）
     BackupModule,
+    // F13：培训课程管理（P49 课程管理/兴趣统计 + P18 学生课程中心）
+    CourseModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

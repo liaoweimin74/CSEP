@@ -354,6 +354,9 @@ model Student {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications Application[]
   matchResults MatchResult[]
+  /// F13：课程互动埋点与显式兴趣标签
+  courseInteractions CourseInteraction[]
+  interestTag        StudentInterestTag?
 
   @@index([privacyLevel, graduationYear])
   @@index([matchEnabled])
@@ -875,4 +878,144 @@ model EnterpriseProfileNote {
 
   @@index([enterpriseId, createdAt(sort: Desc)], map: "enterprise_profile_notes_enterprise_idx")
   @@map("enterprise_profile_notes")
+}
+
+// ---------------------------------------------------------------------------
+// 18. 培训课程 course_categories / courses（F13-01 ~ F13-04，v1.4 新增）
+// ---------------------------------------------------------------------------
+
+/// 课程状态：草稿 / 已发布 / 已下架
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  OFFLINE
+
+  @@map("course_status")
+}
+
+/// 课程资源形式：外链 / 站内附件
+enum CourseResourceType {
+  EXTERNAL_LINK
+  ATTACHMENT
+
+  @@map("course_resource_type")
+}
+
+/// 课程形式：线上资源（直接学习，无报名）/ 线下 / 直播（限额报名 + 截止时间）
+enum CourseForm {
+  ONLINE_RESOURCE
+  OFFLINE
+  LIVE
+
+  @@map("course_form")
+}
+
+/// 课程互动类型：浏览 / 收藏 / 报名 / 资源点击（兴趣统计的数据源）
+enum CourseInteractionType {
+  VIEW
+  FAVORITE
+  ENROLL
+  RESOURCE_CLICK
+
+  @@map("course_interaction_type")
+}
+
+/// 课程分类字典（课程中心筛选与兴趣统计共用，就业办维护）
+model CourseCategory {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 分类名称（唯一）
+  name          String   @unique @db.VarChar(60)
+  description   String?  @db.VarChar(200)
+  /// 启用状态（停用后课程中心筛选不再展示，存量课程仍可展示）
+  enabled       Boolean  @default(true)
+  /// 创建人（就业办操作留痕，不建外键关系，与趋势报告同口径）
+  createdById   String?  @map("created_by_id") @db.Uuid
+  createdByName String?  @map("created_by_name") @db.VarChar(64)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  courses Course[]
+
+  @@map("course_categories")
+}
+
+/// 培训课程卡片（不做站内视频播放与学习进度追踪）
+model Course {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title         String             @db.VarChar(200)
+  /// 分类（分类字典共用）
+  categoryId    String             @map("category_id") @db.Uuid
+  /// 封面 URL（可空：前端用占位图）
+  coverUrl      String?            @map("cover_url") @db.VarChar(512)
+  instructor    String?            @db.VarChar(64)
+  summary       String             @db.Text
+  /// 课程形式：线上资源 / 线下 / 直播（线下与直播为报名类课程）
+  form          CourseForm         @default(ONLINE_RESOURCE) @map("form")
+  /// 资源形式：外链 / 站内附件
+  resourceType  CourseResourceType @default(EXTERNAL_LINK) @map("resource_type")
+  resourceLink  String?            @map("resource_link") @db.VarChar(512)
+  /// 附件展示名（附件形式时填写）
+  resourceName  String?            @map("resource_name") @db.VarChar(255)
+  /// 定向范围：true=全体学生可见；false=按学院/专业/年级多选定向
+  targetAll     Boolean            @default(true) @map("target_all")
+  /// 定向学院列表（学生学院由专业→学院字典回填）
+  targetColleges String[]          @default([]) @map("target_colleges")
+  /// 定向专业列表
+  targetMajors  String[]           @default([]) @map("target_majors")
+  /// 定向年级（培养阶段）
+  targetGrades  TrainingStage[]    @default([]) @map("target_grades")
+  /// 报名名额上限（报名类课程：线下/直播；资源类为空不校验）
+  capacity      Int?               @db.SmallInt
+  /// 报名截止时间（资源类为空）
+  deadline      DateTime?          @db.Timestamptz(3)
+  status        CourseStatus       @default(DRAFT)
+  publishedAt   DateTime?          @map("published_at") @db.Timestamptz(3)
+  offlineAt     DateTime?          @map("offline_at") @db.Timestamptz(3)
+  /// 上下架/编辑操作留痕（最近一次）
+  lastOperatedById   String?       @map("last_operated_by_id") @db.Uuid
+  lastOperatedByName String?       @map("last_operated_by_name") @db.VarChar(64)
+  lastOperatedAt     DateTime?     @map("last_operated_at") @db.Timestamptz(3)
+  createdById   String             @map("created_by_id") @db.Uuid
+  createdByName String             @map("created_by_name") @db.VarChar(64)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category     CourseCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  interactions CourseInteraction[]
+
+  @@index([status, publishedAt(sort: Desc)], map: "courses_status_published_at_idx")
+  @@index([categoryId])
+  @@map("courses")
+}
+
+/// 课程互动（埋点）：浏览/收藏/报名/资源点击。
+/// 按「学生×课程×类型」唯一：浏览记首次（去重），收藏/报名取消即删除行（释放名额）。
+model CourseInteraction {
+  id        String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId String                @map("student_id") @db.Uuid
+  courseId  String                @map("course_id") @db.Uuid
+  type      CourseInteractionType
+  createdAt DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId, type], map: "course_interactions_student_course_type_key")
+  @@index([courseId, type], map: "course_interactions_course_type_idx")
+  @@index([type, createdAt(sort: Desc)], map: "course_interactions_type_created_at_idx")
+  @@index([studentId, type], map: "course_interactions_student_type_idx")
+  @@map("course_interactions")
+}
+
+/// 学生显式兴趣标签（课程类型多选、可随时调整，用于推荐与兴趣统计）
+model StudentInterestTag {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId String   @unique @map("student_id") @db.Uuid
+  /// 兴趣标签（课程分类名称多选）
+  tags      String[] @default([])
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("student_interest_tags")
 }
