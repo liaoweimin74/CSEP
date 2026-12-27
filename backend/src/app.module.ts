@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { TerminusModule } from '@nestjs/terminus';
+import appConfig from './config/app.config';
+import { AppController } from './app.controller';
+import { HealthController } from './health/health.controller';
+import { AuthModule } from './auth/auth.module';
+import { UserModule } from './user/user.module';
+import { JwtRolesGuard } from './auth/jwt-roles.guard';
+import { StudentModule } from './student/student.module';
+import { EnterpriseModule } from './enterprise/enterprise.module';
+import { JobModule } from './job/job.module';
+import { MatchModule } from './match/match.module';
+import { ApplicationModule } from './application/application.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      load: [appConfig],
+      cache: true,
+    }),
+    TerminusModule.forRoot(),
+    AuthModule,
+    UserModule,
+    StudentModule,
+    EnterpriseModule,
+    JobModule,
+    // T11：匹配规则引擎（权重配置接口 + 纯函数打分模块）
+    MatchModule,
+    // T15：投递闭环（一键投递 / 学生投递管理 / 企业候选人管理 / 状态通知事件）
+    ApplicationModule,
+  ],
+  controllers: [AppController, HealthController],
+  providers: [
+    // 全局守卫：默认所有接口需要登录，公开接口用 @Public() 放行
+    { provide: APP_GUARD, useClass: JwtRolesGuard },
+  ],
+})
+export class AppModule {}

@@ -1,0 +1,89 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { BasicLayout } from "./layouts/BasicLayout";
+import { HomePage } from "./pages/HomePage";
+import { LoginPage } from "./pages/LoginPage";
+import { RequireAuth } from "./auth/RequireAuth";
+import { LoginRedirect } from "./auth/LoginRedirect";
+import { RoleDashboardPage } from "./pages/RoleDashboardPage";
+import { StudentResumePage } from "./pages/student-resume/StudentResumePage";
+import { StudentPrivacyPage } from "./pages/student-privacy/StudentPrivacyPage";
+import { StudentRegisterPage } from "./pages/student-register/StudentRegisterPage";
+import { AdminStudentsPage } from "./pages/admin-students/AdminStudentsPage";
+import { CompanyRegisterPage } from "./pages/CompanyRegisterPage";
+import { CompanyProfilePage } from "./pages/company-profile/CompanyProfilePage";
+import { AdminCompaniesPage } from "./pages/AdminCompaniesPage";
+import { JobLibraryPage } from "./pages/job-library/JobLibraryPage";
+import { CompanyJobsPage } from "./pages/company-jobs/CompanyJobsPage";
+import { CompanyJobPublishPage } from "./pages/company-jobs/CompanyJobPublishPage";
+import { CompanyStudentsPage } from "./pages/company-students/CompanyStudentsPage";
+import { AdminJobsPage } from "./pages/admin-jobs/AdminJobsPage";
+import { StudentJobsPage } from "./pages/student-jobs/StudentJobsPage";
+import { JobDetailPage } from "./pages/job-detail/JobDetailPage";
+import { StudentApplicationsPage } from "./pages/student-applications/StudentApplicationsPage";
+import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandidatesPage";
+import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/auth/redirect" element={<LoginRedirect />} />
+      <Route path="/register/student" element={<StudentRegisterPage />} />
+      <Route path="/register/company" element={<CompanyRegisterPage />} />
+
+      {/* 公开页面（门户） */}
+      <Route element={<BasicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="jobs" element={<JobLibraryPage />} />
+        {/* T10：P14 岗位详情（公开完整字段 + 来源标签） */}
+        <Route path="jobs/:id" element={<JobDetailPage />} />
+
+        {/* 学生中心：STUDENT */}
+        <Route element={<RequireAuth roles={["STUDENT"]} />}>
+          <Route path="student/dashboard" element={<RoleDashboardPage role="STUDENT" />} />
+          {/* T10：P13 推荐岗位列表（筛选/排序/分页 + 匹配度展示） */}
+          <Route path="student/jobs" element={<StudentJobsPage />} />
+          {/* T06：P11 结构化简历编辑（七组 Tab + 附件上传） */}
+          <Route path="student/resume" element={<StudentResumePage />} />
+          {/* T07：P12 隐私设置（三档可见性 + 数据授权与撤回） */}
+          <Route path="student/privacy" element={<StudentPrivacyPage />} />
+          {/* T15：P16 投递管理（状态筛选 + 时间线详情 + 撤销） */}
+          <Route path="student/applications" element={<StudentApplicationsPage />} />
+        </Route>
+
+        {/* 企业中心：ENTERPRISE */}
+        <Route element={<RequireAuth roles={["ENTERPRISE"]} />}>
+          <Route path="company/dashboard" element={<RoleDashboardPage role="ENTERPRISE" />} />
+          {/* T08：P21 企业资料（只读名称/信用代码 + 可编辑表单 + 执照预览） */}
+          <Route path="company/profile" element={<CompanyProfilePage />} />
+          {/* T14：P24 推荐学生（按岗位维度展示匹配结果 + 匹配明细抽屉） */}
+          <Route path="company/students" element={<CompanyStudentsPage />} />
+          {/* T15：P25 候选人管理（投递列表 + 候选人详情/备注/状态变更） */}
+          <Route path="company/applications" element={<CompanyCandidatesPage />} />
+          {/* T09：P22/P23 岗位发布与管理 */}
+          <Route path="company/jobs" element={<CompanyJobsPage />} />
+          <Route path="company/jobs/publish" element={<CompanyJobPublishPage />} />
+          <Route path="company/jobs/publish/:id" element={<CompanyJobPublishPage />} />
+        </Route>
+
+        {/* 就业办后台：EMPLOYMENT_ADMIN */}
+        <Route element={<RequireAuth roles={["EMPLOYMENT_ADMIN"]} />}>
+          <Route path="admin/dashboard" element={<RoleDashboardPage role="EMPLOYMENT_ADMIN" />} />
+          <Route path="admin/students" element={<AdminStudentsPage />} />
+          <Route path="admin/companies" element={<AdminCompaniesPage />} />
+          {/* T09：P43 岗位审核 */}
+          <Route path="admin/jobs" element={<AdminJobsPage />} />
+          {/* T11：P44 匹配权重配置 */}
+          <Route path="admin/weights" element={<AdminWeightsPage />} />
+        </Route>
+
+        {/* 系统管理：SYSTEM_ADMIN */}
+        <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
+          <Route path="sys/accounts" element={<RoleDashboardPage role="SYSTEM_ADMIN" />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

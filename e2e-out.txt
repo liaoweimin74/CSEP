@@ -1,0 +1,84 @@
+FAIL test/job-search.e2e-spec.ts
+  Job search (e2e, in-process, mocked Prisma)
+    鈭?鍖垮悕鍙闂細榛樿鎸夊彂甯冩椂闂存帓搴忥紝鏉ユ簮鏍囩涓庡垎椤垫纭?(25 ms)
+    脳 鐧诲綍瀛︾敓锛氳仈鏌?match_results 骞惰繑鍥炲尮閰嶅害/鐞嗙敱锛圖ecimal 杞暟鍊硷級 (8 ms)
+    脳 鍏抽敭瀛楄繘鍏?tsquery锛堝墠缂€鍖归厤 + ILIKE 鍏滃簳锛?(7 ms)
+    脳 绛涢€夊弬鏁拌繘鍏?SQL锛氬煄甯?瀛﹀巻/涓撲笟/鏉ユ簮/钖祫/鍙戝竷鏃堕棿 (8 ms)
+    鈭?闈炴硶鎺掑簭涓庤秴闄愬垎椤佃繑鍥?400 (11 ms)
+
+  鈼?Job search (e2e, in-process, mocked Prisma) 鈥?鐧诲綍瀛︾敓锛氳仈鏌?match_results 骞惰繑鍥炲尮閰嶅害/鐞嗙敱锛圖ecimal 杞暟鍊硷級
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "LEFT JOIN \"match_results\""
+    Received string:    "SELECT j.id, j.title, j.company_name, j.salary_min, j.salary_max, j.location, j.city,
+                j.education_requirement::text, j.major_requirement, j.skill_tags, j.employment_type::text,
+                j.deadline, j.published_at, j.source_type::text, cs.\"name\" AS \"sourceName\"
+              FROM \"jobs\" j
+          LEFT JOIN \"crawl_sources\" cs ON cs.\"id\" = j.\"crawl_source_id\"路路路路路路路
+          WHERE j.status = 'PUBLISHED'
+              ORDER BY j.published_at DESC NULLS LAST, j.created_at DESC
+              LIMIT $1 OFFSET $2"
+
+      185 |
+      186 |     const sql = itemsSql();
+    > 187 |     expect(sql.text).toContain('LEFT JOIN "match_results"');
+          |                      ^
+      188 |     expect(sql.text).toContain('"matchScore" DESC NULLS LAST');
+      189 |     expect(sql.values).toContain(studentUserId);
+      190 |   });
+
+      at Object.<anonymous> (job-search.e2e-spec.ts:187:22)
+
+  鈼?Job search (e2e, in-process, mocked Prisma) 鈥?鍏抽敭瀛楄繘鍏?tsquery锛堝墠缂€鍖归厤 + ILIKE 鍏滃簳锛?
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "j.search_vector @@"
+    Received string:    "SELECT j.id, j.title, j.company_name, j.salary_min, j.salary_max, j.location, j.city,
+                j.education_requirement::text, j.major_requirement, j.skill_tags, j.employment_type::text,
+                j.deadline, j.published_at, j.source_type::text, cs.\"name\" AS \"sourceName\"
+              FROM \"jobs\" j
+          LEFT JOIN \"crawl_sources\" cs ON cs.\"id\" = j.\"crawl_source_id\"路路路路路路路
+          WHERE j.status = 'PUBLISHED'
+              ORDER BY j.published_at DESC NULLS LAST, j.created_at DESC
+              LIMIT $1 OFFSET $2"
+
+      199 |
+      200 |     const sql = itemsSql();
+    > 201 |     expect(sql.text).toContain('j.search_vector @@');
+          |                      ^
+      202 |     expect(sql.text).toContain('j.title ILIKE');
+      203 |     expect(sql.values).toContain('java:* & 寮€鍙?*');
+      204 |   });
+
+      at Object.<anonymous> (job-search.e2e-spec.ts:201:22)
+
+  鈼?Job search (e2e, in-process, mocked Prisma) 鈥?绛涢€夊弬鏁拌繘鍏?SQL锛氬煄甯?瀛﹀巻/涓撲笟/鏉ユ簮/钖祫/鍙戝竷鏃堕棿
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "j.city ="
+    Received string:    "SELECT j.id, j.title, j.company_name, j.salary_min, j.salary_max, j.location, j.city,
+                j.education_requirement::text, j.major_requirement, j.skill_tags, j.employment_type::text,
+                j.deadline, j.published_at, j.source_type::text, cs.\"name\" AS \"sourceName\"
+              FROM \"jobs\" j
+          LEFT JOIN \"crawl_sources\" cs ON cs.\"id\" = j.\"crawl_source_id\"路路路路路路路
+          WHERE j.status = 'PUBLISHED'
+              ORDER BY j.published_at DESC NULLS LAST, j.created_at DESC
+              LIMIT $1 OFFSET $2"
+
+      225 |
+      226 |     const sql = itemsSql();
+    > 227 |     expect(sql.text).toContain('j.city =');
+          |                      ^
+      228 |     expect(sql.text).toContain('j.education_requirement::text =');
+      229 |     expect(sql.text).toContain('j.major_requirement ILIKE');
+      230 |     expect(sql.text).toContain('j.source_type::text =');
+
+      at Object.<anonymous> (job-search.e2e-spec.ts:227:22)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 2 passed, 5 total
+Snapshots:   0 total
+Time:        2.948 s, estimated 6 s
+Ran all test suites matching /job-search/i.

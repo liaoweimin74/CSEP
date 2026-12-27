@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学生就业平台 · UI/UX Pro Max 原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{
+  colors:{app:'var(--app)',surface:'var(--surface)',surface2:'var(--surface-2)',ink:'var(--ink)',muted:'var(--muted)',line:'var(--line)',brand:'var(--brand)',brand2:'var(--brand-2)',cta:'var(--cta)',ok:'var(--ok)',danger:'var(--danger)'},
+  fontFamily:{sans:['Fira Sans','Microsoft YaHei','sans-serif'],mono:['Fira Code','Consolas','monospace']}
+}}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* 设计系统：设计令牌（来自 ui-ux-pro-max 的配色 + 4.5:1 对比度校验） */
+:root{
+  --app:#F8FAFC; --surface:#FFFFFF; --surface-2:#F1F5F9; --ink:#0C4A6E; --muted:#475569;
+  --line:#E2E8F0; --brand:#0369A1; --brand-2:#0EA5E9; --cta:#F59E0B; --ok:#22C55E; --danger:#DC2626;
+  --z-base:10; --z-top:20; --z-modal:30; --z-toast:50;
+}
+.dark{
+  --app:#0F172A; --surface:#16233A; --surface-2:#1E293B; --ink:#E2E8F0; --muted:#94A3B8;
+  --line:#334155; --brand:#38BDF8; --brand-2:#0EA5E9; --cta:#FBBF24; --ok:#4ADE80; --danger:#F87171;
+}
+*{box-sizing:border-box}
+body{margin:0;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.ico{width:18px;height:18px;display:inline-block;flex-shrink:0;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.page{display:none}.page.active{display:block}
+/* 焦点可见（focus-visible，仅键盘用户） */
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--brand-2);outline-offset:2px;border-radius:6px}
+/* 可点击元素指针 */
+button,a,[onclick],.clickable{cursor:pointer}
+/* 组件 */
+.t-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:20px}
+.t-card-h{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.t-card-h .bar{width:3px;height:14px;background:var(--brand);border-radius:2px}
+.t-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:500;transition:background .2s,border-color .2s,color .2s}
+.t-btn:hover{background:var(--surface-2);border-color:var(--brand)}
+.t-btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.t-btn-primary:hover{background:var(--brand-2);border-color:var(--brand-2);color:#04283E}
+.t-btn-cta{background:var(--cta);border-color:var(--cta);color:#1A1200}
+.t-btn-cta:hover{filter:brightness(1.06)}
+.t-btn-ok{background:var(--ok);border-color:var(--ok);color:#052E16}
+.t-btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.t-btn-sm{min-height:32px;padding:5px 10px;font-size:12px}
+.tag{display:inline-flex;align-items:center;padding:2px 9px;border-radius:10px;font-size:12px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.tag-x{background:none;border:none;color:inherit;font-size:13px;line-height:1;padding:0 0 0 4px;cursor:pointer;opacity:.55}
+.tag-x:hover{opacity:1}
+.edu-item,.proj-card,.works-item,.file-item{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.edu-item:hover,.proj-card:hover,.works-item:hover,.file-item:hover{border-color:var(--brand)}
+.tag-brand{background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand)}
+.tag-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.tag-warn{background:color-mix(in srgb,var(--cta) 18%,transparent);color:var(--cta)}
+.tag-danger{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.stat{background:var(--surface-2);border-radius:8px;padding:16px}
+.stat .lbl{font-size:13px;color:var(--muted)}
+.stat .val{font-size:24px;font-weight:600;font-family:'Fira Code',monospace;margin-top:4px}
+.up{color:var(--danger)}.down{color:var(--ok)}
+.fg label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.fg input,.fg select,.fg textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface);color:var(--ink);font-size:14px;min-height:40px}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--brand-2)}
+.req{color:var(--danger)}
+/* Tab：页面级作用域 */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{min-height:40px;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}
+.tab.active{background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);border-color:var(--brand);font-weight:500}
+.tab-content{display:none}
+/* 数据表格：表头固定 + 表体滚动 + sticky 列（WCAG 可访问） */
+.dtable{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.dtable .thead-wrap{overflow:hidden;flex-shrink:0;border-bottom:1px solid var(--line)}
+.dtable .tbody-wrap{overflow:auto;max-height:420px}
+.dtable table{table-layout:fixed;width:100%;border-collapse:collapse;font-size:13px}
+.dtable th{background:var(--surface-2);color:var(--muted);font-weight:500;text-align:left;padding:10px 12px;white-space:nowrap}
+.dtable td{padding:11px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.dtable tbody tr:hover td{background:var(--surface-2)}
+.dtable .sticky{position:sticky;left:0;z-index:2}
+.meter{height:7px;background:var(--surface-2);border-radius:10px;overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--brand);border-radius:10px}
+.dim-row{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;font-size:12px;margin:9px 0}
+.dim-row .val{text-align:right;font-family:'Fira Code',monospace}
+.choice-card{border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;transition:border-color .2s,background .2s}
+.choice-card:hover{border-color:var(--brand)}
+.choice-card.sel{border:2px solid var(--brand);background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.choice-card .radio{width:16px;height:16px;border:1px solid var(--line);border-radius:50%;display:inline-block}
+.choice-card.sel .radio{border-color:var(--brand);background:var(--brand);box-shadow:inset 0 0 0 3px var(--surface)}
+.alert{border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:16px;display:flex;gap:8px;align-items:flex-start}
+.alert-info{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand)}
+.alert-warn{background:color-mix(in srgb,var(--cta) 14%,transparent);color:var(--cta)}
+.alert-ok{background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok)}
+.timeline{border-left:1px solid var(--line);margin-left:6px;padding-left:16px}
+.tl-item{position:relative;padding-bottom:14px;font-size:13px}
+.tl-item::before{content:'';position:absolute;left:-21px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--brand)}
+.steps{display:flex;margin-bottom:20px}
+.step{flex:1;text-align:center;font-size:12px;color:var(--muted);padding-top:22px;position:relative}
+.step::before{content:'';position:absolute;top:4px;left:50%;transform:translateX(-50%);width:16px;height:16px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);z-index:1}
+.step.on{color:var(--brand);font-weight:500}.step.on::before{background:var(--brand);border-color:var(--brand)}
+.step.done::before{background:var(--ok);border-color:var(--ok);content:'✓';color:#fff;font-size:10px;display:grid;place-items:center}
+.step::after{content:'';position:absolute;top:11px;left:50%;width:100%;height:1px;background:var(--line)}
+.step:last-child::after{display:none}
+.job-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:14px;align-items:center;transition:border-color .2s}
+.job-card:hover{border-color:var(--brand)}
+.stu-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:14px;align-items:center}
+.avatar{width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand);display:grid;place-items:center;font-weight:600;flex-shrink:0}
+.reason{background:color-mix(in srgb,var(--brand) 10%,transparent);color:var(--brand);padding:8px 10px;border-radius:8px;font-size:12px;margin-top:8px}
+.modal-mask{display:none;position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:var(--z-modal);align-items:center;justify-content:center;padding:20px}
+.modal-mask.open{display:flex}
+.modal{background:var(--surface);border-radius:16px;width:560px;max-width:90vw;max-height:85vh;overflow-y:auto;border:1px solid var(--line)}
+/* 侧滑抽屉（个体档案/企业档案） */
+.drawer-mask{display:none;position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:var(--z-modal)}
+.drawer-mask.open{display:block}
+.drawer{position:fixed;top:0;right:-580px;width:560px;max-width:92vw;height:100vh;overflow-y:auto;background:var(--surface);border-left:1px solid var(--line);z-index:calc(var(--z-modal) + 1);transition:right .25s ease}
+.drawer.open{right:0}
+.drawer-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+.drawer-b{padding:20px 22px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:var(--app);padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:.25s;z-index:var(--z-toast);pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.skip-link{position:absolute;left:-9999px;top:0;background:var(--brand);color:#fff;padding:8px 14px;z-index:100}
+.skip-link:focus{left:8px;top:8px}
+/* 侧边栏 / 顶栏（浮动态，与边缘留白） */
+.sidebar{width:228px;flex-shrink:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 12px;height:calc(100vh - 24px);position:sticky;top:12px;overflow-y:auto}
+.nav-link{display:flex;align-items:center;gap:9px;min-height:40px;padding:8px 12px;border-radius:8px;color:var(--muted);margin-bottom:2px;font-size:13px}
+.nav-link:hover,.nav-link.active{background:var(--surface-2);color:var(--brand);font-weight:500}
+.hero{background:color-mix(in srgb,var(--brand) 10%,var(--surface));border:1px solid var(--brand);border-radius:16px;padding:36px 40px}
+.index-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.index-item{border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;transition:border-color .2s}
+.index-item:hover{border-color:var(--brand);color:var(--brand)}
+.chart-box{position:relative;width:100%;height:260px}
+.chart-fallback{display:none}
+/* 响应式：移动端侧栏抽屉 */
+@media(max-width:767px){
+  .sidebar{position:fixed;left:12px;top:12px;z-index:var(--z-top);transform:translateX(-110%);transition:transform .25s}
+  .sidebar.open{transform:translateX(0)}
+  .main{padding-left:0!important;padding-right:0!important}
+  .t-card{padding:16px}
+  .hero{padding:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 触摸目标 ≥44px（移动端） */
+@media(max-width:767px){.t-btn,.tab,.nav-link{min-height:44px}}
+</style>
+</head>
+<body class="bg-app text-ink font-sans">
+
+<!-- SVG 图标精灵（Heroicons/Lucide 风格，无 emoji） -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></symbol>
+<symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 2.5 3 5"/></symbol>
+<symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="i-spider" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M2 5h6M2 10h6M2 14h6M2 19h6M16 5h6M16 10h6M16 14h6M16 19h6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3 1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14a8 8 0 1 1-10-10 7 7 0 0 0 10 10z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-grad" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 2 3 3 6 3s6-1 6-3v-5"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-3-3 2-2m-4 0 2-2"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14"/></symbol>
+</g>
+</svg>
+
+<a href="#main" class="skip-link">跳到主内容</a>
+
+<div class="flex gap-3 p-3 md:p-4 lg:p-6">
+  <aside class="sidebar" id="sidebar">
+    <div class="flex items-center gap-2 px-3 pb-4 text-base font-semibold">
+      <svg class="ico" style="width:22px;height:22px;color:var(--brand)"><use href="#i-grad"/></svg>
+      <span>学生就业平台</span>
+    </div>
+    <nav id="nav">
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">公共</div>
+        <a data-page="home" data-roles="guest student company admin sys" class="nav-link active" onclick="go('home')"><svg class="ico"><use href="#i-home"/></svg>首页</a>
+        <a data-page="job-library" data-roles="guest student company admin sys" class="nav-link" onclick="go('job-library')"><svg class="ico"><use href="#i-briefcase"/></svg>岗位库</a>
+        <a data-page="notifications" data-roles="guest student company admin sys" class="nav-link" onclick="go('notifications')"><svg class="ico"><use href="#i-bell"/></svg>通知中心</a>
+        <a data-page="index" data-roles="guest student company admin sys" class="nav-link" onclick="go('index')"><svg class="ico"><use href="#i-grid"/></svg>页面索引</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">注册入口</div>
+        <a data-page="student-register" data-roles="guest" class="nav-link" onclick="go('student-register')"><svg class="ico"><use href="#i-user"/></svg>学生注册</a>
+        <a data-page="company-register" data-roles="guest" class="nav-link" onclick="go('company-register')"><svg class="ico"><use href="#i-building"/></svg>企业注册</a>
+        <a data-page="login" data-roles="guest" class="nav-link" onclick="go('login')"><svg class="ico"><use href="#i-key"/></svg>登录</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">学生中心</div>
+        <a data-page="student-dashboard" data-roles="student" class="nav-link" onclick="go('student-dashboard')"><svg class="ico"><use href="#i-chart"/></svg>工作台</a>
+        <a data-page="student-resume" data-roles="student" class="nav-link" onclick="go('student-resume')"><svg class="ico"><use href="#i-edit"/></svg>简历编辑</a>
+        <a data-page="student-privacy" data-roles="student" class="nav-link" onclick="go('student-privacy')"><svg class="ico"><use href="#i-lock"/></svg>隐私设置</a>
+        <a data-page="student-early" data-roles="student" class="nav-link" onclick="go('student-early')"><svg class="ico"><use href="#i-grad"/></svg>就业早知道</a>
+        <a data-page="student-reports" data-roles="student" class="nav-link" onclick="go('student-reports')"><svg class="ico"><use href="#i-download"/></svg>趋势报告</a>
+        <a data-page="student-courses" data-roles="student" class="nav-link" onclick="go('student-courses')"><svg class="ico"><use href="#i-grad"/></svg>课程中心</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">求职</div>
+        <a data-page="student-jobs" data-roles="student" class="nav-link" onclick="go('student-jobs')"><svg class="ico"><use href="#i-briefcase"/></svg>推荐岗位</a>
+        <a data-page="job-detail" data-roles="student" class="nav-link" onclick="go('job-detail')"><svg class="ico"><use href="#i-file"/></svg>岗位详情</a>
+        <a data-page="student-guidance" data-roles="student" class="nav-link" onclick="go('student-guidance')"><svg class="ico"><use href="#i-sparkle"/></svg>求职指导</a>
+        <a data-page="student-applications" data-roles="student" class="nav-link" onclick="go('student-applications')"><svg class="ico"><use href="#i-clipboard"/></svg>投递管理</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">企业中心</div>
+        <a data-page="company-dashboard" data-roles="company" class="nav-link" onclick="go('company-dashboard')"><svg class="ico"><use href="#i-chart"/></svg>工作台</a>
+        <a data-page="company-profile" data-roles="company" class="nav-link" onclick="go('company-profile')"><svg class="ico"><use href="#i-building"/></svg>企业资料</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">招聘</div>
+        <a data-page="company-publish" data-roles="company" class="nav-link" onclick="go('company-publish')"><svg class="ico"><use href="#i-plus"/></svg>岗位发布</a>
+        <a data-page="company-jobs" data-roles="company" class="nav-link" onclick="go('company-jobs')"><svg class="ico"><use href="#i-briefcase"/></svg>岗位管理</a>
+        <a data-page="company-students" data-roles="company" class="nav-link" onclick="go('company-students')"><svg class="ico"><use href="#i-users"/></svg>推荐学生</a>
+        <a data-page="company-candidates" data-roles="company" class="nav-link" onclick="go('company-candidates')"><svg class="ico"><use href="#i-clipboard"/></svg>候选人管理</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">就业办后台</div>
+        <a data-page="admin-dashboard" data-roles="admin sys" class="nav-link" onclick="go('admin-dashboard')"><svg class="ico"><use href="#i-chart"/></svg>数据看板</a>
+        <a data-page="admin-students" data-roles="admin" class="nav-link" onclick="go('admin-students')"><svg class="ico"><use href="#i-grad"/></svg>学生审核</a>
+        <a data-page="admin-companies" data-roles="admin" class="nav-link" onclick="go('admin-companies')"><svg class="ico"><use href="#i-building"/></svg>企业审核</a>
+        <a data-page="admin-jobs" data-roles="admin" class="nav-link" onclick="go('admin-jobs')"><svg class="ico"><use href="#i-file"/></svg>岗位审核</a>
+        <a data-page="admin-employment-data" data-roles="admin" class="nav-link" onclick="go('admin-employment-data')"><svg class="ico"><use href="#i-database"/></svg>历届就业数据</a>
+        <a data-page="admin-employment-analysis" data-roles="admin sys" class="nav-link" onclick="go('admin-employment-analysis')"><svg class="ico"><use href="#i-chart"/></svg>就业分析</a>
+        <a data-page="admin-trend-report" data-roles="admin" class="nav-link" onclick="go('admin-trend-report')"><svg class="ico"><use href="#i-download"/></svg>趋势报告</a>
+        <a data-page="admin-courses" data-roles="admin" class="nav-link" onclick="go('admin-courses')"><svg class="ico"><use href="#i-grad"/></svg>课程管理</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">配置</div>
+        <a data-page="admin-weights" data-roles="admin" class="nav-link" onclick="go('admin-weights')"><svg class="ico"><use href="#i-settings"/></svg>匹配权重</a>
+        <a data-page="admin-crawl" data-roles="admin" class="nav-link" onclick="go('admin-crawl')"><svg class="ico"><use href="#i-spider"/></svg>抓取源管理</a>
+      </div>
+      <div class="side-group"><div class="text-xs px-3 pb-2" style="color:var(--muted)">系统管理</div>
+        <a data-page="sys-accounts" data-roles="sys" class="nav-link" onclick="go('sys-accounts')"><svg class="ico"><use href="#i-user"/></svg>账号权限</a>
+        <a data-page="sys-logs" data-roles="sys" class="nav-link" onclick="go('sys-logs')"><svg class="ico"><use href="#i-file"/></svg>日志审计</a>
+        <a data-page="sys-backup" data-roles="sys" class="nav-link" onclick="go('sys-backup')"><svg class="ico"><use href="#i-database"/></svg>备份恢复</a>
+      </div>
+    </nav>
+    <div class="mt-4 pt-4 border-t" style="border-color:var(--line)">
+      <button class="t-btn t-btn-sm w-full" onclick="toggleTheme()" aria-label="切换明暗主题"><svg class="ico"><use href="#i-moon"/></svg><span id="themeLabel">切换深色</span></button>
+    </div>
+  </aside>
+
+  <main id="main" class="main flex-1 min-w-0 px-4 md:px-6 lg:px-8">
+    <header class="flex items-center justify-between py-4 mb-4 border-b" style="border-color:var(--line)">
+      <div class="flex items-center gap-3">
+        <button class="t-btn t-btn-sm md:hidden" onclick="toggleSidebar()" aria-label="打开导航菜单"><svg class="ico"><use href="#i-menu"/></svg></button>
+        <label class="text-xs whitespace-nowrap hidden sm:inline" style="color:var(--muted)">当前身份</label>
+        <select id="roleSwitch" onchange="switchRole(this.value)" class="text-sm" style="width:auto;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--surface);color:var(--ink)">
+          <option value="guest">访客</option><option value="student">学生</option><option value="company">企业</option><option value="admin">就业办</option><option value="sys">系统管理员</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-3">
+        <button class="t-btn t-btn-sm" onclick="go('notifications')" aria-label="通知中心"><svg class="ico"><use href="#i-bell"/></svg></button>
+        <div class="avatar" id="topAvatar">访</div><span class="text-sm font-medium" id="topName">访客</span>
+      </div>
+    </header>
+
+    <div id="pages">
+      <!-- P00 门户首页 -->
+      <div class="page active" id="page-home">
+        <div class="hero">
+          <h1 class="text-2xl font-semibold mb-2">让每一位毕业生，遇见合适的机会</h1>
+          <p class="text-sm mb-5" style="color:var(--muted)">学生展示自我、企业发布招聘、平台合规汇聚权威岗位，智能匹配让求职更高效。</p>
+          <div class="flex flex-wrap gap-3">
+            <button class="t-btn t-btn-primary" onclick="go('student-register')">学生入口</button>
+            <button class="t-btn" onclick="go('company-register')">企业入口</button>
+            <button class="t-btn" onclick="go('login')">登录</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+          <div class="stat"><div class="lbl">在校学生</div><div class="val">2,846 <span class="text-xs up">↑128</span></div></div>
+          <div class="stat"><div class="lbl">入驻企业</div><div class="val">312 <span class="text-xs up">↑24</span></div></div>
+          <div class="stat"><div class="lbl">在招岗位</div><div class="val">1,037 <span class="text-xs up">↑86</span></div></div>
+          <div class="stat"><div class="lbl">成功匹配</div><div class="val">5,621 <span class="text-xs up">↑78%</span></div></div>
+        </div>
+        <div class="t-card mt-6"><div class="t-card-h"><span class="bar"></span>近期招聘岗位</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="flex justify-between items-center p-3 border rounded-lg" style="border-color:var(--line)"><div><b>Java开发工程师</b><div class="text-xs" style="color:var(--muted)">星辰科技 · 北京</div></div><div class="text-right"><b class="up font-mono">92%</b><div class="text-xs" style="color:var(--muted)">匹配度</div></div></div>
+            <div class="flex justify-between items-center p-3 border rounded-lg" style="border-color:var(--line)"><div><b>前端开发工程师</b><div class="text-xs" style="color:var(--muted)">华远信息 · 上海</div></div><div class="text-right"><b class="up font-mono">88%</b><div class="text-xs" style="color:var(--muted)">匹配度</div></div></div>
+            <div class="flex justify-between items-center p-3 border rounded-lg" style="border-color:var(--line)"><div><b>数据分析师</b><div class="text-xs" style="color:var(--muted)">云图数据 · 深圳</div></div><div class="text-right"><b class="up font-mono">81%</b><div class="text-xs" style="color:var(--muted)">匹配度</div></div></div>
+            <div class="flex justify-between items-center p-3 border rounded-lg" style="border-color:var(--line)"><div><b>嵌入式软件工程师</b><div class="text-xs" style="color:var(--muted)">南方电网装备 · 广州</div></div><div class="text-right"><b class="up font-mono">85%</b><div class="text-xs" style="color:var(--muted)">匹配度</div></div></div>
+          </div>
+        </div>
+        <div class="t-card text-xs text-center" style="color:var(--muted)">© 2026 学生就业平台 · 隐私政策 · 使用条款 · UI/UX Pro Max 原型</div>
+      </div>
+
+      <!-- P01 登录 -->
+      <div class="page" id="page-login">
+        <div class="max-w-md mx-auto mt-8">
+          <div class="t-card">
+            <h2 class="font-semibold text-lg text-center mb-4">账号登录</h2>
+            <div class="tabs" data-group="login">
+              <button class="tab active" onclick="switchTab(this,'login')" data-target="lg-student">学生</button>
+              <button class="tab" onclick="switchTab(this,'login')" data-target="lg-company">企业</button>
+              <button class="tab" onclick="switchTab(this,'login')" data-target="lg-admin">就业办</button>
+              <button class="tab" onclick="switchTab(this,'login')" data-target="lg-sys">系统管理员</button>
+            </div>
+            <div id="lg-student" class="tab-content" style="display:block"><div class="fg mb-4"><label for="lg-user">学号</label><input id="lg-user" placeholder="如 2023123456"></div></div>
+            <div id="lg-company" class="tab-content"><div class="fg mb-4"><label>企业账号</label><input placeholder="企业注册账号"></div></div>
+            <div id="lg-admin" class="tab-content"><div class="fg mb-4"><label>工号</label><input placeholder="就业办工号"></div></div>
+            <div id="lg-sys" class="tab-content"><div class="fg mb-4"><label>工号</label><input placeholder="系统管理员工号"></div></div>
+            <div class="fg mb-4"><label for="lg-pwd">密码</label><input id="lg-pwd" type="password" placeholder="请输入密码"></div>
+            <button class="t-btn t-btn-primary w-full" onclick="toast('登录成功，正在跳转工作台')">登 录</button>
+            <div class="flex justify-between text-sm mt-4"><a onclick="toast('重置链接已发送')">忘记密码？</a><span>还没有账号？<a onclick="go('student-register')">立即注册</a></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P02 学生注册 -->
+      <div class="page" id="page-student-register">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">学生注册认证</h2><div class="text-sm" style="color:var(--muted)">填写学号与校内邮箱，提交后进入就业办审核</div></div><span class="tag tag-brand">步骤 1 / 2</span></div>
+        <div class="t-card max-w-3xl">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div class="fg"><label>学号 <span class="req">*</span></label><input placeholder="如 2023123456" aria-required="true"></div>
+            <div class="fg"><label>姓名 <span class="req">*</span></label><input placeholder="真实姓名" aria-required="true"></div>
+            <div class="fg"><label>校内邮箱 <span class="req">*</span></label><div class="flex gap-2"><input placeholder="name@university.edu.cn"><button class="t-btn t-btn-sm" onclick="toast('验证码已发送')">发送验证码</button></div></div>
+            <div class="fg"><label>邮箱验证码 <span class="req">*</span></label><input placeholder="6 位验证码"></div>
+            <div class="fg"><label>专业 <span class="req">*</span></label><input placeholder="如 计算机科学与技术"></div>
+            <div class="fg"><label>入学年份 <span class="req">*</span></label><select><option>2022</option><option>2023</option><option selected>2024</option><option>2025</option></select></div>
+            <div class="fg"><label>培养阶段/年级 <span class="req">*</span></label><select><option selected>本科 · 大一</option><option>本科 · 大二</option><option>本科 · 大三</option><option>本科 · 大四</option><option>硕士 · 研一</option><option>硕士 · 研二</option><option>硕士 · 研三</option><option>博士</option></select></div>
+            <div class="fg"><label>密码 <span class="req">*</span></label><input type="password" placeholder="至少 8 位"></div>
+            <div class="fg"><label>确认密码 <span class="req">*</span></label><input type="password" placeholder="再次输入"></div>
+            <div class="fg md:col-span-2"><label class="flex items-center gap-2"><input type="checkbox" style="width:auto;min-height:auto"> 我已阅读并同意《用户协议》与《隐私政策》</label></div>
+          </div>
+          <div class="text-right mt-6"><button class="t-btn t-btn-primary" onclick="toast('提交成功，等待就业办审核')">提交认证</button></div>
+        </div>
+        <div class="alert alert-info">提交后由就业办后台审核，审核通过后方可完善简历并被企业查看。</div>
+      </div>
+
+      <!-- P03 企业注册 -->
+      <div class="page" id="page-company-register">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">企业注册认证</h2><div class="text-sm" style="color:var(--muted)">提交营业执照与企业信息，审核通过后可发布岗位</div></div><span class="tag tag-brand">步骤 1 / 2</span></div>
+        <div class="t-card max-w-3xl">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div class="fg"><label>企业名称 <span class="req">*</span></label><input placeholder="营业执照上的企业全称"></div>
+            <div class="fg"><label>统一社会信用代码 <span class="req">*</span></label><input placeholder="18 位代码"></div>
+            <div class="fg"><label>行业</label><select><option>互联网/信息技术</option><option>制造业</option><option>金融</option><option>其他</option></select></div>
+            <div class="fg"><label>企业规模</label><select><option>20人以下</option><option selected>100-500人</option><option>500人以上</option></select></div>
+            <div class="fg"><label>联系人 <span class="req">*</span></label><input placeholder="姓名"></div>
+            <div class="fg"><label>联系电话 <span class="req">*</span></label><input placeholder="手机号"></div>
+            <div class="fg md:col-span-2"><label>营业执照扫描件 <span class="req">*</span></label><div class="text-center p-6 border border-dashed rounded-lg clickable" style="border-color:var(--line);color:var(--muted)" onclick="toast('模拟上传营业执照')">点击或拖拽上传（JPG/PNG/PDF）</div></div>
+            <div class="fg md:col-span-2"><label>首条岗位信息（可选）</label><input placeholder="岗位名称，如 Java开发工程师"></div>
+          </div>
+          <div class="text-right mt-6"><button class="t-btn t-btn-primary" onclick="toast('提交成功，等待就业办审核')">提交认证</button></div>
+        </div>
+      </div>
+
+      <!-- P10 学生工作台 -->
+      <div class="page" id="page-student-dashboard">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">学生工作台</h2><div class="text-sm" style="color:var(--muted)">欢迎回来，张明同学</div></div>
+          <div class="flex gap-2 flex-wrap"><button class="t-btn" onclick="go('student-resume')">完善简历</button><button class="t-btn t-btn-primary" onclick="go('student-jobs')">查看推荐岗位</button></div></div>
+        <div class="t-card flex justify-between items-center flex-wrap gap-4"><div><b>资料完整度</b><div class="text-xs" style="color:var(--muted)">完善求职意向后，匹配结果会更准确</div></div><div class="w-64"><div class="meter"><i style="width:80%"></i></div><div class="text-xs text-right mt-2" style="color:var(--muted)">80%</div></div></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="stat"><div class="lbl">推荐岗位</div><div class="val">18 <span class="text-xs up">↑3</span></div></div>
+          <div class="stat"><div class="lbl">我的投递</div><div class="val">4</div></div>
+          <div class="stat"><div class="lbl">面试邀约</div><div class="val">1 <span class="text-xs up">待确认</span></div></div>
+          <div class="stat"><div class="lbl">指导更新</div><div class="val">2</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>为你推荐</div>
+            <div class="grid gap-2">
+              <div class="flex justify-between items-center p-3 border rounded-lg clickable" style="border-color:var(--line)" onclick="go('job-detail')"><div><b>Java开发工程师</b><div class="text-xs" style="color:var(--muted)">星辰科技 · 15-25K</div></div><b class="up font-mono">92%</b></div>
+              <div class="flex justify-between items-center p-3 border rounded-lg clickable" style="border-color:var(--line)" onclick="go('job-detail')"><div><b>前端开发工程师</b><div class="text-xs" style="color:var(--muted)">华远信息 · 12-20K</div></div><b class="up font-mono">88%</b></div>
+              <div class="flex justify-between items-center p-3 border rounded-lg clickable" style="border-color:var(--line)" onclick="go('job-detail')"><div><b>数据分析师</b><div class="text-xs" style="color:var(--muted)">云图数据 · 18-30K</div></div><b class="up font-mono">81%</b></div>
+            </div>
+            <div class="text-right mt-4"><a onclick="go('student-jobs')">查看全部 →</a></div>
+          </div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>待办事项</div><div class="timeline">
+            <div class="tl-item"><b>完善项目经历</b><div class="text-xs" style="color:var(--muted)">补充项目描述可提升匹配度约 6%</div></div>
+            <div class="tl-item"><b>查看求职指导</b><div class="text-xs" style="color:var(--muted)">针对 2 个岗位生成了新的建议</div></div>
+            <div class="tl-item"><b>确认面试邀约</b><div class="text-xs" style="color:var(--muted)">星辰科技 · 请在 3 日内答复</div></div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- P11 简历编辑 -->
+      <div class="page" id="page-student-resume">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">简历编辑</h2><div class="text-sm" style="color:var(--muted)">结构化填写便于系统精准匹配，支持上传附件简历</div></div>
+          <div class="flex gap-2"><button class="t-btn" onclick="toast('已切换到预览模式')">预览</button><button class="t-btn t-btn-primary" onclick="toast('简历已保存')">保存简历</button></div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="resume">
+            <button class="tab active" onclick="switchTab(this,'resume')" data-target="rs-base">基本信息</button>
+            <button class="tab" onclick="switchTab(this,'resume')" data-target="rs-edu">教育经历</button>
+            <button class="tab" onclick="switchTab(this,'resume')" data-target="rs-skill">技能</button>
+            <button class="tab" onclick="switchTab(this,'resume')" data-target="rs-proj">项目/实习</button>
+            <button class="tab" onclick="switchTab(this,'resume')" data-target="rs-intent">求职意向</button>
+            <button class="tab" onclick="switchTab(this,'resume')" data-target="rs-works">作品链接</button>
+            <button class="tab" onclick="switchTab(this,'resume')" data-target="rs-file">附件简历</button>
+          </div>
+          <div id="rs-base" class="tab-content" style="display:block"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div class="fg"><label>姓名</label><input value="张明"></div><div class="fg"><label>性别</label><select><option selected>男</option><option>女</option></select></div>
+            <div class="fg"><label>学号（不可修改）</label><input value="2023123456" disabled></div><div class="fg"><label>校内邮箱（不可修改）</label><input value="zhangming@university.edu.cn" disabled></div>
+            <div class="fg"><label>手机号</label><input value="138****6688"></div><div class="fg"><label>专业</label><input value="计算机科学与技术"></div>
+            <div class="fg"><label>学历</label><select><option selected>本科</option><option>硕士</option></select></div><div class="fg"><label>毕业年份</label><select><option selected>2026</option><option>2027</option></select></div>
+          </div></div>
+          <div id="rs-edu" class="tab-content">
+            <div class="alert alert-info">本校 · 计算机科学与技术 · 本科 · 2022.09 - 2026.06</div>
+            <div class="edu-item"><div class="flex justify-between items-start"><div><b>华东理工大学</b> · 计算机科学与技术 · 本科<div class="text-xs mt-1" style="color:var(--muted)">2022.09 - 2026.06 · GPA 3.6/4.0（专业前 15%）</div></div><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="openModal('eduEdit')">编辑</button><button class="t-btn t-btn-sm" onclick="toast('教育经历已删除（演示）')">删除</button></div></div></div>
+            <div class="edu-item"><div class="flex justify-between items-start"><div><b>XX 大学（交换学期）</b> · 软件工程<div class="text-xs mt-1" style="color:var(--muted)">2024.09 - 2025.01 · 一学期交流项目</div></div><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="openModal('eduEdit')">编辑</button><button class="t-btn t-btn-sm" onclick="toast('教育经历已删除（演示）')">删除</button></div></div></div>
+            <button class="t-btn t-btn-sm" onclick="openModal('eduAdd')">+ 新增一段教育经历</button>
+          </div>
+          <div id="rs-skill" class="tab-content">
+            <div class="flex flex-wrap gap-2 mb-4">
+              <span class="tag tag-brand">Java <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除技能 Java">×</button></span>
+              <span class="tag tag-brand">Python <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除技能 Python">×</button></span>
+              <span class="tag tag-brand">Spring Boot <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除技能 Spring Boot">×</button></span>
+              <span class="tag tag-brand">MySQL <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除技能 MySQL">×</button></span>
+              <span class="tag">Redis <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除技能 Redis">×</button></span>
+            </div>
+            <div class="flex gap-2 flex-wrap"><input id="skillInput" style="max-width:220px" placeholder="输入技能名称"><select id="skillLevel"><option>了解</option><option selected>熟悉</option><option>精通</option></select><button class="t-btn t-btn-primary t-btn-sm" onclick="addSkill()">添加</button></div>
+            <p class="text-xs mt-3" style="color:var(--muted)">提示：技能标签将参与「技能匹配」维度打分，建议填写与求职方向相关的核心技能 5–15 个。</p>
+          </div>
+          <div id="rs-proj" class="tab-content">
+            <div class="proj-card"><div class="flex justify-between items-start"><div><b>校园二手交易平台</b><div class="text-xs mt-1" style="color:var(--muted)">角色：后端开发 · 2025.03 - 2025.06 · 4 人团队</div></div><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="openModal('projEdit')">编辑</button><button class="t-btn t-btn-sm" onclick="toast('项目/实习已删除（演示）')">删除</button></div></div><p class="mt-2 text-sm">基于 Spring Boot 实现商品发布、订单管理与消息通知模块。</p><div class="flex flex-wrap gap-2 mt-2"><span class="tag">Spring Boot</span><span class="tag">MySQL</span><span class="tag">Redis</span></div></div>
+            <div class="proj-card"><div class="flex justify-between items-start"><div><b>XX 科技 · 后端开发实习生</b><div class="text-xs mt-1" style="color:var(--muted)">实习 · 2025.07 - 2025.09</div></div><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="openModal('projEdit')">编辑</button><button class="t-btn t-btn-sm" onclick="toast('项目/实习已删除（演示）')">删除</button></div></div><p class="mt-2 text-sm">参与网关服务开发，完成限流与灰度发布功能上线。</p><div class="flex flex-wrap gap-2 mt-2"><span class="tag">Java</span><span class="tag">Nginx</span></div></div>
+            <button class="t-btn t-btn-sm mt-4" onclick="openModal('projAdd')">+ 新增项目或实习</button>
+          </div>
+          <div id="rs-intent" class="tab-content"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div class="fg"><label>期望岗位方向 <span class="req">*</span></label><input value="后端开发"></div><div class="fg"><label>期望城市 <span class="req">*</span></label><input value="北京"></div>
+            <div class="fg"><label>期望薪资 <span class="req">*</span></label><input value="15-25K"></div><div class="fg"><label>工作性质</label><select><option selected>全职</option><option>实习</option></select></div>
+            <div class="fg md:col-span-2"><label>期望行业（选填，最多 3 个）</label><div class="flex flex-wrap gap-2"><span class="tag tag-brand">互联网 <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除行业 互联网">×</button></span><span class="tag tag-brand">金融科技 <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除行业 金融科技">×</button></span><select id="intentIndustry" style="max-width:160px"><option value="">添加行业…</option><option>制造业</option><option>教育</option><option>医疗健康</option><option>能源</option></select><button class="t-btn t-btn-sm" onclick="addIntentIndustry()">添加</button></div></div>
+            <div class="fg md:col-span-2"><label>自我评价（选填，建议 100–300 字）</label><textarea placeholder="突出与求职方向相关的技能、经历与性格特点">热爱后端开发，熟悉 Java 生态与分布式基础，具备完整项目落地经验，学习能力强，能快速融入团队。</textarea></div>
+          </div></div>
+          <div id="rs-works" class="tab-content">
+            <div class="works-item"><div class="flex justify-between items-start"><div><b>校园二手交易平台</b><div class="text-xs mt-1" style="color:var(--muted)">https://github.com/zhangming/campus-market</div><div class="text-xs mt-1" style="color:var(--muted)">Spring Boot + Vue 的校园二手交易系统，Star 120+</div></div><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="openModal('workEdit')">编辑</button><button class="t-btn t-btn-sm" onclick="toast('作品已删除（演示）')">删除</button></div></div></div>
+            <div class="works-item"><div class="flex justify-between items-start"><div><b>个人技术博客</b><div class="text-xs mt-1" style="color:var(--muted)">https://blog.zhangming.dev</div><div class="text-xs mt-1" style="color:var(--muted)">累计发布技术文章 40 篇，月访问量 3000+</div></div><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="openModal('workEdit')">编辑</button><button class="t-btn t-btn-sm" onclick="toast('作品已删除（演示）')">删除</button></div></div></div>
+            <button class="t-btn t-btn-sm mt-2" onclick="openModal('workAdd')">+ 新增作品</button>
+          </div>
+          <div id="rs-file" class="tab-content">
+            <div class="text-center p-6 border border-dashed rounded-lg clickable" style="border-color:var(--line);color:var(--muted)" onclick="openModal('fileUpload')">点击或拖拽上传 PDF / Word 简历（≤5MB）</div>
+            <div class="file-item"><div class="flex items-center gap-3"><svg class="ico"><use href="#i-file"/></svg><div class="flex-1 min-w-0"><b>张明-后端开发-简历-v3.pdf</b><div class="text-xs" style="color:var(--muted)">412 KB · 2026-12-18 上传</div></div><span class="tag tag-ok">已解析</span><button class="t-btn t-btn-sm" onclick="toast('预览附件（演示）')">预览</button><button class="t-btn t-btn-sm" onclick="toast('下载附件（演示）')">下载</button><button class="t-btn t-btn-sm" onclick="toast('附件已删除（演示）')">删除</button></div></div>
+            <div class="file-item"><div class="flex items-center gap-3"><svg class="ico"><use href="#i-file"/></svg><div class="flex-1 min-w-0"><b>张明-项目作品集.docx</b><div class="text-xs" style="color:var(--muted)">1.1 MB · 2026-12-20 上传</div></div><span class="tag">解析中</span><button class="t-btn t-btn-sm" onclick="toast('预览附件（演示）')">预览</button><button class="t-btn t-btn-sm" onclick="toast('下载附件（演示）')">下载</button><button class="t-btn t-btn-sm" onclick="toast('附件已删除（演示）')">删除</button></div></div>
+            <p class="text-xs mt-3" style="color:var(--muted)">说明：上传后系统将尝试解析结构化字段并回填上方各标签页，解析结果需人工确认后生效。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- P12 隐私设置 -->
+      <div class="page" id="page-student-privacy">
+        <div class="mb-5"><h2 class="text-lg font-semibold">隐私设置</h2><div class="text-sm" style="color:var(--muted)">你掌握信息可见范围，切换后匹配结果实时重算</div></div>
+        <div class="alert alert-info">依据《个人信息保护法》：最小必要收集、明示授权、可随时撤回。仅「对企业可见」的档位会参与匹配。</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="choice-card sel" onclick="pick(this)"><div class="font-medium flex items-center gap-2"><span class="radio"></span>对企业可见</div><div class="text-xs mt-2" style="color:var(--muted)">学生简历对企业可见，参与双向匹配与推荐</div></div>
+          <div class="choice-card" onclick="pick(this)"><div class="font-medium flex items-center gap-2"><span class="radio"></span>仅就业办可见</div><div class="text-xs mt-2" style="color:var(--muted)">仅就业办可查看，不参与企业匹配</div></div>
+          <div class="choice-card" onclick="pick(this)"><div class="font-medium flex items-center gap-2"><span class="radio"></span>完全隐私</div><div class="text-xs mt-2" style="color:var(--muted)">不向任何企业展示，不参与匹配</div></div>
+        </div>
+        <div class="t-card mt-6"><div class="t-card-h"><span class="bar"></span>数据授权管理</div>
+          <div class="flex justify-between items-center py-3 border-b" style="border-color:var(--line)"><div><b>简历信息授权</b><div class="text-xs" style="color:var(--muted)">允许平台基于简历生成匹配与指导</div></div><span class="tag tag-ok">已授权</span></div>
+          <div class="flex justify-between items-center py-3"><div><b>营销类通知</b><div class="text-xs" style="color:var(--muted)">需单独勾选授权</div></div><button class="t-btn t-btn-sm" onclick="toast('已切换营销通知授权')">管理授权</button></div>
+          <div class="text-right mt-4"><button class="t-btn t-btn-primary" onclick="toast('隐私设置已保存')">保存设置</button></div>
+        </div>
+      </div>
+
+      <!-- P13 推荐岗位 -->
+      <div class="page" id="page-student-jobs">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">推荐岗位</h2><div class="text-sm" style="color:var(--muted)">基于你的简历实时匹配，按匹配度排序展示</div></div><span class="tag">共 5 个岗位</span></div>
+        <div class="t-card"><div class="flex flex-wrap gap-3 items-end mb-2">
+          <div class="fg"><label>岗位方向</label><select><option>全部方向</option><option>后端开发</option><option>前端开发</option></select></div>
+          <div class="fg"><label>城市</label><select><option>全部城市</option><option>北京</option><option>上海</option></select></div>
+          <div class="fg"><label>薪资</label><select><option>全部薪资</option><option>10-20K</option><option>20-30K</option></select></div>
+          <div class="fg"><label>来源</label><select><option>全部来源</option><option>手工发布</option><option>互联网抓取</option></select></div>
+          <div class="fg"><label>排序</label><select><option>匹配度 ↓</option><option>发布时间</option><option>薪资</option></select></div>
+          <button class="t-btn" onclick="toast('筛选条件已重置')">重置</button><button class="t-btn t-btn-primary" onclick="toast('查询完成')">查询</button>
+        </div></div>
+        <div class="grid gap-3">
+          <div class="job-card clickable" onclick="go('job-detail')"><div class="flex-1 min-w-0"><div class="font-medium">Java开发工程师</div><div class="text-xs" style="color:var(--muted)">星辰科技</div><div class="flex flex-wrap gap-4 text-xs mt-2" style="color:var(--muted)"><span>15-25K</span><span>北京</span><span>本科</span><span>截止 2026-06-30</span></div><div class="flex gap-2 flex-wrap mt-2"><span class="tag">Java</span><span class="tag">Spring Boot</span><span class="tag tag-brand">手工发布</span></div></div><div class="flex items-center gap-3"><b class="up font-mono">92%</b><button class="t-btn t-btn-primary t-btn-sm" onclick="event.stopPropagation();go('job-detail')">查看详情</button></div></div>
+          <div class="job-card clickable" onclick="go('job-detail')"><div class="flex-1 min-w-0"><div class="font-medium">前端开发工程师</div><div class="text-xs" style="color:var(--muted)">华远信息</div><div class="flex flex-wrap gap-4 text-xs mt-2" style="color:var(--muted)"><span>12-20K</span><span>上海</span><span>本科</span><span>截止 2026-07-15</span></div><div class="flex gap-2 flex-wrap mt-2"><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag tag-brand">抓取 · 市人才网</span></div></div><div class="flex items-center gap-3"><b class="up font-mono">88%</b><button class="t-btn t-btn-primary t-btn-sm" onclick="event.stopPropagation();go('job-detail')">查看详情</button></div></div>
+          <div class="job-card clickable" onclick="go('job-detail')"><div class="flex-1 min-w-0"><div class="font-medium">数据分析师</div><div class="text-xs" style="color:var(--muted)">云图数据</div><div class="flex flex-wrap gap-4 text-xs mt-2" style="color:var(--muted)"><span>18-30K</span><span>深圳</span><span>硕士</span><span>截止 2026-08-01</span></div><div class="flex gap-2 flex-wrap mt-2"><span class="tag">Python</span><span class="tag">SQL</span><span class="tag tag-brand">手工发布</span></div></div><div class="flex items-center gap-3"><b class="up font-mono">81%</b><button class="t-btn t-btn-primary t-btn-sm" onclick="event.stopPropagation();go('job-detail')">查看详情</button></div></div>
+        </div>
+      </div>
+
+      <!-- P14 岗位详情 -->
+      <div class="page" id="page-job-detail">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">岗位详情</h2><div class="text-sm" style="color:var(--muted)">查看岗位信息与匹配分析</div></div>
+          <div class="flex gap-2 flex-wrap"><button class="t-btn" onclick="toast('已收藏岗位')"><svg class="ico"><use href="#i-star"/></svg>收藏</button><button class="t-btn t-btn-primary" onclick="toast('投递成功，已通知企业')">一键投递</button></div></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>Java开发工程师</div>
+            <div class="flex justify-between items-center mb-4"><div><div class="font-medium text-base">星辰科技</div><div class="text-xs"><span class="tag tag-brand">手工发布</span> <span class="tag tag-ok">校招</span></div></div><div class="text-lg font-semibold font-mono" style="color:var(--danger)">15-25K</div></div>
+            <div class="flex flex-wrap gap-2 mb-4"><span class="tag">北京</span><span class="tag">本科</span><span class="tag">计算机相关</span><span class="tag">截止 2026-06-30</span></div>
+            <p><b>职责要求：</b></p><p class="mt-2">负责后端服务开发与维护，参与系统架构设计。要求熟练掌握 Java、Spring Boot、MySQL 等技术，具备良好的沟通与团队协作能力。</p>
+            <div class="flex flex-wrap gap-2 mt-4"><span class="tag tag-brand">Java</span><span class="tag tag-brand">Spring Boot</span><span class="tag tag-brand">MySQL</span></div>
+          </div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>匹配分析</div>
+            <div class="flex items-center gap-5 mb-4">
+              <svg width="92" height="92" viewBox="0 0 80 80" role="img" aria-label="匹配度 92%"><circle cx="40" cy="40" r="32" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="40" cy="40" r="32" fill="none" stroke="var(--brand)" stroke-width="6" stroke-dasharray="201" stroke-dashoffset="16" stroke-linecap="round" transform="rotate(-90 40 40)"/><text x="40" y="45" text-anchor="middle" font-size="17" fill="var(--ink)" font-family="Fira Code">92%</text></svg>
+              <div><b>高度匹配</b><div class="text-xs" style="color:var(--muted)">你的技能与岗位要求高度吻合</div></div>
+            </div>
+            <div class="dim-row"><span style="color:var(--muted)">技能匹配</span><div class="meter"><i style="width:95%"></i></div><span class="val">95</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">学历/专业</span><div class="meter"><i style="width:90%"></i></div><span class="val">90</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">求职地点</span><div class="meter"><i style="width:100%"></i></div><span class="val">100</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">薪资匹配</span><div class="meter"><i style="width:88%"></i></div><span class="val">88</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">岗位方向语义</span><div class="meter"><i style="width:92%;background:var(--brand-2)"></i></div><span class="val">92</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">经历相关度语义</span><div class="meter"><i style="width:86%;background:var(--brand-2)"></i></div><span class="val">86</span></div>
+            <div class="alert alert-info mt-4">匹配理由：技能标签覆盖 4/5 项，期望城市一致，薪资区间重合，项目经历与岗位职责相关。</div>
+          </div>
+        </div>
+        <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>求职指导摘要</div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 border rounded-lg" style="border-color:var(--line)"><b>简历优化</b><div class="text-xs mt-2" style="color:var(--muted)">建议补充 Spring Cloud 相关项目经历</div></div>
+            <div class="p-4 border rounded-lg" style="border-color:var(--line)"><b>投递话术</b><div class="text-xs mt-2" style="color:var(--muted)">突出平台开发经验与性能优化成果</div></div>
+            <div class="p-4 border rounded-lg" style="border-color:var(--line)"><b>面试要点</b><div class="text-xs mt-2" style="color:var(--muted)">准备高并发场景处理思路</div></div>
+          </div><div class="text-right mt-4"><button class="t-btn" onclick="go('student-guidance')">查看完整指导 →</button></div>
+        </div>
+      </div>
+
+      <!-- P17 就业早知道（v1.1 分年级指导） -->
+      <div class="page" id="page-student-early">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">就业早知道</h2><div class="text-sm" style="color:var(--muted)">分年级就业指导：尽早了解趋势、明确方向、针对性补齐能力</div></div>
+          <div class="flex items-center gap-2"><span class="tag tag-brand">准备期 · 大三</span><button class="t-btn" onclick="toast('匹配开关已提前开启（演示）')">提前开启求职匹配</button></div></div>
+        <div class="alert alert-info">进入毕业学年（大四/研三）时，求职匹配将自动开启并提醒你完善资料；现在可以先专注方向探索与能力补齐。</div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>行业趋势摘要 <span class="tag">来自 2025-2026 学年趋势报告</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>软件开发类岗位需求同比增长 12%，AI 相关岗位增长最快</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>企业招聘技能需求 Top3：Java/Python、数据分析、云原生</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>本校计算机专业近三届就业率稳定在 95% 以上</span></div>
+            <div class="text-right mt-2"><a onclick="go('student-reports')">查看完整趋势报告 →</a></div></div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>本专业历年去向概览（聚合）</div>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <div class="stat"><div class="lbl">就业率（2025 届）</div><div class="val">95.2%</div></div>
+              <div class="stat"><div class="lbl">升学率</div><div class="val">28.6%</div></div>
+              <div class="stat"><div class="lbl">进入 500 强/大厂</div><div class="val">31.4%</div></div>
+            </div>
+            <div class="dim-row"><span style="color:var(--muted)">互联网/软件</span><div class="meter"><i style="width:38%"></i></div><span class="val">38%</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">金融科技</span><div class="meter"><i style="width:18%"></i></div><span class="val">18%</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">国企/事业单位</span><div class="meter"><i style="width:15%"></i></div><span class="val">15%</span></div>
+            <div class="dim-row"><span style="color:var(--muted)">制造业/其他</span><div class="meter"><i style="width:12%;background:var(--brand-2)"></i></div><span class="val">12%</span></div>
+          </div>
+        </div>
+        <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>能力差距分析</div>
+          <div class="flex flex-wrap gap-3 items-end mb-4"><div class="fg" style="min-width:220px"><label>目标方向</label><select><option selected>后端开发</option><option>前端开发</option><option>数据分析</option><option>算法工程师</option></select></div><button class="t-btn t-btn-primary" onclick="toast('差距分析已刷新')">分析我的差距</button><span class="text-xs" style="color:var(--muted)">依据：平台在招岗位技能需求统计 vs 我的技能/项目</span></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <b class="text-sm">目标方向技能需求 Top N</b>
+              <div class="dim-row mt-2"><span style="color:var(--muted)">Java</span><div class="meter"><i style="width:82%"></i></div><span class="val">82%</span></div>
+              <div class="dim-row"><span style="color:var(--muted)">Spring Boot</span><div class="meter"><i style="width:64%"></i></div><span class="val">64%</span></div>
+              <div class="dim-row"><span style="color:var(--muted)">MySQL</span><div class="meter"><i style="width:58%"></i></div><span class="val">58%</span></div>
+              <div class="dim-row"><span style="color:var(--muted)">Redis</span><div class="meter"><i style="width:41%"></i></div><span class="val">41%</span></div>
+              <div class="dim-row"><span style="color:var(--muted)">消息队列</span><div class="meter"><i style="width:33%;background:var(--brand-2)"></i></div><span class="val">33%</span></div>
+            </div>
+            <div>
+              <b class="text-sm">我的差距清单</b>
+              <div class="flex gap-2 py-2 mt-2"><span class="tag tag-ok">已掌握：Java / Spring Boot / MySQL</span></div>
+              <div class="flex gap-2 py-1"><span class="tag tag-warn">缺口：Redis（建议优先）</span><span class="tag tag-warn">缺口：消息队列</span><span class="tag">缺口：分布式理论</span></div>
+              <div class="alert alert-info mt-3 text-sm">AI 学习路径建议：先完成 Redis 缓存实战小项目（2 周），再学习 RabbitMQ/Kafka 基础并改造你的校园二手平台项目增加消息通知模块（3 周），最后阅读《DDIA》补充分布式理论。建议大三上学期内完成。</div>
+            </div>
+          </div>
+        </div>
+        <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>学习路径建议（按学期）</div>
+          <div class="timeline">
+            <div class="tl-item"><b>大三上 · 补齐缓存与消息队列</b><div class="text-xs" style="color:var(--muted)">Redis 实战项目 + 消息队列基础 · 建议 5 周</div></div>
+            <div class="tl-item"><b>大三下 · 实习准备</b><div class="text-xs" style="color:var(--muted)">算法刷题（150 题）+ 简历完善 + 春招实习投递</div></div>
+            <div class="tl-item"><b>大三暑假 · 企业实习</b><div class="text-xs" style="color:var(--muted)">优先目标方向岗位实习，积累项目经验</div></div>
+            <div class="tl-item"><b>大四 · 冲刺期</b><div class="text-xs" style="color:var(--muted)">匹配自动开启，秋招/春招投递与面试指导</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P15 求职指导 -->
+      <div class="page" id="page-student-guidance">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">求职指导</h2><div class="text-sm" style="color:var(--muted)">基于你的简历与岗位生成的个性化建议</div></div>
+          <div class="flex gap-2"><button class="t-btn" onclick="toast('指导内容已复制')">复制全部</button><button class="t-btn t-btn-primary" onclick="toast('已导出为 PDF')">导出</button></div></div>
+        <div class="t-card"><div class="flex flex-wrap gap-3 items-center"><span class="text-sm" style="color:var(--muted)">选择岗位：</span><select style="max-width:300px"><option>Java开发工程师 · 星辰科技</option><option>前端开发工程师 · 华远信息</option><option>数据分析师 · 云图数据</option></select></div></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>匹配理由</div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>技能匹配度 95%，覆盖 Java/Spring Boot/MySQL</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>期望城市北京与岗位一致</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>薪资期望 15-25K 完全落在岗位区间</span></div>
+            <div class="text-right mt-2"><button class="t-btn t-btn-sm" onclick="toast('已复制该区块')">复制</button></div></div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>简历优化建议</div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>补充 Spring Cloud 微服务相关项目</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>量化项目成果（如 QPS 提升 30%）</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>增加团队协作与 code review 描述</span></div>
+            <div class="text-right mt-2"><button class="t-btn t-btn-sm" onclick="toast('已复制该区块')">复制</button></div></div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>投递话术</div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>您好，我是本校计算机专业应届生</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>擅长 Java 后端与 Spring Boot 技术栈</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>期待有机会加入贵团队，附件是我的简历</span></div>
+            <div class="text-right mt-2"><button class="t-btn t-btn-sm" onclick="toast('已复制该区块')">复制</button></div></div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>面试要点</div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>准备高并发与缓存一致性问题的处理思路</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>复习 MySQL 索引与事务隔离级别</span></div>
+            <div class="flex gap-2 py-1"><span style="color:var(--brand)">•</span><span>准备一个完整项目的架构讲述（背景-方案-结果）</span></div>
+            <div class="text-right mt-2"><button class="t-btn t-btn-sm" onclick="toast('已复制该区块')">复制</button></div></div>
+        </div>
+      </div>
+
+      <!-- P16 投递管理 -->
+      <div class="page" id="page-student-applications">
+        <div class="mb-5"><h2 class="text-lg font-semibold">投递管理</h2><div class="text-sm" style="color:var(--muted)">跟踪你的投递状态与进度</div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="apps">
+            <button class="tab active" onclick="switchTab(this,'apps')" data-target="ap-all">全部</button>
+            <button class="tab" onclick="switchTab(this,'apps')" data-target="ap-1">已投递</button>
+            <button class="tab" onclick="switchTab(this,'apps')" data-target="ap-2">已查看</button>
+            <button class="tab" onclick="switchTab(this,'apps')" data-target="ap-3">面试邀约</button>
+            <button class="tab" onclick="switchTab(this,'apps')" data-target="ap-4">已录用</button>
+            <button class="tab" onclick="switchTab(this,'apps')" data-target="ap-5">已拒绝</button>
+            <button class="tab" onclick="switchTab(this,'apps')" data-target="ap-6">已撤销</button>
+          </div>
+          <div id="ap-all" class="tab-content" style="display:block">
+            <div class="dtable">
+              <div class="thead-wrap"><table><colgroup><col style="width:4%"><col style="width:28%"><col style="width:18%"><col style="width:18%"><col style="width:16%"><col style="width:16%"></colgroup><thead><tr><th class="sticky"><input type="checkbox" aria-label="全选"></th><th>岗位</th><th>企业</th><th>投递时间</th><th>当前状态</th><th>操作</th></tr></thead></table></div>
+              <div class="tbody-wrap"><table><colgroup><col style="width:4%"><col style="width:28%"><col style="width:18%"><col style="width:18%"><col style="width:16%"><col style="width:16%"></colgroup><tbody>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>Java开发工程师</td><td>星辰科技</td><td>2026-12-19</td><td><span class="tag tag-ok">面试邀约</span></td><td><button class="t-btn t-btn-sm" onclick="toast('查看投递详情')">查看</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>前端开发工程师</td><td>华远信息</td><td>2026-12-17</td><td><span class="tag tag-brand">已查看</span></td><td><button class="t-btn t-btn-sm" onclick="toast('查看投递详情')">查看</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>数据分析师</td><td>云图数据</td><td>2026-12-15</td><td><span class="tag">已投递</span></td><td><button class="t-btn t-btn-sm" onclick="toast('投递已撤销')">撤销</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>嵌入式软件工程师</td><td>南方电网装备</td><td>2026-12-12</td><td><span class="tag tag-danger">已拒绝</span></td><td><button class="t-btn t-btn-sm" onclick="toast('查看投递详情')">查看</button></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div id="ap-1" class="tab-content"><div class="alert alert-info">筛选：已投递</div></div>
+          <div id="ap-2" class="tab-content"><div class="alert alert-info">筛选：已查看</div></div>
+          <div id="ap-3" class="tab-content"><div class="alert alert-info">筛选：面试邀约</div></div>
+          <div id="ap-4" class="tab-content"><div class="alert alert-info">筛选：已录用</div></div>
+          <div id="ap-5" class="tab-content"><div class="alert alert-info">筛选：已拒绝</div></div>
+          <div id="ap-6" class="tab-content"><div class="alert alert-info">筛选：已撤销</div></div>
+        </div>
+      </div>
+
+      <!-- P20 企业工作台 -->
+      <div class="page" id="page-company-dashboard">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">企业工作台</h2><div class="text-sm" style="color:var(--muted)">欢迎回来，星辰科技</div></div><button class="t-btn t-btn-primary" onclick="go('company-publish')">发布岗位</button></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="stat"><div class="lbl">在招岗位</div><div class="val">6 <span class="text-xs up">↑2 待审核</span></div></div>
+          <div class="stat"><div class="lbl">推荐学生</div><div class="val">23 <span class="text-xs up">↑4</span></div></div>
+          <div class="stat"><div class="lbl">收到投递</div><div class="val">38</div></div>
+          <div class="stat"><div class="lbl">待处理</div><div class="val">5 <span class="text-xs up">2 个面试确认</span></div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>推荐学生</div><div class="grid gap-2">
+            <div class="flex justify-between items-center p-3 border rounded-lg clickable" style="border-color:var(--line)" onclick="go('company-students')"><div><b>张明</b><div class="text-xs" style="color:var(--muted)">计算机科学与技术 · 匹配度</div></div><b class="up font-mono">92%</b></div>
+            <div class="flex justify-between items-center p-3 border rounded-lg clickable" style="border-color:var(--line)" onclick="go('company-students')"><div><b>李婷</b><div class="text-xs" style="color:var(--muted)">软件工程 · 匹配度</div></div><b class="up font-mono">88%</b></div>
+            <div class="flex justify-between items-center p-3 border rounded-lg clickable" style="border-color:var(--line)" onclick="go('company-students')"><div><b>王浩</b><div class="text-xs" style="color:var(--muted)">电子信息工程 · 匹配度</div></div><b class="up font-mono">85%</b></div>
+          </div></div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>待办事项</div><div class="timeline">
+            <div class="tl-item"><b>审核 2 个待发布岗位</b><div class="text-xs" style="color:var(--muted)">平台审核中</div></div>
+            <div class="tl-item"><b>处理 5 份新投递</b><div class="text-xs" style="color:var(--muted)">3 份未查看</div></div>
+            <div class="tl-item"><b>确认面试时间</b><div class="text-xs" style="color:var(--muted)">张明 · 后端开发</div></div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- P21 企业资料 -->
+      <div class="page" id="page-company-profile">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">企业资料</h2><div class="text-sm" style="color:var(--muted)">维护企业公开信息</div></div><button class="t-btn t-btn-primary" onclick="toast('企业资料已保存')">保存</button></div>
+        <div class="t-card max-w-3xl"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+          <div class="fg"><label>企业名称（不可修改）</label><input value="星辰科技有限公司" disabled></div>
+          <div class="fg"><label>统一社会信用代码（不可修改）</label><input value="91110108MA00XXXX1A" disabled></div>
+          <div class="fg"><label>行业</label><select><option selected>互联网/信息技术</option><option>制造业</option></select></div>
+          <div class="fg"><label>企业规模</label><select><option>20-100人</option><option selected>100-500人</option><option>500人以上</option></select></div>
+          <div class="fg"><label>联系人</label><input value="刘HR"></div><div class="fg"><label>联系电话</label><input value="010-8888****"></div>
+          <div class="fg md:col-span-2"><label>企业简介</label><textarea>星辰科技专注于企业级软件服务，为应届毕业生提供完善的培养体系。</textarea></div>
+          <div class="fg md:col-span-2"><label>营业执照（只读预览）</label><div class="text-xs p-4 border border-dashed rounded-lg" style="border-color:var(--line);color:var(--muted)">营业执照扫描件.png（已认证）</div></div>
+        </div></div>
+      </div>
+
+      <!-- P22 岗位发布 -->
+      <div class="page" id="page-company-publish">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">发布岗位</h2><div class="text-sm" style="color:var(--muted)">填写岗位信息，提交就业办审核后发布</div></div><span class="tag tag-brand">步骤 1 / 4</span></div>
+        <div class="t-card max-w-4xl"><div class="steps"><div class="step done">1 基本信息</div><div class="step on">2 要求</div><div class="step">3 待遇</div><div class="step">4 确认</div></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+            <div class="fg"><label>岗位名称 <span class="req">*</span></label><input placeholder="如 Java开发工程师"></div>
+            <div class="fg"><label>工作地点 <span class="req">*</span></label><input placeholder="如 北京"></div>
+            <div class="fg md:col-span-2"><label>职责要求 <span class="req">*</span></label><textarea placeholder="描述岗位职责与任职要求"></textarea></div>
+            <div class="fg"><label>学历要求</label><select><option selected>本科</option><option>硕士</option><option>不限</option></select></div>
+            <div class="fg"><label>专业要求</label><input placeholder="如 计算机相关"></div>
+            <div class="fg md:col-span-2"><label>技能标签</label><div class="flex gap-2 flex-wrap"><span class="tag tag-brand">+ Java</span><span class="tag tag-brand">+ Spring Boot</span><span class="tag tag-brand">+ MySQL</span><span class="tag tag-brand">+ Redis</span><input style="max-width:180px" placeholder="输入技能"></div></div>
+            <div class="fg"><label>薪资范围 <span class="req">*</span></label><input placeholder="如 15-25K"></div>
+            <div class="fg"><label>截止时间 <span class="req">*</span></label><input type="date" value="2026-06-30"></div>
+          </div>
+          <div class="flex gap-3 mt-6"><button class="t-btn" onclick="toast('已保存草稿')">保存草稿</button><button class="t-btn t-btn-primary" onclick="toast('已提交，等待就业办审核')">提交审核</button></div>
+        </div>
+      </div>
+
+      <!-- P30 岗位库 -->
+      <div class="page" id="page-job-library">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">岗位库</h2><div class="text-sm" style="color:var(--muted)">统一展示手工发布与互联网抓取的招聘信息</div></div><span class="tag">共 5 个岗位</span></div>
+        <div class="alert alert-info">抓取数据源：政府/公共服务平台公开数据与官方接口，大厂仅限公开发布的校招公告；每日定时抓取，严格遵守 robots 与限速。</div>
+        <div class="t-card"><div class="flex flex-wrap gap-3 items-end">
+          <div class="fg"><label>岗位方向</label><select><option>全部方向</option></select></div>
+          <div class="fg"><label>城市</label><select><option>全部城市</option></select></div>
+          <div class="fg"><label>来源</label><select><option>全部来源</option><option>手工发布</option><option>互联网抓取</option></select></div>
+          <div class="fg"><label>排序</label><select><option>匹配度 ↓</option><option>发布时间</option></select></div>
+          <button class="t-btn" onclick="toast('筛选条件已重置')">重置</button><button class="t-btn t-btn-primary" onclick="toast('查询完成')">查询</button>
+        </div></div>
+        <div class="grid gap-3">
+          <div class="job-card clickable" onclick="go('job-detail')"><div class="flex-1"><div class="font-medium">Java开发工程师</div><div class="text-xs" style="color:var(--muted)">星辰科技</div><div class="flex gap-4 text-xs mt-2" style="color:var(--muted)"><span>15-25K</span><span>北京</span><span>本科</span></div><div class="mt-2"><span class="tag tag-ok">手工发布</span></div></div><div class="flex items-center gap-3"><b class="up font-mono">92%</b><button class="t-btn t-btn-sm" onclick="event.stopPropagation();go('job-detail')">查看详情</button></div></div>
+          <div class="job-card clickable" onclick="go('job-detail')"><div class="flex-1"><div class="font-medium">前端开发工程师</div><div class="text-xs" style="color:var(--muted)">华远信息</div><div class="flex gap-4 text-xs mt-2" style="color:var(--muted)"><span>12-20K</span><span>上海</span><span>本科</span></div><div class="mt-2"><span class="tag tag-brand">抓取 · 市人才网</span></div></div><div class="flex items-center gap-3"><b class="up font-mono">88%</b><button class="t-btn t-btn-sm" onclick="event.stopPropagation();go('job-detail')">查看详情</button></div></div>
+          <div class="job-card clickable" onclick="go('job-detail')"><div class="flex-1"><div class="font-medium">嵌入式软件工程师</div><div class="text-xs" style="color:var(--muted)">南方电网装备</div><div class="flex gap-4 text-xs mt-2" style="color:var(--muted)"><span>10-18K</span><span>广州</span><span>本科</span></div><div class="mt-2"><span class="tag tag-brand">抓取 · 政府就业平台</span></div></div><div class="flex items-center gap-3"><b class="up font-mono">85%</b><button class="t-btn t-btn-sm" onclick="event.stopPropagation();go('job-detail')">查看详情</button></div></div>
+        </div>
+      </div>
+
+      <!-- P40 数据看板 -->
+      <div class="page" id="page-admin-dashboard">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">数据看板</h2><div class="text-sm" style="color:var(--muted)">平台运营核心指标一览</div></div><button class="t-btn" onclick="toast('日报已导出')">导出日报</button></div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="stat"><div class="lbl">注册学生</div><div class="val">2,846 <span class="text-xs up">↑128</span></div></div>
+          <div class="stat"><div class="lbl">入驻企业</div><div class="val">312 <span class="text-xs up">↑24</span></div></div>
+          <div class="stat"><div class="lbl">在招岗位</div><div class="val">1,037 <span class="text-xs up">↑86</span></div></div>
+          <div class="stat"><div class="lbl">今日投递</div><div class="val">186 <span class="text-xs up">↑12</span></div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>投递趋势（近 7 日）</div>
+            <div class="chart-box"><canvas id="chartTrend" role="img" aria-label="近七日投递量柱状图，数据依次为 60 80 55 95 70 110 130">近七日投递量柱状图</canvas></div>
+            <div id="fallbackTrend" class="chart-fallback"><div class="flex items-end gap-2" style="height:200px"><div style="flex:1;height:46%;background:var(--brand)"></div><div style="flex:1;height:61%;background:var(--brand)"></div><div style="flex:1;height:42%;background:var(--brand)"></div><div style="flex:1;height:73%;background:var(--brand)"></div><div style="flex:1;height:53%;background:var(--brand)"></div><div style="flex:1;height:84%;background:var(--brand)"></div><div style="flex:1;height:100%;background:var(--brand)"></div></div></div>
+            <table class="sr-only"><caption>近七日投递量数据表</caption><thead><tr><th>星期</th><th>投递量</th></tr></thead><tbody><tr><td>周一</td><td>60</td></tr><tr><td>周二</td><td>80</td></tr><tr><td>周三</td><td>55</td></tr><tr><td>周四</td><td>95</td></tr><tr><td>周五</td><td>70</td></tr><tr><td>周六</td><td>110</td></tr><tr><td>周日</td><td>130</td></tr></tbody></table>
+          </div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>匹配度分布</div>
+            <div class="chart-box"><canvas id="chartMatch" role="img" aria-label="匹配度分布环形图：90-100% 62人，80-89% 118人，70-79% 205人，60-69% 143人，低于60% 48人">匹配度分布环形图</canvas></div>
+            <div id="fallbackMatch" class="chart-fallback"><div class="dim-row"><span style="color:var(--muted)">90-100%</span><div class="meter"><i style="width:30%"></i></div><span class="val">62</span></div><div class="dim-row"><span style="color:var(--muted)">80-89%</span><div class="meter"><i style="width:57%"></i></div><span class="val">118</span></div><div class="dim-row"><span style="color:var(--muted)">70-79%</span><div class="meter"><i style="width:100%"></i></div><span class="val">205</span></div></div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>岗位来源占比</div>
+            <div class="flex items-center justify-center gap-6 py-3">
+              <div style="width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--brand) 0 55%,var(--ok) 55% 100%);position:relative"><div style="position:absolute;inset:22px;background:var(--surface);border-radius:50%;display:grid;place-items:center" class="text-xs" style="color:var(--muted)">来源占比</div></div>
+              <div class="flex flex-wrap gap-4 text-xs" style="color:var(--muted)"><div><i style="display:inline-block;width:10px;height:10px;background:var(--brand);margin-right:5px"></i>手工发布 55%</div><div><i style="display:inline-block;width:10px;height:10px;background:var(--ok);margin-right:5px"></i>互联网抓取 45%</div></div>
+            </div>
+          </div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>近期动态</div><div class="timeline">
+            <div class="tl-item"><b>抓取任务完成</b><div class="text-xs" style="color:var(--muted)">今日 02:00 · 新增岗位 24 条 · 成功率 96%</div></div>
+            <div class="tl-item"><b>企业认证通过</b><div class="text-xs" style="color:var(--muted)">云图数据 · 10:32</div></div>
+            <div class="tl-item"><b>匹配权重更新</b><div class="text-xs" style="color:var(--muted)">就业办管理员 · 昨日 16:40</div></div>
+          </div></div>
+        </div>
+      </div>
+
+      <!-- P41 学生审核 -->
+      <div class="page" id="page-admin-students">
+        <div class="mb-5"><h2 class="text-lg font-semibold">学生审核</h2><div class="text-sm" style="color:var(--muted)">审核学生身份认证申请</div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="as">
+            <button class="tab active" onclick="switchTab(this,'as')" data-target="as-pending">待审核</button>
+            <button class="tab" onclick="switchTab(this,'as')" data-target="as-ok">已通过</button>
+            <button class="tab" onclick="switchTab(this,'as')" data-target="as-no">已驳回</button>
+          </div>
+          <div id="as-pending" class="tab-content" style="display:block">
+            <div class="alert alert-info mb-3 text-xs">学生个体画像在「已通过」页签：在册学生行点「画像」可查看能力雷达、投递漏斗、同类对比与 AI 摘要。</div>
+            <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:4%"><col style="width:16%"><col style="width:11%"><col style="width:25%"><col style="width:18%"><col style="width:12%"><col style="width:14%"></colgroup><thead><tr><th class="sticky"><input type="checkbox" aria-label="全选"></th><th>学号</th><th>姓名</th><th>专业</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead></table></div>
+              <div class="tbody-wrap"><table><colgroup><col style="width:4%"><col style="width:16%"><col style="width:11%"><col style="width:25%"><col style="width:18%"><col style="width:12%"><col style="width:14%"></colgroup><tbody>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>2023123456</td><td>张明</td><td>计算机科学与技术</td><td>2026-12-18</td><td><span class="tag tag-warn">待审核</span></td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('已通过审核')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>2023123478</td><td>李婷</td><td>软件工程</td><td>2026-12-19</td><td><span class="tag tag-warn">待审核</span></td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('已通过审核')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>2023123490</td><td>王浩</td><td>电子信息工程</td><td>2026-12-20</td><td><span class="tag tag-warn">待审核</span></td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('已通过审核')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div id="as-ok" class="tab-content">
+            <div class="flex flex-wrap gap-3 mb-4 items-center">
+              <input placeholder="搜索姓名 / 学号" style="max-width:220px">
+              <select style="max-width:180px"><option>全部学院</option><option>信息科学与工程学院</option><option>经济与管理学院</option><option>机械与动力工程学院</option></select>
+              <select style="max-width:150px"><option>全部专业</option><option>计算机科学与技术</option><option>软件工程</option><option>电子信息工程</option></select>
+              <select style="max-width:140px"><option>全部年级</option><option>大一</option><option>大二</option><option>大三</option><option>大四（毕业学年）</option><option>研一</option><option>研二</option><option>研三</option></select>
+              <span class="tag tag-warn">重点关注 1 人</span>
+            </div>
+            <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:13%"><col style="width:9%"><col style="width:18%"><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:10%"><col style="width:15%"></colgroup><thead><tr><th class="sticky">学号</th><th>姓名</th><th>学院</th><th>专业</th><th>年级</th><th>注册时间</th><th>完整度</th><th>操作</th></tr></thead></table></div>
+              <div class="tbody-wrap"><table><colgroup><col style="width:13%"><col style="width:9%"><col style="width:18%"><col style="width:11%"><col style="width:12%"><col style="width:12%"><col style="width:10%"><col style="width:15%"></colgroup><tbody>
+                <tr><td class="sticky">2022123456</td><td>张明</td><td>信息科学与工程学院</td><td>计算机科学与技术</td><td>大四（毕业学年）</td><td>2026-12-18</td><td><span class="tag tag-ok">92%</span></td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="openDrawer('drawerStuProfile')">画像</button></td></tr>
+                <tr><td class="sticky">2023123478</td><td>李婷</td><td>信息科学与工程学院</td><td>软件工程</td><td>大三</td><td>2026-12-19</td><td><span class="tag">78%</span></td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="openDrawer('drawerStuProfile')">画像</button></td></tr>
+                <tr><td class="sticky">2022123490</td><td>王浩</td><td>机械与动力工程学院</td><td>电子信息工程</td><td>研二</td><td>2026-11-02</td><td><span class="tag tag-warn">45%</span></td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="openDrawer('drawerStuProfile')">画像</button></td></tr>
+              </tbody></table></div>
+            </div>
+            <div class="alert alert-info mt-3 text-xs">画像仅就业办/系统管理员可见，访问留痕；重点关注标记在列表高亮展示。历届毕业生档案见「就业分析」页（独立数据集，不关联账号）。</div>
+          </div>
+          <div id="as-no" class="tab-content"><div class="alert alert-info">筛选：已驳回</div></div>
+        </div>
+      </div>
+
+      <!-- P42 企业审核 -->
+      <div class="page" id="page-admin-companies">
+        <div class="mb-5"><h2 class="text-lg font-semibold">企业审核</h2><div class="text-sm" style="color:var(--muted)">审核企业入驻申请 · 已入驻企业支持画像分析</div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="ac">
+            <button class="tab active" onclick="switchTab(this,'ac')" data-target="ac-pending">待审核</button>
+            <button class="tab" onclick="switchTab(this,'ac')" data-target="ac-ok">已入驻</button>
+          </div>
+          <div id="ac-pending" class="tab-content" style="display:block">
+            <div class="alert alert-info mb-3 text-xs">企业画像分析在「已入驻」页签：已入驻企业行点「画像」可查看招聘漏斗、响应时效、历史录用双视角与 AI 摘要。</div>
+            <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:4%"><col style="width:22%"><col style="width:16%"><col style="width:11%"><col style="width:14%"><col style="width:18%"><col style="width:15%"></colgroup><thead><tr><th class="sticky"><input type="checkbox" aria-label="全选"></th><th>企业名称</th><th>行业</th><th>联系人</th><th>营业执照</th><th>提交时间</th><th>操作</th></tr></thead></table></div>
+          <div class="tbody-wrap"><table><colgroup><col style="width:4%"><col style="width:22%"><col style="width:16%"><col style="width:11%"><col style="width:14%"><col style="width:18%"><col style="width:15%"></colgroup><tbody>
+            <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>星辰科技有限公司</td><td>互联网/信息技术</td><td>刘HR</td><td>已上传</td><td>2026-12-18</td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('已通过审核')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+            <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>云图数据有限公司</td><td>数据服务</td><td>陈经理</td><td>已上传</td><td>2026-12-20</td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('已通过审核')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+          </tbody></table></div>
+        </div>
+          </div>
+          <div id="ac-ok" class="tab-content">
+            <div class="flex flex-wrap gap-3 mb-4 items-center">
+              <input placeholder="搜索企业名称" style="max-width:220px">
+              <select style="max-width:180px"><option>全部行业</option><option>互联网/软件</option><option>金融科技</option><option>智能制造</option></select>
+              <select style="max-width:150px"><option>全部规模</option><option>50 人以下</option><option>50-500 人</option><option>500 人以上</option></select>
+            </div>
+            <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:20%"><col style="width:15%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:20%"></colgroup><thead><tr><th class="sticky">企业名称</th><th>行业</th><th>规模</th><th>在招岗位</th><th>入驻时间</th><th>活跃度</th><th>操作</th></tr></thead></table></div>
+              <div class="tbody-wrap"><table><colgroup><col style="width:20%"><col style="width:15%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:12%"><col style="width:20%"></colgroup><tbody>
+                <tr><td class="sticky">星辰科技有限公司</td><td>互联网/软件</td><td>50-500 人</td><td>3</td><td>2026-11-05</td><td><span class="tag tag-ok">高（近 7 日）</span></td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="openDrawer('drawerCompProfile')">画像</button></td></tr>
+                <tr><td class="sticky">云图数据有限公司</td><td>数据服务</td><td>50-500 人</td><td>2</td><td>2026-11-12</td><td><span class="tag">中</span></td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="openDrawer('drawerCompProfile')">画像</button></td></tr>
+                <tr><td class="sticky">星河银行总行</td><td>金融科技</td><td>500 人以上</td><td>0</td><td>2026-10-28</td><td><span class="tag tag-warn">低（30 日+）</span></td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="openDrawer('drawerCompProfile')">画像</button></td></tr>
+              </tbody></table></div>
+            </div>
+            <div class="alert alert-info mt-3 text-xs">画像仅就业办/系统管理员可见，访问留痕；未入驻的历史企业档案见「就业分析」页（历史录用视角）。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P43 岗位审核 -->
+      <div class="page" id="page-admin-jobs">
+        <div class="mb-5"><h2 class="text-lg font-semibold">岗位审核</h2><div class="text-sm" style="color:var(--muted)">审核企业发布的岗位信息</div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="aj">
+            <button class="tab active" onclick="switchTab(this,'aj')" data-target="aj-pending">待审核</button>
+            <button class="tab" onclick="switchTab(this,'aj')" data-target="aj-ok">已通过</button>
+            <button class="tab" onclick="switchTab(this,'aj')" data-target="aj-no">已驳回</button>
+          </div>
+          <div id="aj-pending" class="tab-content" style="display:block">
+            <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:4%"><col style="width:25%"><col style="width:18%"><col style="width:13%"><col style="width:12%"><col style="width:13%"><col style="width:15%"></colgroup><thead><tr><th class="sticky"><input type="checkbox" aria-label="全选"></th><th>岗位名称</th><th>企业</th><th>薪资</th><th>地点</th><th>状态</th><th>操作</th></tr></thead></table></div>
+              <div class="tbody-wrap"><table><colgroup><col style="width:4%"><col style="width:25%"><col style="width:18%"><col style="width:13%"><col style="width:12%"><col style="width:13%"><col style="width:15%"></colgroup><tbody>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>Java开发工程师</td><td>星辰科技</td><td>15-25K</td><td>北京</td><td><span class="tag tag-warn">待审核</span></td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('岗位已通过并入库')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>数据分析师</td><td>云图数据</td><td>18-30K</td><td>深圳</td><td><span class="tag tag-warn">待审核</span></td><td><button class="t-btn t-btn-ok t-btn-sm" onclick="toast('岗位已通过并入库')">通过</button> <button class="t-btn t-btn-sm" onclick="openModal('reject')">驳回</button></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div id="aj-ok" class="tab-content"><div class="alert alert-info">筛选：已通过</div></div>
+          <div id="aj-no" class="tab-content"><div class="alert alert-info">筛选：已驳回</div></div>
+        </div>
+      </div>
+
+      <!-- P44 匹配权重 -->
+      <div class="page" id="page-admin-weights">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">匹配权重配置</h2><div class="text-sm" style="color:var(--muted)">调整 6 个维度权重，保存后全量重算匹配结果</div></div><button class="t-btn t-btn-primary" onclick="toast('已保存并触发全量重算')">保存并全量重算</button></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>维度权重</div>
+            <div class="fg mb-4"><div class="flex justify-between"><label>技能匹配 <span class="tag tag-brand">规则</span></label><b id="wv-0" class="font-mono">30%</b></div><input type="range" min="0" max="100" value="30" class="wrange" data-idx="0" oninput="onWeight(this)" aria-label="技能匹配权重"></div>
+            <div class="fg mb-4"><div class="flex justify-between"><label>学历/专业 <span class="tag tag-brand">规则</span></label><b id="wv-1" class="font-mono">20%</b></div><input type="range" min="0" max="100" value="20" class="wrange" data-idx="1" oninput="onWeight(this)" aria-label="学历专业权重"></div>
+            <div class="fg mb-4"><div class="flex justify-between"><label>求职地点 <span class="tag tag-brand">规则</span></label><b id="wv-2" class="font-mono">15%</b></div><input type="range" min="0" max="100" value="15" class="wrange" data-idx="2" oninput="onWeight(this)" aria-label="求职地点权重"></div>
+            <div class="fg mb-4"><div class="flex justify-between"><label>薪资匹配 <span class="tag tag-brand">规则</span></label><b id="wv-3" class="font-mono">15%</b></div><input type="range" min="0" max="100" value="15" class="wrange" data-idx="3" oninput="onWeight(this)" aria-label="薪资匹配权重"></div>
+            <div class="fg mb-4"><div class="flex justify-between"><label>岗位方向语义 <span class="tag tag-ok">AI</span></label><b id="wv-4" class="font-mono">12%</b></div><input type="range" min="0" max="100" value="12" class="wrange" data-idx="4" oninput="onWeight(this)" aria-label="岗位方向语义权重"></div>
+            <div class="fg mb-4"><div class="flex justify-between"><label>经历相关度语义 <span class="tag tag-ok">AI</span></label><b id="wv-5" class="font-mono">8%</b></div><input type="range" min="0" max="100" value="8" class="wrange" data-idx="5" oninput="onWeight(this)" aria-label="经历相关度语义权重"></div>
+          </div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>配置说明</div>
+            <div class="alert alert-warn">所有维度权重之和必须等于 100%，否则无法保存。</div>
+            <div class="flex justify-between py-3"><span>当前权重总和</span><b id="wsum" class="text-xl font-mono">100%</b></div>
+            <div class="flex justify-between py-3 border-t" style="border-color:var(--line)"><span>规则维度合计</span><b>80%</b></div>
+            <div class="flex justify-between py-3 border-t" style="border-color:var(--line)"><span>AI 语义合计</span><b>20%</b></div>
+            <div class="flex justify-between py-3 border-t" style="border-color:var(--line)"><span>上次全量重算</span><span class="text-xs" style="color:var(--muted)">2026-12-20 16:40</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P45 抓取源管理 -->
+      <div class="page" id="page-admin-crawl">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">抓取源管理</h2><div class="text-sm" style="color:var(--muted)">管理合规数据源、定时抓取与低置信度核对</div></div><button class="t-btn t-btn-primary" onclick="openModal('crawlsource')">+ 新增抓取源</button></div>
+        <div class="alert alert-ok">当前所有启用数据源均已通过合规校验（robots.txt 与授权）。每日 02:00 定时抓取，遵守限速。</div>
+        <div class="dtable mb-5"><div class="thead-wrap"><table><colgroup><col style="width:4%"><col style="width:25%"><col style="width:15%"><col style="width:13%"><col style="width:14%"><col style="width:18%"><col style="width:11%"></colgroup><thead><tr><th class="sticky"><input type="checkbox" aria-label="全选"></th><th>数据源</th><th>类型</th><th>合规状态</th><th>频率</th><th>最近抓取</th><th>操作</th></tr></thead></table></div>
+          <div class="tbody-wrap"><table><colgroup><col style="width:4%"><col style="width:25%"><col style="width:15%"><col style="width:13%"><col style="width:14%"><col style="width:18%"><col style="width:11%"></colgroup><tbody>
+            <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td><b>国家大学生就业服务平台</b></td><td>政府/公共服务</td><td><span class="tag tag-ok">已校验</span></td><td>每日 02:00</td><td>2026-12-21 02:00</td><td><button class="t-btn t-btn-sm" onclick="toast('抓取源已停用')">停用</button> <button class="t-btn t-btn-sm" onclick="toast('正在校验 robots.txt')">校验</button></td></tr>
+            <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td><b>市人才网公开岗位</b></td><td>公共服务</td><td><span class="tag tag-ok">已校验</span></td><td>每日 02:00</td><td>2026-12-21 02:00</td><td><button class="t-btn t-btn-sm" onclick="toast('抓取源已停用')">停用</button> <button class="t-btn t-btn-sm" onclick="toast('正在校验 robots.txt')">校验</button></td></tr>
+            <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td><b>大厂公开校招公告聚合</b></td><td>公开公告</td><td><span class="tag tag-ok">已校验</span></td><td>每日 02:00</td><td>2026-12-21 02:00</td><td><button class="t-btn t-btn-sm" onclick="toast('抓取源已停用')">停用</button> <button class="t-btn t-btn-sm" onclick="toast('正在校验 robots.txt')">校验</button></td></tr>
+          </tbody></table></div>
+        </div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>低置信度待核对记录 <span class="tag tag-warn">3</span></div>
+          <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:28%"><col style="width:20%"><col style="width:14%"><col style="width:24%"><col style="width:14%"></colgroup><thead><tr><th>岗位名称</th><th>来源</th><th>置信度</th><th>解析结果</th><th>操作</th></tr></thead></table></div>
+            <div class="tbody-wrap"><table><colgroup><col style="width:28%"><col style="width:20%"><col style="width:14%"><col style="width:24%"><col style="width:14%"></colgroup><tbody>
+              <tr><td>市场运营专员</td><td>市人才网</td><td class="up font-mono">62%</td><td style="color:var(--muted)">薪资字段缺失</td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('已核对并修正入库')">核对通过</button></td></tr>
+              <tr><td>电气工程师</td><td>政府平台</td><td class="up font-mono">58%</td><td style="color:var(--muted)">专业要求不明确</td><td><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('已核对并修正入库')">核对通过</button></td></tr>
+            </tbody></table></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P23 岗位管理 -->
+      <div class="page" id="page-company-jobs">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">岗位管理</h2><div class="text-sm" style="color:var(--muted)">管理你发布的岗位</div></div><button class="t-btn t-btn-primary" onclick="go('company-publish')">+ 新增岗位</button></div>
+        <div class="t-card"><div class="tabs" data-group="cj">
+          <button class="tab active" onclick="switchTab(this,'cj')" data-target="cj-all">全部</button><button class="tab" onclick="switchTab(this,'cj')" data-target="cj-draft">草稿</button><button class="tab" onclick="switchTab(this,'cj')" data-target="cj-pending">待审核</button><button class="tab" onclick="switchTab(this,'cj')" data-target="cj-pub">已发布</button><button class="tab" onclick="switchTab(this,'cj')" data-target="cj-off">已下架</button><button class="tab" onclick="switchTab(this,'cj')" data-target="cj-exp">已过期</button><button class="tab" onclick="switchTab(this,'cj')" data-target="cj-rej">驳回</button>
+        </div>
+          <div id="cj-all" class="tab-content" style="display:block">
+            <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:4%"><col style="width:25%"><col style="width:12%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:24%"></colgroup><thead><tr><th class="sticky"><input type="checkbox" aria-label="全选"></th><th>岗位名称</th><th>状态</th><th>投递数</th><th>发布时间</th><th>截止时间</th><th>操作</th></tr></thead></table></div>
+              <div class="tbody-wrap"><table><colgroup><col style="width:4%"><col style="width:25%"><col style="width:12%"><col style="width:10%"><col style="width:13%"><col style="width:12%"><col style="width:24%"></colgroup><tbody>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>Java开发工程师</td><td><span class="tag tag-ok">已发布</span></td><td>12</td><td>2026-12-18</td><td>2026-06-30</td><td><button class="t-btn t-btn-sm" onclick="toast('编辑岗位')">编辑</button> <button class="t-btn t-btn-sm" onclick="toast('岗位已下架')">下架</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>数据分析师</td><td><span class="tag tag-warn">待审核</span></td><td>0</td><td>2026-12-15</td><td>2026-08-01</td><td><button class="t-btn t-btn-sm" onclick="toast('编辑岗位')">编辑</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>前端开发工程师</td><td><span class="tag tag-ok">已发布</span></td><td>8</td><td>2026-12-16</td><td>2026-07-15</td><td><button class="t-btn t-btn-sm" onclick="toast('编辑岗位')">编辑</button> <button class="t-btn t-btn-sm" onclick="toast('岗位已下架')">下架</button></td></tr>
+                <tr><td class="sticky"><input type="checkbox" aria-label="选择"></td><td>运维实习生</td><td><span class="tag">已下架</span></td><td>3</td><td>2026-11-20</td><td>2026-05-30</td><td><button class="t-btn t-btn-sm" onclick="toast('岗位已上架')">上架</button></td></tr>
+              </tbody></table></div>
+            </div>
+          </div>
+          <div id="cj-draft" class="tab-content"><div class="alert alert-info">筛选：草稿</div></div>
+          <div id="cj-pending" class="tab-content"><div class="alert alert-info">筛选：待审核</div></div>
+          <div id="cj-pub" class="tab-content"><div class="alert alert-info">筛选：已发布</div></div>
+          <div id="cj-off" class="tab-content"><div class="alert alert-info">筛选：已下架</div></div>
+          <div id="cj-exp" class="tab-content"><div class="alert alert-info">筛选：已过期</div></div>
+          <div id="cj-rej" class="tab-content"><div class="alert alert-info">筛选：驳回</div></div>
+        </div>
+      </div>
+
+      <!-- P24 推荐学生 -->
+      <div class="page" id="page-company-students">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">推荐学生</h2><div class="text-sm" style="color:var(--muted)">按匹配度排序展示符合条件的学生</div></div><span class="tag">共 5 人</span></div>
+        <div class="t-card"><div class="flex flex-wrap gap-3 items-end">
+          <div class="fg"><label>专业</label><select><option>全部专业</option><option>计算机相关</option></select></div>
+          <div class="fg"><label>学历</label><select><option>全部学历</option><option>本科</option><option>硕士</option></select></div>
+          <div class="fg"><label>城市</label><select><option>全部城市</option><option>北京</option></select></div>
+          <div class="fg"><label>排序</label><select><option>匹配度 ↓</option><option>最近更新</option></select></div>
+          <button class="t-btn" onclick="toast('筛选条件已重置')">重置</button><button class="t-btn t-btn-primary" onclick="toast('查询完成')">查询</button>
+        </div></div>
+        <div class="grid gap-3">
+          <div class="stu-card"><div class="avatar">张</div><div class="flex-1 min-w-0"><b>张明</b><div class="text-xs" style="color:var(--muted)">本校 · 计算机科学与技术 · 本科 · 2026届</div><div class="flex gap-2 flex-wrap mt-2"><span class="tag">Java</span><span class="tag">Python</span><span class="tag">Spring Boot</span></div><div class="reason">匹配理由：技能与岗位要求高度吻合，求职城市与薪资期望一致</div></div><div class="flex items-center gap-3"><b class="up font-mono">92%</b><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('已查看学生简历')">查看简历</button></div></div>
+          <div class="stu-card"><div class="avatar">李</div><div class="flex-1 min-w-0"><b>李婷</b><div class="text-xs" style="color:var(--muted)">本校 · 软件工程 · 本科 · 2026届</div><div class="flex gap-2 flex-wrap mt-2"><span class="tag">React</span><span class="tag">Node.js</span><span class="tag">TypeScript</span></div><div class="reason">匹配理由：前端技能栈契合，项目经历含全系统开发</div></div><div class="flex items-center gap-3"><b class="up font-mono">88%</b><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('已查看学生简历')">查看简历</button></div></div>
+          <div class="stu-card"><div class="avatar">王</div><div class="flex-1 min-w-0"><b>王浩</b><div class="text-xs" style="color:var(--muted)">本校 · 电子信息工程 · 本科 · 2026届</div><div class="flex gap-2 flex-wrap mt-2"><span class="tag">C++</span><span class="tag">嵌入式</span><span class="tag">Linux</span></div><div class="reason">匹配理由：嵌入式方向与岗位要求一致</div></div><div class="flex items-center gap-3"><b class="up font-mono">85%</b><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('已查看学生简历')">查看简历</button></div></div>
+        </div>
+      </div>
+
+      <!-- P25 候选人管理 -->
+      <div class="page" id="page-company-candidates">
+        <div class="mb-5"><h2 class="text-lg font-semibold">候选人管理</h2><div class="text-sm" style="color:var(--muted)">查看投递并推进招聘流程</div></div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5" style="grid-template-columns:360px 1fr">
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>投递列表</div>
+            <div class="tabs" data-group="cand"><button class="tab active" onclick="switchTab(this,'cand')" data-target="cd-all">全部</button><button class="tab" onclick="switchTab(this,'cand')" data-target="cd-wait">待处理</button><button class="tab" onclick="switchTab(this,'cand')" data-target="cd-int">面试中</button><button class="tab" onclick="switchTab(this,'cand')" data-target="cd-hire">已录用</button></div>
+            <div id="cd-all" class="tab-content" style="display:block">
+              <div class="flex justify-between items-center p-3 border rounded-lg mb-2" style="border-color:var(--line)"><div><b>Java开发工程师</b><div class="text-xs" style="color:var(--muted)">2026-12-19 · <span class="tag tag-ok">面试邀约</span></div></div><svg class="ico"><use href="#i-user"/></svg></div>
+              <div class="flex justify-between items-center p-3 border rounded-lg mb-2" style="border-color:var(--line)"><div><b>前端开发工程师</b><div class="text-xs" style="color:var(--muted)">2026-12-17 · <span class="tag tag-brand">已查看</span></div></div><svg class="ico"><use href="#i-user"/></svg></div>
+              <div class="flex justify-between items-center p-3 border rounded-lg" style="border-color:var(--line)"><div><b>数据分析师</b><div class="text-xs" style="color:var(--muted)">2026-12-15 · <span class="tag">已投递</span></div></div><svg class="ico"><use href="#i-user"/></svg></div>
+            </div>
+            <div id="cd-wait" class="tab-content"><div class="alert alert-info">筛选：待处理</div></div>
+            <div id="cd-int" class="tab-content"><div class="alert alert-info">筛选：面试中</div></div>
+            <div id="cd-hire" class="tab-content"><div class="alert alert-info">筛选：已录用</div></div>
+          </div>
+          <div class="t-card"><div class="t-card-h"><span class="bar"></span>候选人详情 · 张明</div>
+            <div class="flex items-center gap-4"><div class="avatar" style="width:48px;height:48px;font-size:18px">张</div><div><b class="text-base">张明</b><div class="text-xs" style="color:var(--muted)">本校 · 计算机科学与技术 · 2026届 · 匹配度 92%</div></div></div>
+            <div class="flex gap-2 flex-wrap mt-4"><span class="tag">Java</span><span class="tag">Python</span><span class="tag">Spring Boot</span><span class="tag">MySQL</span></div>
+            <div class="mt-4"><b>项目经历</b><p class="text-xs mt-2" style="color:var(--muted)">校园二手交易平台（后端开发）：基于 Spring Boot 实现商品与订单模块。</p></div>
+            <div class="fg mt-4"><label>候选人备注</label><textarea placeholder="添加面试评价或备注"></textarea></div>
+            <div class="flex gap-3 flex-wrap mt-4"><button class="t-btn t-btn-ok" onclick="toast('已发送面试邀约')">面试邀约</button><button class="t-btn t-btn-primary" onclick="toast('已标记录用')">录用</button><button class="t-btn" onclick="toast('已拒绝该候选人')">拒绝</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P17b 学生端趋势报告列表 -->
+      <div class="page" id="page-student-reports">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">就业趋势报告</h2><div class="text-sm" style="color:var(--muted)">就业办定期发布，全部为聚合统计，不包含任何个人信息</div></div></div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>2025-2026 学年就业趋势报告</div>
+          <div class="text-xs mb-3" style="color:var(--muted)">覆盖 2021~2025 届 · 全部专业 · 发布于 2026-12-20</div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="stat"><div class="lbl">全校就业率</div><div class="val">93.8%</div></div>
+            <div class="stat"><div class="lbl">升学率</div><div class="val">26.4%</div></div>
+            <div class="stat"><div class="lbl">进入 500 强/大厂</div><div class="val">22.7%</div></div>
+            <div class="stat"><div class="lbl">平均起薪</div><div class="val">12.8K</div></div>
+          </div>
+          <p class="text-sm" style="color:var(--muted)">AI 摘要：软件与信息服务类岗位需求同比增长 12%；制造业数字化转型带动智能制造岗位需求上升；国有企业与公务员招录热度持续。建议低年级学生结合兴趣尽早确定方向，并关注行业技能需求变化。</p>
+        </div>
+        <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>往期报告</div>
+          <div class="timeline">
+            <div class="tl-item"><b>2024-2025 学年就业趋势报告</b><div class="text-xs" style="color:var(--muted)">2026-06-12 发布</div></div>
+            <div class="tl-item"><b>计算机类专业专项分析（2023~2025 届）</b><div class="text-xs" style="color:var(--muted)">2026-12-23 发布</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P18 学生课程中心（v1.4） -->
+      <div class="page" id="page-student-courses">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">课程中心</h2><div class="text-sm" style="color:var(--muted)">就业办发布的培训课程 · 你的学习行为将匿名计入兴趣统计</div></div></div>
+        <div class="t-card mb-5">
+          <div class="t-card-h"><span class="bar"></span>我感兴趣的课程类型 <span class="text-xs" style="color:var(--muted)">（可随时调整，用于课程推荐与兴趣统计）</span></div>
+          <div class="flex flex-wrap gap-2 mt-2 items-center" id="interestTags">
+            <span class="tag tag-brand">简历面试 <button class="tag-x" onclick="this.parentNode.remove();toast('已移除兴趣标签（留痕）')" aria-label="移除标签">×</button></span>
+            <span class="tag tag-brand">技能提升 <button class="tag-x" onclick="this.parentNode.remove();toast('已移除兴趣标签（留痕）')" aria-label="移除标签">×</button></span>
+            <select id="interestAdd" style="max-width:180px" onchange="addInterest(this)"><option value="">+ 添加兴趣类型…</option><option>求职技巧</option><option>行业认知</option><option>心理调适</option><option>公务员备考</option></select>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3 mb-4 items-center">
+          <select style="max-width:170px"><option>全部类型</option><option>简历面试</option><option>求职技巧</option><option>行业认知</option><option>技能提升</option><option>心理调适</option></select>
+          <select style="max-width:150px"><option>全部形式</option><option>线上资源</option><option>线下课程</option><option>直播</option></select>
+          <input placeholder="搜索课程关键词" style="max-width:220px">
+          <span class="tag tag-warn">为你推荐 · 大四 · 计算机科学与技术</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="t-card"><div class="text-xs mb-2" style="color:var(--muted)">线上资源 · 技能提升</div><div class="t-card-h"><span class="bar"></span>Redis 与分布式缓存实战</div><p class="text-sm mt-2" style="color:var(--muted)">针对后端方向应届生：缓存穿透/雪崩、集群部署与高频面试题解析。</p><div class="flex items-center justify-between mt-3"><span class="text-xs" style="color:var(--muted)">讲师：李工 · 8 讲</span><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="toast('已收藏（计入兴趣统计）')">☆ 收藏</button><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('正在跳转学习资源…')">去学习</button></div></div></div>
+          <div class="t-card"><div class="text-xs mb-2" style="color:var(--muted)">线下课程 · 简历面试</div><div class="t-card-h"><span class="bar"></span>春季招聘模拟面试工作坊</div><p class="text-sm mt-2" style="color:var(--muted)">就业办特邀企业 HR 一对一模拟面试 + 现场复盘。</p><div class="text-xs mt-2" style="color:var(--warn)">剩余名额 6 / 30 · 截止 2026-12-31</div><div class="flex items-center justify-between mt-3"><span class="text-xs" style="color:var(--muted)">2027-01-08 14:00 · 大学生活动中心</span><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="toast('已收藏（计入兴趣统计）')">☆ 收藏</button><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('报名成功（计入兴趣统计）')">报名</button></div></div></div>
+          <div class="t-card"><div class="text-xs mb-2" style="color:var(--muted)">直播 · 行业认知</div><div class="t-card-h"><span class="bar"></span>2027 春招 IT 行业趋势解读</div><p class="text-sm mt-2" style="color:var(--muted)">结合平台岗位库数据与趋势报告：哪些方向在扩招、哪些技能溢价最高。</p><div class="flex items-center justify-between mt-3"><span class="text-xs" style="color:var(--muted)">2026-12-30 19:00 · 线上直播</span><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="toast('已收藏（计入兴趣统计）')">☆ 收藏</button><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('预约成功（计入兴趣统计）')">预约直播</button></div></div></div>
+          <div class="t-card"><div class="text-xs mb-2" style="color:var(--muted)">线上资源 · 求职技巧</div><div class="t-card-h"><span class="bar"></span>从网申到 Offer：投递全流程复盘</div><p class="text-sm mt-2" style="color:var(--muted)">网申简历筛选逻辑、投递时机与跟进话术，附 20 个真实案例。</p><div class="flex items-center justify-between mt-3"><span class="text-xs" style="color:var(--muted)">讲师：王老师 · 5 讲</span><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="toast('已收藏（计入兴趣统计）')">☆ 收藏</button><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('正在跳转学习资源…')">去学习</button></div></div></div>
+          <div class="t-card"><div class="text-xs mb-2" style="color:var(--muted)">线下课程 · 心理调适</div><div class="t-card-h"><span class="bar"></span>求职季压力管理与心态建设</div><p class="text-sm mt-2" style="color:var(--muted)">校心理健康中心联合开设：应对拒信焦虑、面试紧张的科学方法。</p><div class="text-xs mt-2" style="color:var(--warn)">剩余名额 18 / 40 · 截止 2027-01-05</div><div class="flex items-center justify-between mt-3"><span class="text-xs" style="color:var(--muted)">2027-01-10 15:00 · 心理中心团辅室</span><div class="flex gap-2"><button class="t-btn t-btn-sm" onclick="toast('已收藏（计入兴趣统计）')">☆ 收藏</button><button class="t-btn t-btn-primary t-btn-sm" onclick="toast('报名成功（计入兴趣统计）')">报名</button></div></div></div>
+          <div class="t-card" style="border-style:dashed"><div class="text-xs mb-2" style="color:var(--muted)">AI 推荐</div><div class="t-card-h"><span class="bar"></span>不确定学什么？</div><p class="text-sm mt-2" style="color:var(--muted)">让 AI 结合你的简历、求职意向与同年级同学的报名热度，推荐最适合你的课程。</p><div class="flex items-center justify-between mt-3"><span class="text-xs" style="color:var(--muted)">基于你的技能差距与兴趣标签</span><button class="t-btn t-btn-primary t-btn-sm" onclick="openAI()">问 AI 助手</button></div></div>
+        </div>
+        <div class="t-card mt-5">
+          <div class="tabs" data-group="sc">
+            <button class="tab active" onclick="switchTab(this,'sc')" data-target="sc-fav">已收藏（3）</button>
+            <button class="tab" onclick="switchTab(this,'sc')" data-target="sc-reg">已报名（1）</button>
+          </div>
+          <div id="sc-fav" class="tab-content" style="display:block"><div class="timeline"><div class="tl-item"><b>Redis 与分布式缓存实战</b><div class="text-xs" style="color:var(--muted)">线上资源 · 收藏于 2026-12-20 · <span onclick="openAI()" style="cursor:pointer;color:var(--brand)">问 AI：这门课值得学吗？</span></div></div><div class="tl-item"><b>从网申到 Offer：投递全流程复盘</b><div class="text-xs" style="color:var(--muted)">线上资源 · 收藏于 2026-12-18</div></div><div class="tl-item"><b>群面技巧与无领导小组实战</b><div class="text-xs" style="color:var(--muted)">线上资源 · 收藏于 2026-12-10</div></div></div></div>
+          <div id="sc-reg" class="tab-content"><div class="timeline"><div class="tl-item"><b>春季招聘模拟面试工作坊</b><div class="text-xs" style="color:var(--muted)">2027-01-08 14:00 · 大学生活动中心 · <button class="t-btn t-btn-sm" onclick="toast('已取消报名，名额已释放')">取消报名</button></div></div></div></div>
+        </div>
+      </div>
+
+      <!-- P46 历届就业数据管理（v1.1） -->
+      <div class="page" id="page-admin-employment-data">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">历届就业数据管理</h2><div class="text-sm" style="color:var(--muted)">导入历届毕业生就业去向，支撑就业分析与趋势报告</div></div>
+          <div class="flex gap-2"><button class="t-btn" onclick="toast('导入模板已下载')">下载模板</button><button class="t-btn t-btn-primary" onclick="openModal('importBatch')">批量导入</button></div></div>
+        <div class="alert alert-info">姓名/学号加密存储，明细仅就业办可见，查看留痕；重复数据按「毕业年份+学号」覆盖更新。</div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <div class="stat"><div class="lbl">累计记录</div><div class="val">3,214</div></div>
+          <div class="stat"><div class="lbl">最近导入</div><div class="val">2025 届 <span class="text-xs">612 条</span></div></div>
+          <div class="stat"><div class="lbl">覆盖专业</div><div class="val">46</div></div>
+          <div class="stat"><div class="lbl">关联已入驻企业</div><div class="val">128</div></div>
+        </div>
+        <div class="t-card">
+          <div class="flex flex-wrap gap-3 items-end mb-2">
+            <div class="fg"><label>毕业年份</label><select><option>全部</option><option selected>2025</option><option>2024</option><option>2023</option></select></div>
+            <div class="fg"><label>专业</label><select><option>全部</option><option selected>计算机科学与技术</option><option>软件工程</option></select></div>
+            <div class="fg"><label>去向类型</label><select><option>全部</option><option selected>就业</option><option>升学</option><option>出国</option><option>待就业</option></select></div>
+            <button class="t-btn t-btn-primary" onclick="toast('查询完成')">查询</button><button class="t-btn" onclick="openModal('recordAdd')">+ 手工补录</button><button class="t-btn" onclick="toast('已导出 Excel（明细，仅就业办）')">导出明细</button>
+          </div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>学号</th><th>姓名</th><th>专业</th><th>毕业年份</th><th>去向类型</th><th>就业单位</th><th>岗位</th><th>城市</th><th>行业</th><th>单位性质</th><th>关联入驻企业</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>2021****01</td><td>张*明</td><td>计算机科学与技术</td><td>2025</td><td><span class="tag tag-ok">就业</span></td><td>晨曦科技</td><td>Java 开发工程师</td><td>北京</td><td>互联网</td><td>民营企业</td><td><span class="tag tag-ok">已入驻</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑（演示）')">编辑</button></td></tr>
+              <tr><td>2021****02</td><td>李*华</td><td>计算机科学与技术</td><td>2025</td><td><span class="tag tag-ok">就业</span></td><td>星河银行总行</td><td>数据分析岗</td><td>上海</td><td>金融</td><td>国有企业</td><td><span class="tag">未入驻</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑（演示）')">编辑</button></td></tr>
+              <tr><td>2021****03</td><td>王*芳</td><td>软件工程</td><td>2025</td><td><span class="tag tag-brand">升学</span></td><td>—</td><td>本校读研</td><td>—</td><td>—</td><td>—</td><td>—</td><td><button class="t-btn t-btn-sm" onclick="toast('编辑（演示）')">编辑</button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>导入历史</div>
+          <div class="timeline">
+            <div class="tl-item"><b>2025 届就业去向.xlsx · 导入成功</b><div class="text-xs" style="color:var(--muted)">2026-12-20 · 共 615 行，成功 612，失败 3（学号缺失 2、年份格式错误 1）· 就业办管理员</div></div>
+            <div class="tl-item"><b>2024 届就业去向.xlsx · 导入成功</b><div class="text-xs" style="color:var(--muted)">2026-06-15 · 共 598 行，全部成功 · 就业办管理员</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P47 就业分析（v1.1） -->
+      <div class="page" id="page-admin-employment-analysis">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">就业分析</h2><div class="text-sm" style="color:var(--muted)">学生就业情况 × 企业岗位需求，合并分析并标注数据来源</div></div>
+          <div class="flex gap-2"><button class="t-btn" onclick="toast('已导出 Excel（明细，仅就业办）')">导出 Excel</button><button class="t-btn t-btn-primary" onclick="toast('已导出 PDF 报告版')">导出 PDF</button></div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="analysis">
+            <button class="tab active" onclick="switchTab(this,'analysis')" data-target="ana-student">学生就业分析</button>
+            <button class="tab" onclick="switchTab(this,'analysis')" data-target="ana-company">企业岗位需求分析</button>
+          </div>
+          <div id="ana-student" class="tab-content" style="display:block">
+            <div class="flex flex-wrap gap-3 items-end mb-4">
+              <div class="fg"><label>学院</label><select id="collegeSel" onchange="onCollegeChange()"><option selected>信息科学与工程学院</option><option>经济与管理学院</option><option>机械与动力工程学院</option><option>全部学院</option></select></div>
+              <div class="fg"><label>专业</label><select id="majorSel"><option selected>计算机科学与技术</option><option>软件工程</option><option>全部</option></select></div>
+              <div class="fg"><label>毕业年份</label><select><option selected>2025</option><option>2024</option><option>2023</option></select></div>
+              <div class="fg"><label>学历</label><select><option selected>本科</option><option>硕士</option><option>全部</option></select></div>
+              <div class="fg"><label>地区</label><select><option selected>全部地区</option><option>华北</option><option>华东</option><option>华南</option><option>西部</option></select></div>
+              <div class="fg"><label>城市</label><select><option selected>全部城市</option><option>北京</option><option>上海</option><option>深圳</option><option>杭州</option></select></div>
+              <div class="fg"><label>行业</label><select><option selected>全部行业</option><option>互联网/软件</option><option>金融科技</option><option>智能制造</option><option>教育/公共服务</option></select></div>
+              <button class="t-btn t-btn-primary" onclick="toast('已按主轴刷新')">应用主轴</button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+              <div class="stat"><div class="lbl">样本数</div><div class="val">312</div></div>
+              <div class="stat"><div class="lbl">就业率</div><div class="val">95.2% <span class="text-xs up">↑1.3</span></div></div>
+              <div class="stat"><div class="lbl">升学率</div><div class="val">28.6% <span class="text-xs up">↑2.1</span></div></div>
+              <div class="stat"><div class="lbl">平均起薪</div><div class="val">14.5K <span class="text-xs up">↑1.2K</span></div></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>行业分布（四切面 · 2025 届）</div>
+                <div class="chart-box"><canvas id="chartIndustry" role="img" aria-label="2025 届行业分布环形图：互联网 38%，金融科技 18%，国企事业 15%，制造 12%，其他 17%">行业分布环形图</canvas></div>
+                <div id="fallbackIndustry" class="chart-fallback"><div class="dim-row"><span style="color:var(--muted)">互联网/软件</span><div class="meter"><i style="width:38%"></i></div><span class="val">38%</span></div><div class="dim-row"><span style="color:var(--muted)">金融科技</span><div class="meter"><i style="width:18%"></i></div><span class="val">18%</span></div></div>
+              </div>
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>逐年趋势（就业率/升学率）</div>
+                <div class="chart-box"><canvas id="chartTrendYear" role="img" aria-label="2021 至 2025 届就业率与升学率趋势折线图">逐年趋势折线图</canvas></div>
+                <div id="fallbackTrendYear" class="chart-fallback"><div class="dim-row"><span style="color:var(--muted)">2025 届就业率</span><div class="meter"><i style="width:95%"></i></div><span class="val">95.2%</span></div><div class="dim-row"><span style="color:var(--muted)">2024 届就业率</span><div class="meter"><i style="width:94%"></i></div><span class="val">93.9%</span></div></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>单位性质分布</div>
+                <div class="dim-row"><span style="color:var(--muted)">民营企业</span><div class="meter"><i style="width:46%"></i></div><span class="val">46%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">国有企业</span><div class="meter"><i style="width:22%"></i></div><span class="val">22%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">外企/合资</span><div class="meter"><i style="width:12%"></i></div><span class="val">12%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">公务员/事业单位</span><div class="meter"><i style="width:9%;background:var(--brand-2)"></i></div><span class="val">9%</span></div>
+              </div>
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>城市分布 Top 5 <span class="text-xs" style="color:var(--muted)">（地区：大区聚合，可下钻城市）</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">北京</span><div class="meter"><i style="width:31%"></i></div><span class="val">31%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">上海</span><div class="meter"><i style="width:24%"></i></div><span class="val">24%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">深圳</span><div class="meter"><i style="width:15%"></i></div><span class="val">15%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">杭州</span><div class="meter"><i style="width:10%;background:var(--brand-2)"></i></div><span class="val">10%</span></div>
+              </div>
+            </div>
+            <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>学院对比（2025 届 · 全部学院）</div>
+              <div class="dim-row"><span style="color:var(--muted)">信息科学与工程学院 · 就业率 95.2% / 升学率 28.6%</span><div class="meter"><i style="width:95%"></i></div><span class="val">312 人</span></div>
+              <div class="dim-row"><span style="color:var(--muted)">经济与管理学院 · 就业率 93.5% / 升学率 18.2%</span><div class="meter"><i style="width:93%"></i></div><span class="val">268 人</span></div>
+              <div class="dim-row"><span style="color:var(--muted)">机械与动力工程学院 · 就业率 96.1% / 升学率 24.5%</span><div class="meter"><i style="width:96%"></i></div><span class="val">356 人</span></div>
+              <p class="text-xs mt-3" style="color:var(--muted)">选择「全部学院」时展示各学院横向对比；选择具体学院后仅展示该院数据。</p>
+            </div>
+            <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>毕业生明细（到人 · 仅就业办可见）</div>
+              <div style="overflow-x:auto"><table>
+                <thead><tr><th>学号</th><th>姓名</th><th>专业</th><th>毕业年份</th><th>去向类型</th><th>就业单位</th><th>岗位</th><th>城市</th><th>操作</th></tr></thead>
+                <tbody>
+                  <tr><td>2021****01</td><td>张*明</td><td>计算机科学与技术</td><td>2025</td><td><span class="tag tag-ok">就业</span></td><td>晨曦科技</td><td>Java 开发工程师</td><td>北京</td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerGrad')">查看档案</button></td></tr>
+                  <tr><td>2021****02</td><td>李*华</td><td>计算机科学与技术</td><td>2025</td><td><span class="tag tag-ok">就业</span></td><td>星河银行总行</td><td>数据分析岗</td><td>上海</td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerGrad')">查看档案</button></td></tr>
+                  <tr><td>2021****03</td><td>王*芳</td><td>软件工程</td><td>2025</td><td><span class="tag tag-brand">升学</span></td><td>—</td><td>本校读研</td><td>—</td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerGrad')">查看档案</button></td></tr>
+                </tbody>
+              </table></div>
+            </div>
+          </div>
+          <div id="ana-company" class="tab-content">
+            <div class="flex flex-wrap gap-3 items-center mb-4"><span class="tag tag-brand">历史去向（导入）</span><span class="tag tag-ok">平台在招（手工+抓取）</span><span class="text-xs" style="color:var(--muted)">所有图表均标注数据来源</span></div>
+            <div class="flex flex-wrap gap-3 items-end mb-4">
+              <div class="fg"><label>地区</label><select><option selected>全部地区</option><option>华北</option><option>华东</option><option>华南</option><option>西部</option></select></div>
+              <div class="fg"><label>城市</label><select><option selected>全部城市</option><option>北京</option><option>上海</option><option>深圳</option><option>杭州</option></select></div>
+              <div class="fg"><label>行业</label><select><option selected>全部行业</option><option>互联网/软件</option><option>金融科技</option><option>智能制造</option><option>教育/公共服务</option></select></div>
+              <div class="fg"><label>企业</label><select><option selected>全部企业</option><option>晨曦科技</option><option>云图数据</option><option>星河银行总行</option></select></div>
+              <button class="t-btn t-btn-primary" onclick="toast('已按筛选刷新')">应用筛选</button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>行业需求分布</div>
+                <div class="dim-row"><span style="color:var(--muted)">互联网/软件（历史+在招）</span><div class="meter"><i style="width:41%"></i></div><span class="val">41%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">金融科技（历史+在招）</span><div class="meter"><i style="width:17%"></i></div><span class="val">17%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">智能制造（历史为主）</span><div class="meter"><i style="width:14%;background:var(--brand-2)"></i></div><span class="val">14%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">教育/公共服务（历史为主）</span><div class="meter"><i style="width:9%;background:var(--brand-2)"></i></div><span class="val">9%</span></div>
+              </div>
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>岗位方向需求 Top N</div>
+                <div class="dim-row"><span style="color:var(--muted)">后端开发</span><div class="meter"><i style="width:34%"></i></div><span class="val">34%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">数据分析</span><div class="meter"><i style="width:21%"></i></div><span class="val">21%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">前端开发</span><div class="meter"><i style="width:16%"></i></div><span class="val">16%</span></div>
+                <div class="dim-row"><span style="color:var(--muted)">算法/AI</span><div class="meter"><i style="width:12%;background:var(--brand-2)"></i></div><span class="val">12%</span></div>
+              </div>
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>技能需求 Top N（平台在招岗位标签统计）</div>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <span class="tag tag-brand">Java ×58</span><span class="tag tag-brand">Python ×47</span><span class="tag tag-brand">SQL ×39</span><span class="tag">Spring Boot ×35</span><span class="tag">React ×22</span><span class="tag">机器学习 ×18</span><span class="tag">云原生 ×15</span>
+                </div>
+                <p class="text-xs mt-3" style="color:var(--muted)">技能词频用于指导低年级学生能力补齐方向（见学生端「就业早知道」）。</p>
+              </div>
+              <div class="t-card"><div class="t-card-h"><span class="bar"></span>历史企业关联（名称精确匹配自动关联）</div>
+                <div style="overflow-x:auto"><table>
+                  <thead><tr><th>企业名称</th><th>近三届录用</th><th>关联状态</th><th>操作</th></tr></thead>
+                  <tbody>
+                    <tr><td>晨曦科技</td><td>26 人</td><td><span class="tag tag-ok">已入驻</span></td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerComp')">查看档案</button></td></tr>
+                    <tr><td>云图数据</td><td>19 人</td><td><span class="tag tag-ok">已入驻</span></td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerComp')">查看档案</button></td></tr>
+                    <tr><td>星河银行总行</td><td>14 人</td><td><span class="tag">未入驻</span></td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerComp')">查看档案</button></td></tr>
+                    <tr><td>长风制造研究院</td><td>11 人</td><td><span class="tag">未入驻</span></td><td><button class="t-btn t-btn-sm" onclick="openDrawer('drawerComp')">查看档案</button></td></tr>
+                  </tbody>
+                </table></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P48 趋势报告管理（v1.1） -->
+      <div class="page" id="page-admin-trend-report">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">就业趋势报告</h2><div class="text-sm" style="color:var(--muted)">一键生成报告草稿（统计自动计算 + AI 摘要），人工确认后发布给全体学生</div></div>
+          <div class="flex gap-2"><button class="t-btn t-btn-primary" onclick="openModal('reportGenerate')">一键生成报告</button></div></div>
+        <div class="t-card">
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th>报告标题</th><th>覆盖范围</th><th>状态</th><th>生成时间</th><th>发布时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>2025-2026 学年就业趋势报告</td><td>2021~2025 届 · 全部专业</td><td><span class="tag tag-ok">已发布</span></td><td>2026-12-18</td><td>2026-12-20</td><td><button class="t-btn t-btn-sm" onclick="toast('预览报告（演示）')">预览</button> <button class="t-btn t-btn-sm" onclick="toast('报告已下架（演示）')">下架</button></td></tr>
+              <tr><td>计算机类专业专项分析</td><td>2023~2025 届 · 计算机类</td><td><span class="tag">草稿</span></td><td>2026-12-23</td><td>—</td><td><button class="t-btn t-btn-sm" onclick="toast('预览草稿（演示）')">预览</button> <button class="t-btn t-btn-primary t-btn-sm" onclick="toast('报告已发布，已站内推送全员学生')">发布</button></td></tr>
+              <tr><td>2024-2025 学年就业趋势报告</td><td>2020~2024 届 · 全部专业</td><td><span class="tag tag-warn">已下架</span></td><td>2026-06-10</td><td>2026-06-12</td><td><button class="t-btn t-btn-sm" onclick="toast('预览报告（演示）')">预览</button></td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="t-card mt-5"><div class="t-card-h"><span class="bar"></span>草稿预览 · 计算机类专业专项分析</div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="stat"><div class="lbl">覆盖样本</div><div class="val">842</div></div>
+            <div class="stat"><div class="lbl">就业率</div><div class="val">95.0%</div></div>
+            <div class="stat"><div class="lbl">升学率</div><div class="val">30.2%</div></div>
+            <div class="stat"><div class="lbl">AI 摘要</div><div class="val text-sm">已生成</div></div>
+          </div>
+          <p class="text-sm" style="color:var(--muted)">AI 摘要：近三届计算机类专业就业率稳定在 95% 左右，互联网行业仍是主要去向但占比缓慢下降，金融科技与智能制造岗位需求上升；Java/Python/SQL 位列技能需求前三。建议低年级学生优先夯实编程基础与数据能力，大三起针对性补齐目标方向技能。</p>
+          <div class="text-right mt-3"><button class="t-btn" onclick="toast('AI 摘要已重新生成')">重新生成摘要</button><button class="t-btn t-btn-primary" onclick="toast('报告已发布，已站内推送全员学生')">发布报告</button></div>
+        </div>
+      </div>
+
+      <!-- P49 课程管理（v1.4） -->
+      <div class="page" id="page-admin-courses">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">课程管理</h2><div class="text-sm" style="color:var(--muted)">发布培训课程、维护分类字典、分析学生课程兴趣</div></div>
+          <div class="flex gap-2"><button class="t-btn" onclick="openModal('courseCat')">分类字典</button><button class="t-btn t-btn-primary" onclick="openModal('courseAdd')">+ 新增课程</button></div></div>
+        <div class="t-card">
+          <div class="tabs" data-group="acourse">
+            <button class="tab active" onclick="switchTab(this,'acourse')" data-target="acourse-list">课程列表</button>
+            <button class="tab" onclick="switchTab(this,'acourse')" data-target="acourse-stat">兴趣统计</button>
+          </div>
+          <div id="acourse-list" class="tab-content" style="display:block">
+            <div class="flex flex-wrap gap-3 mb-4 items-center">
+              <select style="max-width:150px"><option>全部状态</option><option>已发布</option><option>草稿</option><option>已下架</option></select>
+              <select style="max-width:160px"><option>全部类型</option><option>简历面试</option><option>求职技巧</option><option>行业认知</option><option>技能提升</option><option>心理调适</option></select>
+              <input placeholder="搜索课程标题" style="max-width:200px">
+            </div>
+            <div style="overflow-x:auto"><table>
+              <thead><tr><th>课程标题</th><th>类型</th><th>形式</th><th>定向范围</th><th>浏览</th><th>收藏</th><th>报名</th><th>状态</th><th>操作</th></tr></thead>
+              <tbody>
+                <tr><td>Redis 与分布式缓存实战</td><td>技能提升</td><td>线上资源</td><td>计算机类 · 大三/大四</td><td>286</td><td>74</td><td>—</td><td><span class="tag tag-ok">已发布</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑课程（演示）')">编辑</button> <button class="t-btn t-btn-sm" onclick="toast('课程已下架')">下架</button></td></tr>
+                <tr><td>春季招聘模拟面试工作坊</td><td>简历面试</td><td>线下课程</td><td>全体 · 毕业学年</td><td>412</td><td>95</td><td>24 / 30</td><td><span class="tag tag-ok">已发布</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑课程（演示）')">编辑</button> <button class="t-btn t-btn-sm" onclick="toast('课程已下架')">下架</button></td></tr>
+                <tr><td>2027 春招 IT 行业趋势解读</td><td>行业认知</td><td>直播</td><td>全体</td><td>538</td><td>121</td><td>203 预约</td><td><span class="tag tag-ok">已发布</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑课程（演示）')">编辑</button> <button class="t-btn t-btn-sm" onclick="toast('课程已下架')">下架</button></td></tr>
+                <tr><td>求职季压力管理与心态建设</td><td>心理调适</td><td>线下课程</td><td>全体</td><td>174</td><td>38</td><td>22 / 40</td><td><span class="tag tag-ok">已发布</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑课程（演示）')">编辑</button> <button class="t-btn t-btn-sm" onclick="toast('课程已下架')">下架</button></td></tr>
+                <tr><td>从网申到 Offer：投递全流程复盘</td><td>求职技巧</td><td>线上资源</td><td>全体</td><td>621</td><td>150</td><td>—</td><td><span class="tag">草稿</span></td><td><button class="t-btn t-btn-sm" onclick="toast('编辑课程（演示）')">编辑</button> <button class="t-btn t-btn-primary t-btn-sm" onclick="toast('课程已发布')">发布</button></td></tr>
+              </tbody>
+            </table></div>
+          </div>
+          <div id="acourse-stat" class="tab-content">
+            <div class="flex flex-wrap gap-3 mb-4 items-center">
+              <select style="max-width:180px"><option>全部学院</option><option>信息科学与工程学院</option><option>经济与管理学院</option><option>机械与动力工程学院</option></select>
+              <select style="max-width:150px"><option>全部专业</option><option>计算机科学与技术</option><option>软件工程</option></select>
+              <select style="max-width:130px"><option>全部年级</option><option>大一</option><option>大二</option><option>大三</option><option>大四</option><option>研一~研三</option></select>
+              <button class="t-btn t-btn-sm" onclick="toast('兴趣统计 Excel 已导出')">导出 Excel</button>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+              <div class="stat"><div class="lbl">覆盖学生</div><div class="val">2,612</div></div>
+              <div class="stat"><div class="lbl">课程浏览量</div><div class="val">8,932</div></div>
+              <div class="stat"><div class="lbl">收藏/报名</div><div class="val">1,463 / 402</div></div>
+              <div class="stat"><div class="lbl">已填兴趣标签</div><div class="val">61%</div></div>
+            </div>
+            <div class="t-card-h"><span class="bar"></span>课程类型兴趣热度 Top 6（行为埋点 60% + 显式标签 40% 加权）</div>
+            <div class="chart-box" style="height:280px;margin-top:12px"><canvas id="chartCourseInt"></canvas></div>
+            <div class="flex flex-wrap gap-2 mt-3"><span class="tag">口径：埋点=浏览+收藏+报名；标签=学生兴趣选择</span><span class="tag tag-ok">2027 春招岗位需求联动：技能提升类热度 +18%</span></div>
+            <div style="overflow-x:auto" class="mt-4"><table>
+              <thead><tr><th>课程类型</th><th>大一大二热度</th><th>大三大四热度</th><th>研一~研三热度</th><th>定向触达率</th></tr></thead>
+              <tbody>
+                <tr><td>技能提升</td><td>61</td><td>92</td><td>78</td><td>86%</td></tr>
+                <tr><td>简历面试</td><td>35</td><td>88</td><td>70</td><td>91%</td></tr>
+                <tr><td>行业认知</td><td>48</td><td>66</td><td>59</td><td>78%</td></tr>
+                <tr><td>求职技巧</td><td>30</td><td>74</td><td>62</td><td>83%</td></tr>
+                <tr><td>心理调适</td><td>22</td><td>41</td><td>35</td><td>69%</td></tr>
+              </tbody>
+            </table></div>
+            <div class="alert alert-info mt-3 text-xs">统计为聚合数据，不展示个人明细；热度=埋点（浏览/收藏/报名/资源点击）与显式兴趣标签加权，口径可在系统配置调整。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P50 账号权限 -->
+      <div class="page" id="page-sys-accounts">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">账号权限管理</h2><div class="text-sm" style="color:var(--muted)">管理系统账号与角色分配</div></div><button class="t-btn t-btn-primary" onclick="openModal('addaccount')">+ 新增账号</button></div>
+        <div class="dtable mb-5"><div class="thead-wrap"><table><colgroup><col style="width:20%"><col style="width:18%"><col style="width:20%"><col style="width:14%"><col style="width:28%"></colgroup><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>状态</th><th>操作</th></tr></thead></table></div>
+          <div class="tbody-wrap"><table><colgroup><col style="width:20%"><col style="width:18%"><col style="width:20%"><col style="width:14%"><col style="width:28%"></colgroup><tbody>
+            <tr><td>2023123456</td><td>张明</td><td><span class="tag tag-brand">学生</span></td><td><span class="tag tag-ok">正常</span></td><td><button class="t-btn t-btn-sm" onclick="toast('角色修改窗口')">改角色</button> <button class="t-btn t-btn-sm" onclick="toast('账号已禁用')">禁用</button></td></tr>
+            <tr><td>star-tech</td><td>星辰科技</td><td><span class="tag tag-brand">企业</span></td><td><span class="tag tag-ok">正常</span></td><td><button class="t-btn t-btn-sm" onclick="toast('角色修改窗口')">改角色</button> <button class="t-btn t-btn-sm" onclick="toast('账号已禁用')">禁用</button></td></tr>
+            <tr><td>admin01</td><td>就业办管理员</td><td><span class="tag tag-brand">就业办管理员</span></td><td><span class="tag tag-ok">正常</span></td><td><button class="t-btn t-btn-sm" onclick="toast('角色修改窗口')">改角色</button> <button class="t-btn t-btn-sm" onclick="toast('账号已禁用')">禁用</button></td></tr>
+            <tr><td>sysadmin</td><td>系统管理员</td><td><span class="tag tag-brand">系统管理员</span></td><td><span class="tag tag-ok">正常</span></td><td><button class="t-btn t-btn-sm" onclick="toast('角色修改窗口')">改角色</button> <button class="t-btn t-btn-sm" onclick="toast('账号已禁用')">禁用</button></td></tr>
+          </tbody></table></div>
+        </div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>系统配置</div><div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+          <div class="fg"><label>邮件网关</label><input value="smtp.university.edu.cn"></div><div class="fg"><label>短信网关密钥</label><input value="sk_••••••••••••"></div>
+          <div class="fg"><label>AI 服务地址</label><input value="https://ai.internal/v1"></div><div class="fg"><label>AI 服务密钥</label><input value="sk_••••••••••••"></div>
+        </div><div class="text-right mt-4"><button class="t-btn t-btn-primary" onclick="toast('系统配置已保存')">保存配置</button></div></div>
+      </div>
+
+      <!-- P51 日志审计 -->
+      <div class="page" id="page-sys-logs">
+        <div class="mb-5"><h2 class="text-lg font-semibold">日志审计</h2><div class="text-sm" style="color:var(--muted)">操作日志不可篡改，可追溯</div></div>
+        <div class="t-card"><div class="flex flex-wrap gap-3 items-end">
+          <div class="fg"><label>开始日期</label><input type="date"></div><div class="fg"><label>结束日期</label><input type="date"></div>
+          <div class="fg"><label>操作类型</label><select><option>全部操作类型</option><option>审核</option><option>匹配</option><option>抓取</option></select></div>
+          <div class="fg"><label>关键字</label><input placeholder="操作人 / 对象"></div>
+          <button class="t-btn" onclick="toast('筛选条件已重置')">重置</button><button class="t-btn t-btn-primary" onclick="toast('查询完成')">查询</button>
+        </div></div>
+        <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:13%"><col style="width:16%"><col style="width:18%"><col style="width:10%"><col style="width:10%"></colgroup><thead><tr><th>时间</th><th>操作人</th><th>角色</th><th>操作</th><th>对象</th><th>IP</th><th>结果</th></tr></thead></table></div>
+          <div class="tbody-wrap"><table><colgroup><col style="width:18%"><col style="width:15%"><col style="width:13%"><col style="width:16%"><col style="width:18%"><col style="width:10%"><col style="width:10%"></colgroup><tbody>
+            <tr><td>2026-12-21 10:32</td><td>就业办管理员</td><td><span class="tag">就业办</span></td><td>通过企业认证</td><td>云图数据</td><td style="color:var(--muted)">192.168.1.10</td><td><span class="tag tag-ok">成功</span></td></tr>
+            <tr><td>2026-12-21 09:15</td><td>系统</td><td><span class="tag">系统</span></td><td>定时抓取</td><td>政府就业平台</td><td style="color:var(--muted)">-</td><td><span class="tag tag-ok">成功</span></td></tr>
+            <tr><td>2026-12-20 16:40</td><td>就业办管理员</td><td><span class="tag">就业办</span></td><td>更新匹配权重</td><td>匹配引擎</td><td style="color:var(--muted)">192.168.1.10</td><td><span class="tag tag-ok">成功</span></td></tr>
+            <tr><td>2026-12-20 14:02</td><td>张明</td><td><span class="tag">学生</span></td><td>一键投递</td><td>星辰科技</td><td style="color:var(--muted)">192.168.3.22</td><td><span class="tag tag-ok">成功</span></td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+
+      <!-- P52 备份恢复 -->
+      <div class="page" id="page-sys-backup">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">备份恢复</h2><div class="text-sm" style="color:var(--muted)">每日自动备份，支持手动备份与恢复</div></div><button class="t-btn t-btn-primary" onclick="toast('已创建手动备份')">立即备份</button></div>
+        <div class="alert alert-info">自动备份策略：每日 03:00 全量备份，保留最近 30 天。</div>
+        <div class="dtable"><div class="thead-wrap"><table><colgroup><col style="width:22%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:36%"></colgroup><thead><tr><th>备份时间</th><th>类型</th><th>大小</th><th>状态</th><th>操作</th></tr></thead></table></div>
+          <div class="tbody-wrap"><table><colgroup><col style="width:22%"><col style="width:14%"><col style="width:14%"><col style="width:14%"><col style="width:36%"></colgroup><tbody>
+            <tr><td>2026-12-21 03:00</td><td>自动</td><td>2.4 GB</td><td><span class="tag tag-ok">成功</span></td><td><button class="t-btn t-btn-sm" onclick="toast('备份已下载')">下载</button> <button class="t-btn t-btn-sm" onclick="openModal('restore')">恢复</button></td></tr>
+            <tr><td>2026-12-20 03:00</td><td>自动</td><td>2.3 GB</td><td><span class="tag tag-ok">成功</span></td><td><button class="t-btn t-btn-sm" onclick="toast('备份已下载')">下载</button> <button class="t-btn t-btn-sm" onclick="openModal('restore')">恢复</button></td></tr>
+            <tr><td>2026-12-18 14:20</td><td>手动</td><td>2.2 GB</td><td><span class="tag tag-ok">成功</span></td><td><button class="t-btn t-btn-sm" onclick="toast('备份已下载')">下载</button> <button class="t-btn t-btn-sm" onclick="openModal('restore')">恢复</button></td></tr>
+          </tbody></table></div>
+        </div>
+      </div>
+
+      <!-- P60 通知中心 -->
+      <div class="page" id="page-notifications">
+        <div class="flex justify-between items-start mb-5"><div><h2 class="text-lg font-semibold">通知中心</h2><div class="text-sm" style="color:var(--muted)">站内消息为主，关键事件邮件+短信提醒</div></div><button class="t-btn" onclick="toast('已全部标记为已读')">全部已读</button></div>
+        <div class="t-card"><div class="tabs" data-group="nt">
+          <button class="tab active" onclick="switchTab(this,'nt')" data-target="nt-all">全部</button><button class="tab" onclick="switchTab(this,'nt')" data-target="nt-unread">未读</button><button class="tab" onclick="switchTab(this,'nt')" data-target="nt-match">匹配</button><button class="tab" onclick="switchTab(this,'nt')" data-target="nt-app">投递</button><button class="tab" onclick="switchTab(this,'nt')" data-target="nt-audit">审核</button><button class="tab" onclick="switchTab(this,'nt')" data-target="nt-guide">指导</button>
+        </div>
+          <div id="nt-all" class="tab-content" style="display:block">
+            <div class="flex gap-4 py-3 border-b" style="border-color:var(--line)"><div class="avatar">匹</div><div class="flex-1"><div class="flex items-center gap-2"><b>新岗位推荐</b><span class="tag tag-danger">未读</span></div><div class="text-xs mt-2" style="color:var(--muted)">为您推荐「Java开发工程师」，匹配度 92%</div></div><div class="text-xs" style="color:var(--muted)">10分钟前</div></div>
+            <div class="flex gap-4 py-3 border-b" style="border-color:var(--line)"><div class="avatar">投</div><div class="flex-1"><div class="flex items-center gap-2"><b>投递状态更新</b><span class="tag tag-danger">未读</span></div><div class="text-xs mt-2" style="color:var(--muted)">星辰科技已向您发送面试邀约</div></div><div class="text-xs" style="color:var(--muted)">2小时前</div></div>
+            <div class="flex gap-4 py-3 border-b" style="border-color:var(--line)"><div class="avatar">指</div><div class="flex-1"><b>求职指导已更新</b><div class="text-xs mt-2" style="color:var(--muted)">基于您的简历生成了新的简历优化建议</div></div><div class="text-xs" style="color:var(--muted)">昨天</div></div>
+            <div class="flex gap-4 py-3"><div class="avatar">审</div><div class="flex-1"><b>认证审核通过</b><div class="text-xs mt-2" style="color:var(--muted)">您的学生身份认证已通过</div></div><div class="text-xs" style="color:var(--muted)">3天前</div></div>
+          </div>
+          <div id="nt-unread" class="tab-content"><div class="alert alert-info">筛选：未读（2 条）</div></div>
+          <div id="nt-match" class="tab-content"><div class="alert alert-info">筛选：匹配</div></div>
+          <div id="nt-app" class="tab-content"><div class="alert alert-info">筛选：投递</div></div>
+          <div id="nt-audit" class="tab-content"><div class="alert alert-info">筛选：审核</div></div>
+          <div id="nt-guide" class="tab-content"><div class="alert alert-info">筛选：指导</div></div>
+        </div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>通知偏好设置</div>
+          <div class="flex justify-between items-center py-3 border-b" style="border-color:var(--line)"><div><b>站内消息</b><div class="text-xs" style="color:var(--muted)">站内沉淀所有通知</div></div><span class="tag tag-ok">开</span></div>
+          <div class="flex justify-between items-center py-3 border-b" style="border-color:var(--line)"><div><b>邮件提醒</b><div class="text-xs" style="color:var(--muted)">审核结果、投递状态</div></div><span class="tag tag-ok">开</span></div>
+          <div class="flex justify-between items-center py-3 border-b" style="border-color:var(--line)"><div><b>短信提醒</b><div class="text-xs" style="color:var(--muted)">关键事件</div></div><span class="tag tag-ok">开</span></div>
+          <div class="flex justify-between items-center py-3"><div><b>营销类通知</b><div class="text-xs" style="color:var(--muted)">需单独授权</div></div><span class="tag">关</span></div>
+        </div>
+      </div>
+
+      <!-- P99 页面索引 -->
+      <div class="page" id="page-index">
+        <div class="mb-5"><h2 class="text-lg font-semibold">页面索引</h2><div class="text-sm" style="color:var(--muted)">全部 36 个页面，点击可直接跳转</div></div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>公共</div><div class="index-grid">
+          <div class="index-item" onclick="go('home')">门户首页 <span>→</span></div><div class="index-item" onclick="go('login')">登录 <span>→</span></div>
+          <div class="index-item" onclick="go('student-register')">学生注册认证 <span>→</span></div><div class="index-item" onclick="go('company-register')">企业注册认证 <span>→</span></div>
+          <div class="index-item" onclick="go('job-library')">岗位库 <span>→</span></div><div class="index-item" onclick="go('notifications')">通知中心 <span>→</span></div>
+        </div></div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>学生端</div><div class="index-grid">
+          <div class="index-item" onclick="go('student-dashboard')">学生工作台 <span>→</span></div><div class="index-item" onclick="go('student-resume')">简历编辑 <span>→</span></div>
+          <div class="index-item" onclick="go('student-privacy')">隐私设置 <span>→</span></div><div class="index-item" onclick="go('student-jobs')">推荐岗位 <span>→</span></div>
+          <div class="index-item" onclick="go('job-detail')">岗位详情 <span>→</span></div><div class="index-item" onclick="go('student-guidance')">求职指导 <span>→</span></div>
+          <div class="index-item" onclick="go('student-applications')">投递管理 <span>→</span></div><div class="index-item" onclick="go('student-early')">就业早知道 <span>→</span></div>
+          <div class="index-item" onclick="go('student-reports')">趋势报告 <span>→</span></div><div class="index-item" onclick="go('student-courses')">课程中心 <span>→</span></div>
+        </div></div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>企业端</div><div class="index-grid">
+          <div class="index-item" onclick="go('company-dashboard')">企业工作台 <span>→</span></div><div class="index-item" onclick="go('company-profile')">企业资料 <span>→</span></div>
+          <div class="index-item" onclick="go('company-publish')">岗位发布 <span>→</span></div><div class="index-item" onclick="go('company-jobs')">岗位管理 <span>→</span></div>
+          <div class="index-item" onclick="go('company-students')">推荐学生 <span>→</span></div><div class="index-item" onclick="go('company-candidates')">候选人管理 <span>→</span></div>
+        </div></div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>就业办后台</div><div class="index-grid">
+          <div class="index-item" onclick="go('admin-dashboard')">数据看板 <span>→</span></div><div class="index-item" onclick="go('admin-students')">学生审核 <span>→</span></div>
+          <div class="index-item" onclick="go('admin-companies')">企业审核 <span>→</span></div><div class="index-item" onclick="go('admin-jobs')">岗位审核 <span>→</span></div>
+          <div class="index-item" onclick="go('admin-weights')">匹配权重 <span>→</span></div><div class="index-item" onclick="go('admin-crawl')">抓取源管理 <span>→</span></div>
+          <div class="index-item" onclick="go('admin-employment-data')">历届就业数据 <span>→</span></div><div class="index-item" onclick="go('admin-employment-analysis')">就业分析 <span>→</span></div>
+          <div class="index-item" onclick="go('admin-trend-report')">趋势报告管理 <span>→</span></div><div class="index-item" onclick="go('admin-courses')">课程管理 <span>→</span></div>
+        </div></div>
+        <div class="t-card"><div class="t-card-h"><span class="bar"></span>系统管理</div><div class="index-grid">
+          <div class="index-item" onclick="go('sys-accounts')">账号权限 <span>→</span></div><div class="index-item" onclick="go('sys-logs')">日志审计 <span>→</span></div>
+          <div class="index-item" onclick="go('sys-backup')">备份恢复 <span>→</span></div>
+        </div></div>
+      </div>
+    </div>
+    <div id="drawer-mask" class="drawer-mask" onclick="closeDrawer()"></div>    <div class="drawer" id="drawerGrad" role="dialog" aria-modal="true" aria-labelledby="drawerGradTitle">
+      <div class="drawer-h"><h3 id="drawerGradTitle" class="font-semibold text-base">毕业生个体档案</h3><button class="t-btn t-btn-sm" onclick="closeDrawer()" aria-label="关闭档案抽屉"><svg class="ico"><use href="#i-x"/></svg></button></div>
+      <div class="drawer-b">
+        <div class="flex items-center gap-4 mb-4"><div style="width:52px;height:52px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:600">张*</div><div><b>张*明</b><div class="text-xs" style="color:var(--muted)">学号 2021****01 · 计算机科学与技术 · 本科 · 2025 届 · 信息科学与工程学院</div></div></div>
+        <div class="t-card-h"><span class="bar"></span>教育背景</div>
+        <p class="text-sm mt-2">华东理工大学 · 计算机科学与技术 · 本科 · 2022.09 - 2025.06 · GPA 3.6/4.0</p>
+        <div class="t-card-h mt-4"><span class="bar"></span>去向记录</div>
+        <div class="timeline mt-2">
+          <div class="tl-item"><b>晨曦科技 · Java 开发工程师</b><div class="text-xs" style="color:var(--muted)">2025.07 至今 · 北京 · 互联网 · 民营企业 · 15-25K</div></div>
+        </div>
+        <div class="t-card-h mt-4"><span class="bar"></span>同类对比（同专业 2025 届 · 聚合）</div>
+        <div class="dim-row mt-2"><span style="color:var(--muted)">本专业进入互联网行业</span><div class="meter"><i style="width:38%"></i></div><span class="val">38%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">本专业就业率</span><div class="meter"><i style="width:95%"></i></div><span class="val">95.2%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">本专业平均起薪</span><div class="meter"><i style="width:72%"></i></div><span class="val">14.5K</span></div>
+        <div class="flex gap-3 mt-4"><button class="t-btn" onclick="gotoInSchoolList()">在册学生画像 →</button></div>
+        <div class="alert alert-info mt-3 text-xs">历届毕业生为独立数据集（不关联账号）；平台在册学生的个体画像见「学生审核 → 已通过」列表。</div>
+        <div class="alert alert-info mt-4 text-xs">个体明细仅就业办可见（访问已留痕）；对比数据为聚合统计，不含其他个人信息。</div>
+      </div>
+    </div>
+    <div class="drawer" id="drawerComp" role="dialog" aria-modal="true" aria-labelledby="drawerCompTitle">      <div class="drawer-h"><h3 id="drawerCompTitle" class="font-semibold text-base">企业档案</h3><button class="t-btn t-btn-sm" onclick="closeDrawer()" aria-label="关闭档案抽屉"><svg class="ico"><use href="#i-x"/></svg></button></div>
+      <div class="drawer-b">
+        <div class="flex items-center justify-between mb-4"><div><b>晨曦科技</b><div class="text-xs" style="color:var(--muted)">北京 · 互联网 · 民营企业</div></div><span class="tag tag-ok">已入驻</span></div>
+        <div class="t-card-h"><span class="bar"></span>历史录用本校毕业生（双视角 · 历史去向）</div>
+        <div class="grid grid-cols-3 gap-3 mt-2 mb-2">
+          <div class="stat"><div class="lbl">2023 届</div><div class="val">6 人</div></div>
+          <div class="stat"><div class="lbl">2024 届</div><div class="val">9 人</div></div>
+          <div class="stat"><div class="lbl">2025 届</div><div class="val">11 人</div></div>
+        </div>
+        <div class="dim-row"><span style="color:var(--muted)">录用岗位方向</span><div class="meter"><i style="width:73%"></i></div><span class="val">后端 73%</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>平台在招需求（双视角 · 平台在招）</div>
+        <div class="flex flex-wrap gap-2 mt-2 mb-2"><span class="tag">在招岗位 3 个</span><span class="tag">Java ×3</span><span class="tag">Spring Boot ×2</span><span class="tag">MySQL ×2</span><span class="tag">Redis ×1</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">薪资区间</span><div class="meter"><i style="width:60%"></i></div><span class="val">15-25K</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">学历要求</span><div class="meter"><i style="width:100%"></i></div><span class="val">本科及以上</span></div>
+        <div class="alert alert-info mt-4 text-xs">录用数据来自历届就业去向（导入）；在招数据来自平台岗位库（手工+抓取）。名称精确匹配自动关联。</div>
+        <div class="flex gap-3 mt-4"><button class="t-btn t-btn-primary" onclick="gotoCompPortrait()">查看平台企业画像 →</button></div>
+        <div class="alert alert-info mt-3 text-xs">已入驻企业可进一步查看平台画像（招聘漏斗、响应时效、合作备注）。</div>
+      </div>
+    </div>
+    <div class="drawer" id="drawerStuProfile" role="dialog" aria-modal="true" aria-labelledby="drawerStuProfileTitle">
+      <div class="drawer-h"><h3 id="drawerStuProfileTitle" class="font-semibold text-base">学生个体画像</h3><button class="t-btn t-btn-sm" onclick="closeDrawer()" aria-label="关闭画像抽屉"><svg class="ico"><use href="#i-x"/></svg></button></div>
+      <div class="drawer-b">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-4"><div style="width:52px;height:52px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-weight:600">张</div><div><b>张明</b><div class="text-xs" style="color:var(--muted)">学号 2022123456 · 信息科学与工程学院 · 计算机科学与技术 · 本科 · 大四（毕业学年）</div></div></div>
+          <button class="t-btn t-btn-sm" onclick="toast('已标记为重点关注（留痕）')">☆ 重点关注</button>
+        </div>
+        <div class="grid grid-cols-4 gap-3 mb-2">
+          <div class="stat"><div class="lbl">资料完整度</div><div class="val">92%</div></div>
+          <div class="stat"><div class="lbl">累计投递</div><div class="val">14</div></div>
+          <div class="stat"><div class="lbl">面试邀约</div><div class="val">3</div></div>
+          <div class="stat"><div class="lbl">最近活跃</div><div class="val">今天</div></div>
+        </div>
+        <div class="t-card-h"><span class="bar"></span>能力画像</div>
+        <canvas id="chartStuRadar" width="240" height="240" style="max-height:240px;margin:8px auto"></canvas>
+        <div class="flex flex-wrap gap-2 mt-2"><span class="tag tag-brand">Java · 精通</span><span class="tag tag-brand">Spring Boot · 精通</span><span class="tag">MySQL · 熟悉</span><span class="tag">Redis · 熟悉</span><span class="tag">Docker · 了解</span></div>
+        <p class="text-xs mt-2" style="color:var(--muted)">证书：CET-6 · 软考中级；项目：校园二手交易平台（后端）、实习：晨曦科技（3 个月）</p>
+        <div class="t-card-h mt-4"><span class="bar"></span>求职意向</div>
+        <div class="flex flex-wrap gap-2 mt-2"><span class="tag">互联网/软件</span><span class="tag">后端开发</span><span class="tag">北京 / 上海</span><span class="tag">15-25K</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>投递漏斗</div>
+        <div class="dim-row mt-2"><span style="color:var(--muted)">已投递 14</span><div class="meter"><i style="width:100%"></i></div><span class="val">100%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">已查看 9</span><div class="meter"><i style="width:64%"></i></div><span class="val">64%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">面试 3</span><div class="meter"><i style="width:21%"></i></div><span class="val">21%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">Offer 1</span><div class="meter"><i style="width:7%"></i></div><span class="val">7%</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>匹配推荐 Top 3</div>
+        <div class="dim-row mt-2"><span>晨曦科技 · Java 开发工程师</span><div class="meter"><i style="width:91%"></i></div><span class="val">91%</span></div>
+        <div class="dim-row"><span>星辰科技 · 后端开发</span><div class="meter"><i style="width:87%"></i></div><span class="val">87%</span></div>
+        <div class="dim-row"><span>云图数据 · 数据开发</span><div class="meter"><i style="width:76%"></i></div><span class="val">76%</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>同类对比（计算机科学与技术 · 大四 · 聚合）</div>
+        <div class="dim-row mt-2"><span style="color:var(--muted)">人均投递量（本人 14 / 均值 9.6）</span><div class="meter"><i style="width:76%"></i></div><span class="val">+46%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">技能覆盖率（同年级均值 61%）</span><div class="meter"><i style="width:83%"></i></div><span class="val">83%</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>AI 画像摘要 <span class="text-xs" style="color:var(--muted)">（生成于 2026-12-25 09:30 · 缓存）</span></div>
+        <div class="alert alert-info mt-2 text-sm">优势：后端技能栈扎实、投递活跃度高于同届 46%，意向清晰；短板：分布式/中间件深度不足，缺少大型项目经验；指导切入点：建议投递中间件方向岗位前补充 Redis 集群与消息队列实践，面试表达可加强项目量化描述。</div>
+        <div class="t-card-h mt-4"><span class="bar"></span>指导记录 <button class="t-btn t-btn-sm" onclick="openModal('guidanceAdd')">+ 添加记录</button></div>
+        <div class="timeline mt-2">
+          <div class="tl-item"><b>一对一咨询 · 就业办王老师</b><div class="text-xs" style="color:var(--muted)">2026-12-20 · 线下面谈 · 下一步：两周内完善 Redis/消息队列实践并更新简历</div></div>
+          <div class="tl-item"><b>简历诊断（AI + 人工复核）</b><div class="text-xs" style="color:var(--muted)">2026-12-12 · 系统生成 · 建议补充项目量化成果</div></div>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <button class="t-btn t-btn-primary" onclick="toast('画像 PDF 已导出（演示）')">导出 PDF</button>
+        </div>
+        <div class="alert alert-info mt-3 text-xs">画像仅就业办/系统管理员可见（学生本人不可见），本次访问已留痕；同类对比为聚合统计，不含其他个人信息。</div>
+      </div>
+    </div>
+    <div class="drawer" id="drawerCompProfile" role="dialog" aria-modal="true" aria-labelledby="drawerCompProfileTitle">
+      <div class="drawer-h"><h3 id="drawerCompProfileTitle" class="font-semibold text-base">企业个体画像</h3><button class="t-btn t-btn-sm" onclick="closeDrawer()" aria-label="关闭画像抽屉"><svg class="ico"><use href="#i-x"/></svg></button></div>
+      <div class="drawer-b">
+        <div class="flex items-center justify-between mb-4"><div><b>星辰科技有限公司</b><div class="text-xs" style="color:var(--muted)">互联网/软件 · 50-500 人 · 联系人 刘HR · 2026-11-05 入驻</div></div><span class="tag tag-ok">已入驻</span></div>
+        <div class="grid grid-cols-4 gap-3 mb-2">
+          <div class="stat"><div class="lbl">累计岗位</div><div class="val">8</div></div>
+          <div class="stat"><div class="lbl">在招岗位</div><div class="val">3</div></div>
+          <div class="stat"><div class="lbl">收到投递</div><div class="val">46</div></div>
+          <div class="stat"><div class="lbl">平均响应</div><div class="val">1.8 天</div></div>
+        </div>
+        <div class="t-card-h"><span class="bar"></span>岗位发布统计</div>
+        <div class="dim-row mt-2"><span style="color:var(--muted)">后端开发 50%</span><div class="meter"><i style="width:50%"></i></div><span class="val">4 个</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">前端开发 25%</span><div class="meter"><i style="width:25%"></i></div><span class="val">2 个</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">测试/运维 25%</span><div class="meter"><i style="width:25%"></i></div><span class="val">2 个</span></div>
+        <div class="flex flex-wrap gap-2 mt-2"><span class="tag">技能需求 Top N：Java ×4</span><span class="tag">Spring Boot ×3</span><span class="tag">MySQL ×3</span><span class="tag">Redis ×2</span><span class="tag">Docker ×1</span></div>
+        <div class="dim-row mt-2"><span style="color:var(--muted)">薪资区间</span><div class="meter"><i style="width:70%"></i></div><span class="val">15-25K 为主</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">学历要求</span><div class="meter"><i style="width:100%"></i></div><span class="val">本科及以上</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>招聘漏斗（平台）</div>
+        <div class="dim-row mt-2"><span style="color:var(--muted)">岗位浏览 512</span><div class="meter"><i style="width:100%"></i></div><span class="val">100%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">收到投递 46</span><div class="meter"><i style="width:9%"></i></div><span class="val">9%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">已处理 38</span><div class="meter"><i style="width:7.4%"></i></div><span class="val">处理率 83%</span></div>
+        <div class="dim-row"><span style="color:var(--muted)">录用 5</span><div class="meter"><i style="width:1%"></i></div><span class="val">录用转化 11%</span></div>
+        <div class="t-card-h mt-4"><span class="bar"></span>历史录用本校毕业生（名称关联历届 · 双视角）</div>
+        <div class="grid grid-cols-3 gap-3 mt-2 mb-2">
+          <div class="stat"><div class="lbl">2023 届</div><div class="val">6 人</div></div>
+          <div class="stat"><div class="lbl">2024 届</div><div class="val">9 人</div></div>
+          <div class="stat"><div class="lbl">2025 届</div><div class="val">11 人</div></div>
+        </div>
+        <div class="t-card-h mt-4"><span class="bar"></span>AI 画像摘要 <span class="text-xs" style="color:var(--muted)">（生成于 2026-12-25 09:30 · 缓存）</span></div>
+        <div class="alert alert-info mt-2 text-sm">招聘偏好：持续扩招后端方向，技能要求集中在 Java 生态；响应时效 1.8 天高于均值，履约健康；合作价值：近三届录用本校毕业生逐年上升（6→9→11），建议纳入秋季校招重点合作名单，优先对接其后端岗位需求。</div>
+        <div class="t-card-h mt-4"><span class="bar"></span>合作备注 <button class="t-btn t-btn-sm" onclick="openModal('coopNote')">+ 添加备注</button></div>
+        <div class="timeline mt-2">
+          <div class="tl-item"><b>秋季校招合作洽谈</b><div class="text-xs" style="color:var(--muted)">2026-12-15 · 就业办李老师 · 对接人刘HR · 下一步：12 月底确认宣讲会档期</div></div>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <button class="t-btn t-btn-primary" onclick="toast('画像 PDF 已导出（演示）')">导出 PDF</button>
+          <button class="t-btn" onclick="gotoCompHistory()">历史录用分析 →</button>
+        </div>
+        <div class="alert alert-info mt-3 text-xs">画像仅就业办/系统管理员可见（企业本人不可见），本次访问已留痕；历史录用数据来自历届就业去向（导入），名称精确匹配自动关联。</div>
+      </div>
+    </div>
+
+    <button id="aiFab" class="ai-fab" onclick="openAI()" aria-label="打开 AI 就业助手" style="display:none">
+      <svg class="ico" style="width:22px;height:22px"><use href="#i-sparkle"/></svg><span>AI 助手</span>
+    </button>
+    <div class="drawer" id="drawerAI" role="dialog" aria-modal="true" aria-labelledby="drawerAITitle">
+      <div class="drawer-h"><h3 id="drawerAITitle" class="font-semibold text-base">AI 就业助手</h3><div class="flex gap-2 items-center"><button class="t-btn t-btn-sm" onclick="newAIChat()">新会话</button><select aria-label="历史会话" style="max-width:130px" onchange="toast('已切换历史会话（演示）')"><option value="">历史会话</option><option>简历诊断（12-22）</option><option>岗位匹配追问（12-20）</option></select><button class="t-btn t-btn-sm" onclick="closeDrawer()" aria-label="关闭 AI 助手"><svg class="ico"><use href="#i-x"/></svg></button></div></div>
+      <style>
+        .ai-fab{position:fixed;right:24px;bottom:24px;z-index:calc(var(--z-modal) + 2);display:inline-flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;background:var(--brand);color:#fff;border:none;box-shadow:0 8px 24px rgba(2,6,23,.25);cursor:pointer;font-weight:600}
+        .ai-fab:hover{filter:brightness(1.08)}
+        .ai-msg{max-width:88%;padding:12px 14px;border-radius:14px;margin-bottom:12px;background:var(--surface-2);line-height:1.6}
+        .ai-msg-user{margin-left:auto;background:var(--brand);color:#fff}
+      </style>
+      <div class="drawer-b" id="aiMessages">
+        <div class="ai-msg ai-msg-user">你好，我想了解一下我的简历还有什么短板？</div>
+        <div class="ai-msg">
+          <p class="text-sm">结合你的简历与同年级同学的情况，给你三点分析：</p>
+          <p class="text-sm mt-2">1. <b>技能深度</b>：你掌握 Java/Spring Boot/MySQL，但缺少 Redis 集群与消息队列等中间件实践——这与你目标岗位（后端开发）的需求 Top 5 技能相比是主要差距；</p>
+          <p class="text-sm">2. <b>项目量化</b>：校园二手交易平台项目的描述缺少量化成果（如 QPS、用户量），建议补充；</p>
+          <p class="text-sm">3. <b>同类对比</b>：你的投递活跃度高于同专业同年级均值 46%，但简历完整度 92% 还有提升空间。</p>
+          <div class="flex flex-wrap gap-2 mt-3"><span class="tag">来源：你的简历</span><span class="tag">来源：课程中心 · Redis 与分布式缓存实战</span><span class="tag">来源：趋势报告（2025-2026）</span></div>
+          <p class="text-xs mt-3" style="color:var(--muted)">AI 生成内容仅供参考，不构成录用或承诺依据。</p>
+        </div>
+      </div>
+      <div class="px-5 pb-4">
+        <div class="flex flex-wrap gap-2 mb-3">
+          <button class="t-btn t-btn-sm" onclick="quickAsk('推荐几门适合我现阶段的课程')">推荐课程</button>
+          <button class="t-btn t-btn-sm" onclick="quickAsk('帮我分析这个岗位值不值得投')">分析岗位</button>
+          <button class="t-btn t-btn-sm" onclick="quickAsk('我的简历短板是什么')">简历诊断</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="aiInput" placeholder="输入你的问题…" style="flex:1" onkeydown="if(event.key==='Enter')sendAI()">
+          <button class="t-btn t-btn-primary" onclick="sendAI()">发送</button>
+        </div>
+        <div class="text-xs mt-2" style="color:var(--muted)">今日剩余提问 18 / 20 · 涉及心理危机或薪资纠纷将转人工渠道</div>
+      </div>
+    </div>
+
+    <div id="modal-mask" class="modal-mask" onclick="if(event.target===this)closeModal()" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal">
+        <div class="flex items-center justify-between px-6 py-4 border-b" style="border-color:var(--line)">
+          <h3 id="modalTitle" class="font-semibold text-base">提示</h3>
+          <button class="t-btn t-btn-sm" onclick="closeModal()" aria-label="关闭弹窗"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="modal-body px-6 py-6" id="modalBody"></div>
+        <div class="flex justify-end gap-3 px-6 py-4 border-t" style="border-color:var(--line)">
+          <button class="t-btn" onclick="closeModal()">取消</button>
+          <button class="t-btn t-btn-primary" id="modalOk" onclick="confirmModal()">确定</button>
+        </div>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+/* ===== 角色与落地页 ===== */
+const ROLE_INFO={
+  guest:['访','访客','home'],
+  student:['张','张明（学生）','student-dashboard'],
+  company:['星','星辰科技','company-dashboard'],
+  admin:['就','就业办管理员','admin-dashboard'],
+  sys:['系','系统管理员','sys-accounts']
+};
+
+/* ===== 路由：hash + hashchange ===== */
+function go(page){
+  if(!document.getElementById('page-'+page)) page='home';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(a=>a.classList.toggle('active',a.dataset.page===page));
+  history.replaceState(null,'','#'+page);
+  window.scrollTo(0,0);
+  document.getElementById('sidebar').classList.remove('open');
+  if(page==='admin-dashboard'||page==='admin-employment-analysis'||page==='admin-courses') buildCharts();
+}
+
+/* ===== 身份切换（按 data-roles 过滤侧栏） ===== */
+function switchRole(role){
+  document.getElementById('roleSwitch').value=role;
+  document.querySelectorAll('.nav-link').forEach(a=>{
+    a.style.display=(a.dataset.roles||'').split(' ').includes(role)?'':'none';
+  });
+  document.querySelectorAll('.side-group').forEach(g=>{
+    g.style.display=[...g.querySelectorAll('.nav-link')].some(a=>a.style.display!=='none')?'':'none';
+  });
+  const info=ROLE_INFO[role]||ROLE_INFO.guest;
+  document.getElementById('topAvatar').textContent=info[0];
+  document.getElementById('topName').textContent=info[1];
+  const fab=document.getElementById('aiFab');
+  if(fab)fab.style.display=role==='student'?'':'none';
+  go(info[2]);
+}
+
+/* ===== 移动端侧栏抽屉 ===== */
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');}
+
+/* ===== Tab：页面级作用域 ===== */
+function switchTab(btn,group){
+  const tabsEl=btn.closest('.tabs[data-group="'+group+'"]')||btn.closest('.tabs');
+  const scope=tabsEl.parentElement;
+  scope.querySelectorAll('.tabs > .tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  const target=btn.dataset.target;
+  scope.querySelectorAll(':scope > .tab-content').forEach(c=>{c.style.display=(c.id===target)?'block':'none';});
+}
+
+/* ===== 隐私档位单选 ===== */
+function pick(el){
+  el.parentElement.querySelectorAll('.choice-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+/* ===== Toast（aria-live 已声明） ===== */
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+/* ===== 弹窗：内容在页面 div 内，按钮显式绑定 onclick ===== */
+const MODALS={
+  reject:['驳回申请','请填写驳回理由：','<div class="fg"><label for="modalReason">驳回理由 <span class="req">*</span></label><textarea id="modalReason" placeholder="填写驳回理由"></textarea></div>','确认驳回'],
+  crawlsource:['新增抓取源','填写数据源信息（需通过合规校验后方可启用）','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>名称</label><input placeholder="数据源名称"></div><div class="fg"><label>类型</label><select><option>政府/公共服务</option><option>公开公告</option></select></div><div class="fg md:col-span-2"><label>URL</label><input placeholder="https://..."></div><div class="fg md:col-span-2"><label>解析规则</label><textarea placeholder="字段映射规则"></textarea></div></div>','保存'],
+  restore:['确认恢复','此操作将用所选备份覆盖当前数据，是否继续？','<div class="alert alert-warn">此操作将覆盖当前数据，请谨慎操作。</div>','确认恢复'],
+  addaccount:['新增账号','填写账号信息与角色','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>账号</label><input placeholder="登录账号"></div><div class="fg"><label>姓名</label><input placeholder="姓名"></div><div class="fg md:col-span-2"><label>角色</label><select><option>学生</option><option>企业</option><option>就业办管理员</option><option>系统管理员</option></select></div></div>','保存'],
+  /* ===== P11 简历编辑：教育经历 ===== */
+  eduAdd:['新增教育经历','填写一段教育经历（倒序展示，最新在最上）','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>学校 <span class="req">*</span></label><input placeholder="学校名称"></div><div class="fg"><label>专业 <span class="req">*</span></label><input placeholder="专业名称"></div><div class="fg"><label>学历 <span class="req">*</span></label><select><option>本科</option><option>硕士</option><option>博士</option><option>交换/交流</option></select></div><div class="fg"><label>在校时间段 <span class="req">*</span></label><input placeholder="如 2022.09 - 2026.06"></div><div class="fg md:col-span-2"><label>GPA / 排名（选填）</label><input placeholder="如 GPA 3.6/4.0 或 专业前 15%"></div></div>','保存'],
+  eduEdit:['编辑教育经历','修改该段教育经历','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>学校 <span class="req">*</span></label><input value="华东理工大学"></div><div class="fg"><label>专业 <span class="req">*</span></label><input value="计算机科学与技术"></div><div class="fg"><label>学历 <span class="req">*</span></label><select><option selected>本科</option><option>硕士</option><option>博士</option><option>交换/交流</option></select></div><div class="fg"><label>在校时间段 <span class="req">*</span></label><input value="2022.09 - 2026.06"></div><div class="fg md:col-span-2"><label>GPA / 排名（选填）</label><input value="GPA 3.6/4.0（专业前 15%）"></div></div>','保存'],
+  /* ===== P11 简历编辑：项目/实习 ===== */
+  projAdd:['新增项目/实习','填写项目或实习经历，将参与「经历相关度」语义打分','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>名称 <span class="req">*</span></label><input placeholder="项目名称或实习单位+岗位"></div><div class="fg"><label>类型 <span class="req">*</span></label><select><option>项目经历</option><option>实习经历</option></select></div><div class="fg"><label>角色</label><input placeholder="如 后端开发"></div><div class="fg"><label>时间段 <span class="req">*</span></label><input placeholder="如 2025.03 - 2025.06"></div><div class="fg md:col-span-2"><label>职责与成果 <span class="req">*</span></label><textarea placeholder="用 2–4 句话描述你做了什么、用了什么技术、取得了什么结果"></textarea></div><div class="fg md:col-span-2"><label>技术栈标签（选填）</label><input placeholder="用逗号分隔，如 Spring Boot, MySQL, Redis"></div></div>','保存'],
+  projEdit:['编辑项目/实习','修改该段项目或实习经历','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>名称 <span class="req">*</span></label><input value="校园二手交易平台"></div><div class="fg"><label>类型 <span class="req">*</span></label><select><option selected>项目经历</option><option>实习经历</option></select></div><div class="fg"><label>角色</label><input value="后端开发"></div><div class="fg"><label>时间段 <span class="req">*</span></label><input value="2025.03 - 2025.06"></div><div class="fg md:col-span-2"><label>职责与成果 <span class="req">*</span></label><textarea>基于 Spring Boot 实现商品发布、订单管理与消息通知模块。</textarea></div><div class="fg md:col-span-2"><label>技术栈标签（选填）</label><input value="Spring Boot, MySQL, Redis"></div></div>','保存'],
+  /* ===== P11 简历编辑：作品集 ===== */
+  workAdd:['新增作品','填写作品名称与链接，支持 GitHub、博客、在线演示等','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg md:col-span-2"><label>作品名称 <span class="req">*</span></label><input placeholder="作品名称"></div><div class="fg md:col-span-2"><label>链接 <span class="req">*</span></label><input placeholder="https://..."></div><div class="fg md:col-span-2"><label>简介（选填）</label><textarea placeholder="一句话介绍该作品"></textarea></div></div>','保存'],
+  workEdit:['编辑作品','修改作品信息','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg md:col-span-2"><label>作品名称 <span class="req">*</span></label><input value="校园二手交易平台"></div><div class="fg md:col-span-2"><label>链接 <span class="req">*</span></label><input value="https://github.com/zhangming/campus-market"></div><div class="fg md:col-span-2"><label>简介（选填）</label><textarea>Spring Boot + Vue 的校园二手交易系统，Star 120+</textarea></div></div>','保存'],
+  /* ===== P11 简历编辑：附件上传 ===== */
+  fileUpload:['上传简历附件','支持 PDF / Word，单个文件 ≤ 5MB；上传后自动尝试解析并回填结构化字段','<div class="text-center p-6 border border-dashed rounded-lg clickable" style="border-color:var(--line);color:var(--muted)">点击选择文件或拖拽到此处（演示环境不会真实上传）</div><div class="alert alert-info mt-4">解析结果需人工确认后才生效，原文档将保留用于附件预览与下载。</div>','开始上传'],
+  /* ===== P46 历届就业数据 ===== */
+  importBatch:['批量导入就业去向','上传 Excel/CSV 文件，系统将按「毕业年份+学号」去重覆盖更新，校验失败行输出行级错误报告','<div class="text-center p-6 border border-dashed rounded-lg clickable" style="border-color:var(--line);color:var(--muted)">点击选择 Excel/CSV 文件（演示环境不会真实上传）</div><div class="alert alert-info mt-4">导入完成后可在「导入历史」查看结果：成功数、失败数与失败原因（行号+原因）。</div>','开始导入'],
+  recordAdd:['手工补录就业去向','填写单条就业去向记录（字段与导入模板一致）','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>毕业年份 <span class="req">*</span></label><input placeholder="如 2025"></div><div class="fg"><label>学号 <span class="req">*</span></label><input placeholder="完整学号"></div><div class="fg"><label>姓名 <span class="req">*</span></label><input placeholder="真实姓名"></div><div class="fg"><label>学院 <span class="req">*</span></label><select><option>信息科学与工程学院</option><option>经济与管理学院</option><option>机械与动力工程学院</option></select></div><div class="fg"><label>专业 <span class="req">*</span></label><input placeholder="专业名称"></div><div class="fg"><label>学历 <span class="req">*</span></label><select><option>本科</option><option>硕士</option><option>博士</option></select></div><div class="fg"><label>去向类型 <span class="req">*</span></label><select><option>就业</option><option>升学</option><option>出国</option><option>自由职业</option><option>待就业</option></select></div><div class="fg"><label>就业单位</label><input placeholder="去向类型为就业时必填"></div><div class="fg"><label>岗位名称</label><input placeholder="岗位名称"></div><div class="fg"><label>城市</label><input placeholder="工作城市"></div><div class="fg"><label>行业（统一行业字典）</label><select><option>互联网/软件</option><option>金融科技</option><option>智能制造</option><option>教育/公共服务</option><option>其他</option></select></div><div class="fg"><label>单位性质</label><select><option>民营企业</option><option>国有企业</option><option>外企/合资</option><option>公务员/事业单位</option><option>其他</option></select></div><div class="fg"><label>薪资区间（选填）</label><input placeholder="如 12-18K"></div></div>','保存'],
+  /* ===== P48 趋势报告 ===== */
+  reportGenerate:['一键生成趋势报告','选择覆盖范围，系统自动计算统计快照并生成 AI 摘要草稿','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>报告标题 <span class="req">*</span></label><input placeholder="如 2025-2026 学年就业趋势报告"></div><div class="fg"><label>覆盖毕业年份 <span class="req">*</span></label><input placeholder="如 2021~2025"></div><div class="fg md:col-span-2"><label>覆盖专业</label><select><option>全部专业</option><option>计算机类</option><option>电子类</option><option>机械类</option></select></div><div class="fg md:col-span-2"><label>AI 摘要</label><div class="alert alert-info">生成草稿时将自动产出趋势解读与行业建议摘要（AI 服务不可用时降级为纯统计版）。</div></div></div>','生成草稿'],
+  /* ===== P41a 学生画像：指导记录 ===== */
+  guidanceAdd:['添加指导记录','记录就业办对学生的一次指导/跟进（与学生端求职指导记录互通，全程留痕）','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>方式 <span class="req">*</span></label><select><option>线下面谈</option><option>电话</option><option>线上会议</option><option>站内消息</option></select></div><div class="fg"><label>时间 <span class="req">*</span></label><input placeholder="如 2026-12-25"></div><div class="fg md:col-span-2"><label>指导内容 <span class="req">*</span></label><textarea placeholder="沟通要点、建议等"></textarea></div><div class="fg md:col-span-2"><label>下一步计划</label><input placeholder="如 两周内完善 Redis 实践并更新简历"></div></div>','保存记录'],
+  /* ===== P49 课程管理（v1.4） ===== */
+  courseAdd:['新增课程','填写课程信息，支持按学院/专业/年级定向发布','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>课程标题 <span class="req">*</span></label><input placeholder="课程标题"></div><div class="fg"><label>课程类型 <span class="req">*</span></label><select><option>简历面试</option><option>求职技巧</option><option>行业认知</option><option>技能提升</option><option>心理调适</option></select></div><div class="fg"><label>讲师</label><input placeholder="讲师姓名"></div><div class="fg"><label>课程形式</label><select><option>线上资源</option><option>线下课程</option><option>直播</option></select></div><div class="fg md:col-span-2"><label>简介</label><textarea placeholder="课程内容简介"></textarea></div><div class="fg md:col-span-2"><label>资源链接 / 附件</label><input placeholder="https://... 或上传附件（演示环境不真实上传）"></div><div class="fg"><label>定向范围</label><select><option>全体学生</option><option>指定学院</option><option>指定专业</option><option>指定年级</option></select></div><div class="fg"><label>限额 / 截止时间</label><input placeholder="如 30 人 / 2026-12-31（报名类课程）"></div></div>','保存并发布'],
+  courseCat:['课程分类字典','维护课程类型，课程中心筛选与兴趣统计共用','<div style="overflow-x:auto"><table><thead><tr><th>分类</th><th>关联课程</th><th>状态</th><th>操作</th></tr></thead><tbody><tr><td>简历面试</td><td>3</td><td><span class="tag tag-ok">启用</span></td><td><button class="t-btn t-btn-sm" onclick="toast(\'已停用\')">停用</button></td></tr><tr><td>求职技巧</td><td>2</td><td><span class="tag tag-ok">启用</span></td><td><button class="t-btn t-btn-sm" onclick="toast(\'已停用\')">停用</button></td></tr><tr><td>行业认知</td><td>2</td><td><span class="tag tag-ok">启用</span></td><td><button class="t-btn t-btn-sm" onclick="toast(\'已停用\')">停用</button></td></tr><tr><td>技能提升</td><td>1</td><td><span class="tag tag-ok">启用</span></td><td><button class="t-btn t-btn-sm" onclick="toast(\'已停用\')">停用</button></td></tr><tr><td>心理调适</td><td>1</td><td><span class="tag">停用</span></td><td><button class="t-btn t-btn-sm" onclick="toast(\'已启用\')">启用</button></td></tr></tbody></table></div><div class="fg mt-4"><label>新增分类</label><input placeholder="分类名称"></div>','保存'],
+  /* ===== P42a 企业画像：合作备注 ===== */
+  coopNote:['添加合作备注','记录与企业的一次合作对接情况（全程留痕）','<div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="fg"><label>事项 <span class="req">*</span></label><input placeholder="如 秋季校招合作洽谈"></div><div class="fg"><label>对接人</label><input placeholder="企业对接人"></div><div class="fg md:col-span-2"><label>备注内容 <span class="req">*</span></label><textarea placeholder="洽谈要点、结论等"></textarea></div><div class="fg md:col-span-2"><label>下一步计划</label><input placeholder="如 12 月底确认宣讲会档期"></div></div>','保存备注']
+};
+function openModal(kind){
+  const m=MODALS[kind]||MODALS.reject;
+  document.getElementById('modalTitle').textContent=m[0];
+  document.getElementById('modalBody').innerHTML='<p class="text-sm mb-4" style="color:var(--muted)">'+m[1]+'</p>'+m[2];
+  document.getElementById('modalOk').textContent=m[3];
+  document.getElementById('modal-mask').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-mask').classList.remove('open');}
+function confirmModal(){closeModal();toast('操作成功');}
+
+/* ===== 侧滑抽屉：个体档案/企业档案 ===== */
+function openDrawer(id){
+  document.getElementById('drawer-mask').classList.add('open');
+  document.querySelectorAll('.drawer').forEach(d=>d.classList.remove('open'));
+  document.getElementById(id).classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('drawer-mask').classList.remove('open');
+  document.querySelectorAll('.drawer').forEach(d=>d.classList.remove('open'));
+}
+/* ===== 画像与 P47 分析互通跳转 ===== */
+function gotoCompPortrait(){
+  closeDrawer();
+  openDrawer('drawerCompProfile');
+}
+/* ===== AI 就业助手（v1.4，仅学生） ===== */
+function openAI(){openDrawer('drawerAI');}
+function newAIChat(){
+  document.getElementById('aiMessages').innerHTML='';
+  toast('已新建会话，上下文已清空');
+}
+function quickAsk(q){document.getElementById('aiInput').value=q;sendAI();}
+function sendAI(){
+  const input=document.getElementById('aiInput');
+  const v=(input.value||'').trim();
+  if(!v){toast('请输入问题');input.focus();return;}
+  const box=document.getElementById('aiMessages');
+  const u=document.createElement('div');
+  u.className='ai-msg ai-msg-user';u.textContent=v;
+  box.appendChild(u);
+  const a=document.createElement('div');
+  a.className='ai-msg';
+  a.innerHTML='<p class="text-sm">（演示回复）结合你的简历、求职意向与平台数据：建议优先补齐目标岗位需求 Top 5 技能中的缺口项，可先学习课程中心「Redis 与分布式缓存实战」；投递策略上，你的匹配度 85% 以上岗位回复率更高。</p><div class="flex flex-wrap gap-2 mt-2"><span class="tag">来源：你的简历</span><span class="tag">来源：岗位库</span><span class="tag">来源：课程中心</span></div><p class="text-xs mt-2" style="color:var(--muted)">AI 生成内容仅供参考，不构成录用或承诺依据。</p>';
+  box.appendChild(a);
+  input.value='';
+  box.scrollTop=box.scrollHeight;
+}
+function addInterest(sel){
+  const v=sel.value;
+  if(!v){return;}
+  const box=document.getElementById('interestTags');
+  if([...box.querySelectorAll('span.tag')].some(t=>t.textContent.replace('×','').trim()===v)){toast('该兴趣类型已存在');sel.value='';return;}
+  const s=document.createElement('span');
+  s.className='tag tag-brand';
+  s.innerHTML=v+' <button class="tag-x" onclick="this.parentNode.remove();toast(\'已移除兴趣标签（留痕）\')" aria-label="移除标签">×</button>';
+  box.insertBefore(s,sel);
+  sel.value='';
+  toast('兴趣标签已添加：'+v+'（计入兴趣统计）');
+}
+function gotoCompHistory(){
+  closeDrawer();
+  go('admin-employment-analysis');
+  const b=document.querySelector('.tabs .tab[data-target="ana-company"]');
+  if(b)b.click();
+}
+function gotoInSchoolList(){
+  closeDrawer();
+  go('admin-students');
+  const b=document.querySelector('#page-admin-students .tab[data-target="as-ok"]');
+  if(b)b.click();
+}
+
+/* ===== P11 简历编辑：标签增删 ===== */
+function addSkill(){
+  const input=document.getElementById('skillInput');
+  const v=(input.value||'').trim();
+  if(!v){toast('请输入技能名称');input.focus();return;}
+  const level=document.getElementById('skillLevel').value;
+  const box=document.querySelector('#rs-skill .flex.flex-wrap');
+  if([...box.querySelectorAll('span.tag')].some(t=>t.textContent.replace('×','').trim()===v)){toast('该技能已存在');return;}
+  const s=document.createElement('span');
+  s.className='tag tag-brand';
+  s.innerHTML=v+' <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除技能 '+v+'">×</button>';
+  box.insertBefore(s,box.firstChild);
+  input.value='';
+  toast('技能已添加：'+v+'（'+level+'）');
+}
+function addIntentIndustry(){
+  const sel=document.getElementById('intentIndustry');
+  const v=sel.value;
+  if(!v){toast('请选择要添加的行业');return;}
+  const box=sel.parentNode;
+  if([...box.querySelectorAll('span.tag')].some(t=>t.textContent.replace('×','').trim()===v)){toast('该行业已添加');return;}
+  if(box.querySelectorAll('span.tag').length>=3){toast('最多添加 3 个行业');return;}
+  const s=document.createElement('span');
+  s.className='tag tag-brand';
+  s.innerHTML=v+' <button class="tag-x" onclick="this.parentNode.remove()" aria-label="移除行业 '+v+'">×</button>';
+  box.insertBefore(s,sel);
+  sel.value='';
+  toast('行业已添加：'+v);
+}
+
+/* ===== 主题切换：class dark + 图表重绘 ===== */
+function toggleTheme(){
+  const root=document.documentElement;
+  const dark=root.classList.toggle('dark');
+  document.getElementById('themeLabel').textContent=dark?'切换浅色':'切换深色';
+  window.dispatchEvent(new Event('widget:themechange'));
+  toast(dark?'已切换到深色主题':'已切换到浅色主题');
+}
+
+/* ===== 权重滑块实时求和 ===== */
+function onWeight(input){
+  document.getElementById('wv-'+input.dataset.idx).textContent=input.value+'%';
+  const sum=[...document.querySelectorAll('.wrange')].reduce((a,x)=>a+Number(x.value),0);
+  const s=document.getElementById('wsum');
+  if(s){s.textContent=sum+'%';s.style.color=sum===100?'var(--ok)':'var(--danger)';}
+}
+
+/* ===== Chart.js：隐藏 span 读 computed color，主题变化时重建 ===== */
+let charts=[];
+function readVar(name){
+  const s=document.createElement('span');
+  s.style.color='var('+name+')';s.style.display='none';
+  document.body.appendChild(s);
+  const v=getComputedStyle(s).color;
+  s.remove();return v;
+}
+function buildCharts(){
+  charts.forEach(c=>c.destroy());
+  charts=[];
+  if(typeof Chart==='undefined'){
+    document.querySelectorAll('.chart-box').forEach(e=>e.style.display='none');
+    document.querySelectorAll('.chart-fallback').forEach(e=>e.style.display='block');
+    return;
+  }
+  document.querySelectorAll('.chart-box').forEach(e=>e.style.display='block');
+  document.querySelectorAll('.chart-fallback').forEach(e=>e.style.display='none');
+  const tick=readVar('--muted'),grid=readVar('--line');
+  const trend=document.getElementById('chartTrend');
+  const match=document.getElementById('chartMatch');
+  if(trend){
+    charts.push(new Chart(trend,{
+      type:'bar',
+      data:{labels:['周一','周二','周三','周四','周五','周六','周日'],datasets:[{label:'投递量',data:[60,80,55,95,70,110,130],backgroundColor:readVar('--brand'),borderColor:readVar('--brand')}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:tick},grid:{color:grid}},y:{beginAtZero:true,ticks:{color:tick},grid:{color:grid}}}}
+    }));
+  }
+  if(match){
+    charts.push(new Chart(match,{
+      type:'doughnut',
+      data:{labels:['90-100%','80-89%','70-79%','60-69%','<60%'],datasets:[{data:[62,118,205,143,48],backgroundColor:[readVar('--brand'),readVar('--brand-2'),readVar('--cta'),readVar('--ok'),readVar('--danger')]}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+    }));
+  }
+  const ind=document.getElementById('chartIndustry');
+  if(ind){
+    charts.push(new Chart(ind,{
+      type:'doughnut',
+      data:{labels:['互联网/软件','金融科技','国企/事业单位','制造业','其他'],datasets:[{data:[38,18,15,12,17],backgroundColor:[readVar('--brand'),readVar('--ok'),readVar('--warn'),readVar('--brand-2'),readVar('--line')],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+    }));
+  }
+  const ty=document.getElementById('chartTrendYear');
+  if(ty){
+    charts.push(new Chart(ty,{
+      type:'line',
+      data:{labels:['2021届','2022届','2023届','2024届','2025届'],datasets:[
+        {label:'就业率',data:[91.2,92.5,93.1,93.9,95.2],borderColor:readVar('--brand'),backgroundColor:readVar('--brand'),tension:.35,pointRadius:3},
+        {label:'升学率',data:[22.8,24.1,26.0,26.5,28.6],borderColor:readVar('--ok'),backgroundColor:readVar('--ok'),tension:.35,pointRadius:3}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tick,boxWidth:10}}},scales:{x:{ticks:{color:tick},grid:{color:grid}},y:{beginAtZero:false,min:15,max:100,ticks:{color:tick},grid:{color:grid}}}}
+    }));
+  }
+  const radar=document.getElementById('chartStuRadar');
+  if(radar){
+    charts.push(new Chart(radar,{
+      type:'radar',
+      data:{labels:['编程语言','框架/工具','数据库','分布式/中间件','工程实践','沟通协作'],datasets:[
+        {label:'本人',data:[90,88,75,45,70,80],borderColor:readVar('--brand'),backgroundColor:readVar('--brand')+'33',pointBackgroundColor:readVar('--brand')},
+        {label:'同专业同年级均值',data:[72,64,58,40,52,68],borderColor:readVar('--ok'),backgroundColor:'transparent',pointBackgroundColor:readVar('--ok'),borderDash:[5,4]}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tick,boxWidth:10}}},scales:{r:{beginAtZero:true,max:100,ticks:{display:false},grid:{color:grid},pointLabels:{color:tick,font:{size:11}}}}}
+    }));
+  }
+  const courseInt=document.getElementById('chartCourseInt');
+  if(courseInt){
+    charts.push(new Chart(courseInt,{
+      type:'bar',
+      data:{labels:['技能提升','简历面试','行业认知','求职技巧','心理调适'],datasets:[
+        {label:'行为埋点热度',data:[88,76,58,62,30],backgroundColor:readVar('--brand')},
+        {label:'显式标签热度',data:[64,71,45,52,24],backgroundColor:readVar('--brand-2')}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tick,boxWidth:10}}},scales:{x:{ticks:{color:tick},grid:{color:grid}},y:{beginAtZero:true,ticks:{color:tick},grid:{color:grid}}}}
+    }));
+  }
+}
+function paintCharts(){buildCharts();}
+window.addEventListener('widget:themechange',paintCharts);
+
+/* ===== 启动：hashchange 监听 + 加载时触发一次 ===== */
+window.addEventListener('hashchange',()=>{
+  const h=location.hash.replace('#','');
+  if(h) go(h);
+});
+(function init(){
+  const h=location.hash.replace('#','');
+  switchRole('guest');
+  go(h||'home');
+  buildCharts();
+})();
+</script>
+</body>
+</html>

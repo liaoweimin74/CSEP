@@ -1,0 +1,135 @@
+import { ApiProperty } from '@nestjs/swagger';
+import type { AccountStatus } from '@prisma/client';
+import {
+  IsEmail,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+
+/** 学历枚举（EducationLevel 中不含 ANY——ANY 仅用于岗位要求） */
+export const STUDENT_EDUCATION_LEVELS = ['ASSOCIATE', 'BACHELOR', 'MASTER', 'DOCTORATE'] as const;
+
+/** 审核列表允许筛选的账号状态 */
+export const STUDENT_REVIEW_STATUSES: AccountStatus[] = [
+  'PENDING_REVIEW',
+  'ACTIVE',
+  'REJECTED',
+  'DISABLED',
+];
+
+export class SendRegisterCodeDto {
+  @ApiProperty({ description: '学号（注册后作为登录账号，不可修改）', example: '2023123456' })
+  @IsString()
+  @Matches(/^[A-Za-z0-9]{6,32}$/, { message: '学号须为 6-32 位字母或数字' })
+  studentNo!: string;
+
+  @ApiProperty({
+    description: '校内邮箱（以 .edu.cn 结尾，可用环境变量 CAMPUS_EMAIL_SUFFIX 调整）',
+    example: 'zhangming@university.edu.cn',
+  })
+  @IsEmail({}, { message: '邮箱格式不正确' })
+  @MaxLength(255)
+  email!: string;
+}
+
+export class StudentRegisterDto {
+  @ApiProperty({ description: '学号（注册后作为登录账号，不可修改）', example: '2023123456' })
+  @IsString()
+  @Matches(/^[A-Za-z0-9]{6,32}$/, { message: '学号须为 6-32 位字母或数字' })
+  studentNo!: string;
+
+  @ApiProperty({ description: '真实姓名', example: '张明' })
+  @IsString()
+  @IsNotEmpty({ message: '请输入姓名' })
+  @MaxLength(64)
+  name!: string;
+
+  @ApiProperty({
+    description: '校内邮箱（以 .edu.cn 结尾）',
+    example: 'zhangming@university.edu.cn',
+  })
+  @IsEmail({}, { message: '邮箱格式不正确' })
+  @MaxLength(255)
+  email!: string;
+
+  @ApiProperty({ description: '邮箱验证码（6 位数字，10 分钟内有效）', example: '123456' })
+  @IsString()
+  @Matches(/^\d{6}$/, { message: '验证码须为 6 位数字' })
+  code!: string;
+
+  @ApiProperty({ description: '专业', example: '计算机科学与技术' })
+  @IsString()
+  @IsNotEmpty({ message: '请输入专业' })
+  @MaxLength(120)
+  major!: string;
+
+  @ApiProperty({ description: '学历', enum: STUDENT_EDUCATION_LEVELS, example: 'BACHELOR' })
+  @IsIn(STUDENT_EDUCATION_LEVELS as unknown as string[], { message: '学历取值不正确' })
+  degree!: (typeof STUDENT_EDUCATION_LEVELS)[number];
+
+  @ApiProperty({ description: '入学年份', example: 2022 })
+  @IsInt()
+  @Min(2000, { message: '入学年份不正确' })
+  @Max(2100, { message: '入学年份不正确' })
+  enrollmentYear!: number;
+
+  @ApiProperty({ description: '毕业年份（须晚于入学年份）', example: 2026 })
+  @IsInt()
+  @Min(2000, { message: '毕业年份不正确' })
+  @Max(2100, { message: '毕业年份不正确' })
+  graduationYear!: number;
+
+  @ApiProperty({ description: '登录密码（至少 8 位，须同时包含字母和数字）' })
+  @IsString()
+  @Matches(/^(?=.*[A-Za-z])(?=.*\d).{8,128}$/, {
+    message: '密码须至少 8 位且同时包含字母和数字',
+  })
+  password!: string;
+}
+
+export class StudentReviewQueryDto {
+  @ApiProperty({
+    description: '按账号状态筛选（默认待审核）',
+    enum: STUDENT_REVIEW_STATUSES,
+    example: 'PENDING_REVIEW',
+  })
+  @IsIn(STUDENT_REVIEW_STATUSES as unknown as string[], { message: '状态筛选取值不正确' })
+  status!: AccountStatus;
+
+  @ApiProperty({ description: '关键字（学号 / 姓名 / 邮箱模糊匹配）', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  keyword?: string;
+
+  @ApiProperty({ description: '页码（从 1 开始）', example: 1 })
+  @IsInt()
+  @Min(1)
+  page = 1;
+
+  @ApiProperty({ description: '每页条数（1-100）', example: 10 })
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize = 10;
+}
+
+export class RejectStudentDto {
+  @ApiProperty({
+    description: '驳回理由（学生修改后可重新提交）',
+    example: '学籍信息核验未通过，请核对学号',
+  })
+  @IsString()
+  @IsNotEmpty({ message: '请填写驳回理由' })
+  @MinLength(2, { message: '驳回理由至少 2 个字符' })
+  @MaxLength(500)
+  reason!: string;
+}

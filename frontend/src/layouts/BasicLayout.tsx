@@ -1,0 +1,341 @@
+import { useState } from "react";
+import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag } from "antd";
+import type { ItemType as MenuItemType } from "antd/es/menu/interface";
+import {
+  BellOutlined,
+  BankOutlined,
+  DashboardOutlined,
+  FileDoneOutlined,
+  LockOutlined,
+  ReadOutlined,
+  HomeOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  SearchOutlined,
+  SlidersOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuthStore } from "../stores/auth";
+import { ROLE_LABELS } from "../auth/roles";
+import type { Role } from "../auth/roles";
+
+const { Header, Sider, Content } = Layout;
+
+interface NavItem {
+  key: string;
+  icon?: React.ReactNode;
+  label: React.ReactNode;
+  roles?: Role[]; // 不填 = 所有登录用户可见
+}
+
+/**
+ * Prototype shell: floating rounded sidebar + top bar, brand #0369A1.
+ * Nav groups mirror prototype/index.html; role-based filtering uses auth store (T03).
+ */
+const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: NavItem[] }> = [
+  {
+    key: "public",
+    type: "group",
+    label: "公共",
+    children: [
+      { key: "/", icon: <HomeOutlined />, label: <Link to="/">首页</Link> },
+      {
+        key: "/jobs",
+        icon: <SearchOutlined />,
+        label: <Link to="/jobs">岗位库</Link>,
+      },
+    ],
+  },
+  {
+    key: "student",
+    type: "group",
+    label: "学生中心",
+    children: [
+      {
+        key: "/student/dashboard",
+        icon: <DashboardOutlined />,
+        label: <Link to="/student/dashboard">工作台</Link>,
+        roles: ["STUDENT"],
+      },
+      {
+        key: "/student/jobs",
+        icon: <SearchOutlined />,
+        label: <Link to="/student/jobs">推荐岗位</Link>,
+        roles: ["STUDENT"],
+      },
+      {
+        key: "/student/applications",
+        icon: <FileDoneOutlined />,
+        label: <Link to="/student/applications">投递管理</Link>,
+        roles: ["STUDENT"],
+      },
+      {
+        key: "/student/resume",
+        icon: <ReadOutlined />,
+        label: <Link to="/student/resume">简历编辑</Link>,
+        roles: ["STUDENT"],
+      },
+      {
+        key: "/student/privacy",
+        icon: <LockOutlined />,
+        label: <Link to="/student/privacy">隐私设置</Link>,
+        roles: ["STUDENT"],
+      },
+    ],
+  },
+  {
+    key: "company",
+    type: "group",
+    label: "企业中心",
+    children: [
+      {
+        key: "/company/dashboard",
+        icon: <BankOutlined />,
+        label: <Link to="/company/dashboard">企业工作台</Link>,
+        roles: ["ENTERPRISE"],
+      },
+      {
+        key: "/company/profile",
+        icon: <BankOutlined />,
+        label: <Link to="/company/profile">企业资料</Link>,
+        roles: ["ENTERPRISE"],
+      },
+      {
+        key: "/company/students",
+        icon: <UserOutlined />,
+        label: <Link to="/company/students">推荐学生</Link>,
+        roles: ["ENTERPRISE"],
+      },
+      {
+        key: "/company/applications",
+        icon: <TeamOutlined />,
+        label: <Link to="/company/applications">候选人管理</Link>,
+        roles: ["ENTERPRISE"],
+      },
+      {
+        key: "/company/jobs",
+        icon: <BankOutlined />,
+        label: <Link to="/company/jobs">岗位管理</Link>,
+        roles: ["ENTERPRISE"],
+      },
+      {
+        key: "/company/jobs/publish",
+        icon: <BankOutlined />,
+        label: <Link to="/company/jobs/publish">岗位发布</Link>,
+        roles: ["ENTERPRISE"],
+      },
+    ],
+  },
+  {
+    key: "admin",
+    type: "group",
+    label: "就业办后台",
+    children: [
+      {
+        key: "/admin/dashboard",
+        icon: <DashboardOutlined />,
+        label: <Link to="/admin/dashboard">数据看板</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+      {
+        key: "/admin/students",
+        icon: <UserOutlined />,
+        label: <Link to="/admin/students">学生审核</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+      {
+        key: "/admin/companies",
+        icon: <BankOutlined />,
+        label: <Link to="/admin/companies">企业审核</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+      {
+        key: "/admin/jobs",
+        icon: <ReadOutlined />,
+        label: <Link to="/admin/jobs">岗位审核</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+      {
+        key: "/admin/weights",
+        icon: <SlidersOutlined />,
+        label: <Link to="/admin/weights">匹配权重</Link>,
+        roles: ["EMPLOYMENT_ADMIN"],
+      },
+    ],
+  },
+  {
+    key: "sys",
+    type: "group",
+    label: "系统管理",
+    children: [
+      {
+        key: "/sys/accounts",
+        icon: <UserOutlined />,
+        label: <Link to="/sys/accounts">账号权限</Link>,
+        roles: ["SYSTEM_ADMIN"],
+      },
+    ],
+  },
+];
+
+const TITLE_BY_PATH: Record<string, string> = {
+  "/": "首页",
+  "/login": "账号登录",
+  "/jobs": "岗位库",
+  "/student/dashboard": "学生工作台",
+  "/student/jobs": "推荐岗位",
+  "/student/applications": "投递管理",
+  "/student/resume": "简历编辑",
+  "/student/privacy": "隐私设置",
+  "/company/dashboard": "企业工作台",
+  "/company/profile": "企业资料",
+  "/company/students": "推荐学生",
+  "/company/applications": "候选人管理",
+  "/company/jobs": "岗位管理",
+  "/company/jobs/publish": "发布岗位",
+  "/admin/dashboard": "就业办数据看板",
+  "/admin/students": "学生审核",
+  "/admin/companies": "企业审核",
+  "/admin/jobs": "岗位审核",
+  "/admin/weights": "匹配权重配置",
+  "/sys/accounts": "账号权限",
+};
+
+/** 按当前用户角色过滤导航组（组内无可见项时整组隐藏） */
+function filterByRole(
+  items: typeof NAV_ITEMS,
+  role: Role | undefined,
+): typeof NAV_ITEMS {
+  if (!role) {
+    // 未登录：只保留不带 roles 限制的项
+    return items
+      .map((g) => ({ ...g, children: g.children.filter((c) => !c.roles) }))
+      .filter((g) => g.children.length > 0);
+  }
+  return items
+    .map((g) => ({ ...g, children: g.children.filter((c) => !c.roles || c.roles.includes(role)) }))
+    .filter((g) => g.children.length > 0);
+}
+
+export function BasicLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const clear = useAuthStore((s) => s.clear);
+
+  const visibleItems = filterByRole(NAV_ITEMS, user?.role);
+
+  const logout = () => {
+    // 预留：服务端注销（吊销 refresh token）在后续任务接入；当前仅清本地登录态
+    clear();
+    navigate("/login", { replace: true });
+  };
+
+  return (
+    <Layout style={{ minHeight: "100vh", background: "#f8fafc", padding: 12, gap: 12 }}>
+      <Layout style={{ background: "transparent", gap: 12, flex: 1 }}>
+        <Sider
+          collapsible
+          collapsed={collapsed}
+          onCollapse={setCollapsed}
+          theme="light"
+          width={228}
+          style={{
+            background: "#fff",
+            borderRadius: 12,
+            border: "1px solid #e2e8f0",
+            overflow: "auto",
+            height: "calc(100vh - 24px)",
+            position: "sticky",
+            top: 12,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "16px 12px",
+              fontWeight: 600,
+              fontSize: 15,
+              color: "#0c4a6e",
+            }}
+          >
+            <ReadOutlined style={{ color: "#0369a1", fontSize: 20 }} />
+            {!collapsed && <span>学生就业平台</span>}
+          </div>
+          <Menu
+            mode="inline"
+            items={visibleItems as unknown as MenuItemType[]}
+            defaultSelectedKeys={[location.pathname]}
+            selectedKeys={[location.pathname]}
+            style={{ borderInlineEnd: "none" }}
+          />
+        </Sider>
+
+        <Content style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
+          <Header
+            style={{
+              background: "#fff",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              height: 56,
+              paddingInline: 16,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <MenuOutlined
+                style={{ fontSize: 16, cursor: "pointer" }}
+                onClick={() => setCollapsed(!collapsed)}
+              />
+              <span style={{ fontWeight: 600, color: "#0c4a6e" }}>
+                {TITLE_BY_PATH[location.pathname] ??
+                  (location.pathname.startsWith("/jobs/") ? "岗位详情" : "学生就业平台")}
+              </span>
+            </div>
+
+            {user ? (
+              <Space>
+                <Tag color="blue">{ROLE_LABELS[user.role]}</Tag>
+                <Dropdown
+                  menu={{
+                    items: [
+                      {
+                        key: "logout",
+                        icon: <LogoutOutlined />,
+                        label: "退出登录",
+                        onClick: logout,
+                      },
+                    ],
+                  }}
+                >
+                  <Space style={{ cursor: "pointer" }}>
+                    <Avatar size="small" icon={<UserOutlined />} />
+                    <span style={{ color: "#334155" }}>{user.name}</span>
+                  </Space>
+                </Dropdown>
+              </Space>
+            ) : (
+              <Space>
+                <BellOutlined style={{ fontSize: 16, color: "#475569" }} />
+                <Button type="primary" size="small" onClick={() => navigate("/login")}>
+                  登录
+                </Button>
+              </Space>
+            )}
+          </Header>
+
+          <div style={{ padding: "16px 4px", flex: 1 }}>
+            <Outlet />
+          </div>
+        </Content>
+      </Layout>
+    </Layout>
+  );
+}

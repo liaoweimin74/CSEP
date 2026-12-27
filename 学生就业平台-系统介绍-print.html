@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>学生就业平台 · 系统介绍</title><style>
+@page { size: A4; margin: 18mm 16mm 16mm 16mm; }
+* { box-sizing: border-box; }
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  font-size: 10.5pt; line-height: 1.75; color: #1f2937; margin: 0;
+}
+h1 {
+  font-size: 22pt; text-align: center; color: #0f2b5b;
+  margin: 6pt 0 4pt; letter-spacing: 1pt;
+}
+h2 {
+  font-size: 15pt; color: #0f2b5b; margin: 18pt 0 8pt;
+  padding: 6pt 10pt 6pt 0; border-bottom: 2pt solid #1d4ed8;
+  page-break-after: avoid; break-after: avoid;
+}
+h2 .secnum {
+  display: inline-block; background: #1d4ed8; color: #fff;
+  font-size: 11pt; line-height: 1; padding: 5pt 8pt; margin-right: 8pt;
+  border-radius: 3pt; vertical-align: 1pt;
+}
+h3 { font-size: 12.5pt; color: #1e3a8a; margin: 12pt 0 6pt; page-break-after: avoid; }
+h4 { font-size: 11pt; color: #1e3a8a; margin: 10pt 0 4pt; page-break-after: avoid; }
+p { margin: 5pt 0; text-align: justify; }
+strong { color: #0f2b5b; }
+code { font-family: Consolas, monospace; background: #f1f5f9; padding: 0 3pt; border-radius: 2pt; font-size: 9.5pt; }
+.meta {
+  background: #eff6ff; border-left: 3pt solid #1d4ed8; border-radius: 0 4pt 4pt 0;
+  padding: 7pt 10pt; margin: 8pt 0; font-size: 9.5pt; color: #334155;
+}
+.hr { border-top: 0.5pt solid #cbd5e1; margin: 14pt 0; }
+table {
+  width: 100%; border-collapse: collapse; margin: 8pt 0;
+  font-size: 9.5pt; page-break-inside: auto;
+}
+th {
+  background: #1d4ed8; color: #fff; font-weight: 600;
+  padding: 5pt 7pt; text-align: left; border: 0.5pt solid #1d4ed8;
+}
+td { padding: 5pt 7pt; border: 0.5pt solid #cbd5e1; vertical-align: top; }
+tbody tr:nth-child(even) { background: #f8fafc; }
+tr { page-break-inside: avoid; }
+ul, ol { margin: 5pt 0 5pt 0; padding-left: 20pt; }
+li { margin: 3pt 0; }
+figure { margin: 10pt 0 14pt; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+figure img {
+  max-width: 92%; max-height: 160mm;
+  border: 0.5pt solid #cbd5e1; border-radius: 4pt;
+  box-shadow: 0 1pt 3pt rgba(15,43,91,.12);
+}
+figcaption { font-size: 9pt; color: #64748b; margin-top: 4pt; }
+img { page-break-inside: avoid; }
+</style></head>
+<body>
+<h1>学生就业平台 · 系统介绍</h1>
+<div class="meta">面向客户/评审的系统介绍文档<br>版本：v1.4 ｜ 日期：2026-12-25 ｜ 配图 23 张（高保真原型实测截图，存放于「系统介绍-截图」文件夹）</div>
+<div class="hr"></div>
+<h2><span class="secnum">1</span>系统的建设目标</h2>
+<p>高校毕业生就业是学校人才培养质量的"出口检验"，也是就业办的核心业务。当前普遍存在四类问题：<strong>学生求职信息分散、能力与岗位需求错配、就业办数据支撑不足、指导难以覆盖全体在读生</strong>。本系统的建设目标可归纳为四句话：</p>
+<table><thead><tr><th>目标</th><th>说明</th></tr></thead><tbody><tr><td><strong>让每一 位毕业生遇见合适的机会</strong></td><td>汇聚校内审核企业岗位与互联网公开权威岗位，以六维可解释算法实现"学生—岗位"双向智能匹配，让推荐与投递更高效</td></tr><tr><td><strong>让就业指导覆盖全体在读生</strong></td><td>从大一到研三分年级提供"就业早知道"，帮助学生尽早了解就业趋势、明确就业方向、针对性补齐能力，而不是等到毕业季才突击</td></tr><tr><td><strong>让就业办从经验管理走向数据决策</strong></td><td>历届就业数据结构化沉淀，学生就业与企业岗位需求多维分析，趋势报告一键生成、全员发布，为专业设置与课程采购提供依据</td></tr><tr><td><strong>让全过程合规可信</strong></td><td>数据不出校的私有化部署，个人信息分级保护，抓取严格遵循 robots 与授权规范，关键操作全程留痕可审计</td></tr></tbody></table>
+<div class="hr"></div>
+<h2><span class="secnum">2</span>建设内容（按用户类别划分四个端 + 门户）</h2>
+<p>系统按使用对象划分为<strong>一个公共门户 + 四个用户端</strong>，共 36 个页面：</p>
+<table><thead><tr><th>端</th><th>面向用户</th><th>核心内容</th></tr></thead><tbody><tr><td><strong>公共门户</strong></td><td>访客</td><td>平台介绍、岗位库公开展示、学生/企业注册入口、通知中心</td></tr><tr><td><strong>学生端</strong></td><td>全体在读学生（大一到研三、博士）</td><td>注册认证、结构化简历、隐私设置、推荐岗位与投递、AI 求职指导、就业早知道（分年级）、趋势报告、课程中心、AI 就业助手</td></tr><tr><td><strong>企业端</strong></td><td>入驻企业</td><td>注册认证、企业资料、岗位发布与审核、推荐学生、候选人管理</td></tr><tr><td><strong>就业办管理端</strong></td><td>就业办管理员</td><td>学生/企业/岗位三审核、匹配权重配置、历届就业数据管理、学生与企业就业分析、趋势报告管理、学生/企业个体画像、培训课程管理与兴趣统计、数据看板、抓取源管理</td></tr><tr><td><strong>系统管理端</strong></td><td>系统管理员</td><td>账号与角色权限、AI 与网关系统配置、日志审计、每日备份与恢复</td></tr></tbody></table>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/01-门户首页.png" alt="![门户首页](系统介绍-截图/01-门户首页.png)"><figcaption>图 1　01 · 门户首页</figcaption></figure>
+<div class="hr"></div>
+<h2><span class="secnum">3</span>建设思路（从用户需求角度分析）</h2>
+<h3>3.1 学生：从"海投盲投"到"精准匹配 + 全程陪伴"</h3>
+<table><thead><tr><th>用户需求</th><th>系统应对</th></tr></thead><tbody><tr><td>不知道哪些岗位适合自己</td><td>六维匹配算法（技能 30 / 学历专业 20 / 地点 15 / 薪资 15 / 方向语义 12 / 经历语义 8）给出<strong>带理由的推荐</strong>：每个推荐岗位都有匹配度与逐项得分解释，而非黑盒排序</td></tr><tr><td>简历投了没回音，不知道差在哪</td><td>AI 求职指导：针对具体岗位生成匹配理由、简历优化建议、投递话术、面试要点；投递后状态全程可跟踪（投递→查看→面试→Offer）</td></tr><tr><td>低年级不知道该学什么、方向在哪</td><td><strong>就业早知道</strong>分年级指导（认知期/准备期/冲刺期）：行业趋势摘要、本专业历年去向概览、目标方向技能需求 Top N、我的差距清单、AI 学习路径建议——把就业教育前置到入学</td></tr><tr><td>找工作焦虑、无人可问</td><td><strong>AI 就业助手</strong>：自然语言随问随答，AI 结合本人简历、意向、投递记录与平台知识库给出个性化分析，回复标注数据来源</td></tr></tbody></table>
+<h3>3.2 企业：从"招不到人"到"看得准、招得快"</h3>
+<table><thead><tr><th>用户需求</th><th>系统应对</th></tr></thead><tbody><tr><td>校招渠道分散、筛选成本高</td><td>入驻认证后发布岗位（就业办审核保证质量），系统自动推荐匹配学生，候选人有匹配度、维度得分与匹配理由</td></tr><tr><td>不了解学生真实情况</td><td>学生结构化简历 + 隐私分级：学生自主控制对企业展示的内容，平台仅传递学生授权的信息</td></tr></tbody></table>
+<h3>3.3 就业办：从"手工台账"到"数据决策中枢"</h3>
+<table><thead><tr><th>用户需求</th><th>系统应对</th></tr></thead><tbody><tr><td>历届就业数据散落在 Excel，想用的时候用不起来</td><td>标准模板批量导入（含学院、统一行业字典），「毕业年份+学号」唯一键覆盖更新、行级错误报告；学院/专业/年份多维分析</td></tr><tr><td>上级要报告、学生要趋势，手工做费时费力</td><td>就业分析（学生侧 + 企业侧合并视角）一键出图、Excel/PDF 双导出；<strong>趋势报告一键生成草稿（统计快照 + AI 摘要）→ 人工确认 → 全员发布</strong></td></tr><tr><td>想针对某个学生或企业做点对点分析</td><td><strong>个体画像</strong>：学生画像（能力雷达、投递漏斗、同类对比、AI 摘要）与企业画像（招聘漏斗、响应时效、历史录用双视角），支持指导记录与合作备注留痕</td></tr><tr><td>想给学生提供培训，但不知道开什么课</td><td><strong>课程中心 + 兴趣统计</strong>：就业办发布课程并定向投放，学生的浏览/收藏/报名行为与显式兴趣标签按学院/专业/年级聚合统计，为下一阶段课程采购提供数据依据</td></tr><tr><td>校外岗位信息要不要抓、怎么抓才合规</td><td>抓取源管理：官方 API 优先 + 规则解析，robots 合规校验、限速、每日定时（BullMQ 队列）、失败告警、低置信度人工核对</td></tr></tbody></table>
+<h3>3.4 设计原则</h3>
+<ol><li><strong>AI 全程可用但永不过度承诺</strong>：所有 AI 能力（指导、画像摘要、学习路径、趋势摘要、就业助手）统一接入系统配置的 AI 服务，<strong>失败自动降级为规则/统计版本</strong>，业务永不被 AI 可用性绑架。</li><li><strong>隐私是最底层的约束</strong>：个人信息加密存储；历届就业明细仅就业办可见；面向学生的展示一律聚合统计、不出现个人身份；学生隐私三档分级控制对企业可见范围；敏感操作全部留审计痕迹。</li><li><strong>数据闭环</strong>：就业数据"采集（导入/抓取）→ 分析（多维下钻）→ 决策（报告发布）→ 行动（课程/指导）→ 效果回流（兴趣统计/就业去向）"形成完整闭环。</li></ol>
+<div class="hr"></div>
+<h2><span class="secnum">4</span>系统亮点</h2>
+<ol><li><strong>六维可解释智能匹配</strong>：技能、学历专业、地点、薪资、岗位方向语义、经历语义六个维度加权评分，权重可由就业办在线调整并触发全量重算；每个推荐都有匹配度 + 维度得分 + 匹配理由，学生看得懂、就业办管得住。</li><li><strong>语义级人岗匹配</strong>：基于 pgvector 向量检索实现"经历相关度""方向语义"匹配——不只是关键词比对，而是理解"做过校园二手交易系统"与"需要电商后端经验"之间的语义关联。</li><li><strong>AI 就业助手（自然语言对话）</strong>：学生用一句话即可获得结合自身情况的个性化分析；回答附<strong>引用来源</strong>（课程/岗位/趋势报告），免责声明、敏感话题拦截转人工、每日限额、会话可删——智能但守规矩。</li><li><strong>就业指导覆盖全体在读生</strong>：以"培养阶段"为主线（大一认知期 → 大二大三准备期 → 毕业学年冲刺期），指导内容随年级自动演进；进入毕业学年自动开启双向匹配并提醒完善资料。</li><li><strong>历届数据驱动的决策闭环</strong>：导入 → 学院/专业/年份多维分析（学院横向对比、大区下钻城市、统一行业字典）→ 趋势报告一键生成发布 → 学生端"就业早知道"消费 → 课程兴趣统计回流，环环相扣。</li><li><strong>毕业生/企业个体画像</strong>：学生画像含能力雷达图（本人 vs 同年级均值）、投递漏斗、同类对比、AI 画像摘要与指导记录时间线；企业画像含招聘漏斗、响应时效、历史录用双视角与合作备注——就业办一对一指导与校企合作有了"作战地图"。</li><li><strong>培训课程 + 兴趣统计</strong>：课程定向发布到学院/专业/年级，报名限额自动管控；兴趣热度按"行为埋点 60% + 显式标签 40%"加权统计，为课程采购提供量化依据。</li><li><strong>合规抓取引擎</strong>：官方 API 优先、robots 校验、限速与每日定时、失败告警、低置信度人工核对——在校内合规边界内把权威岗位"接进来"。</li><li><strong>校内私有化、数据不出校</strong>：Docker Compose 校内部署，PostgreSQL 16 + pgvector + Redis + MinIO 全部自持；代码托管与 CI 均在校内 GitLab。</li><li><strong>全链路可验证的工程质量</strong>：四类角色 RBAC 权限矩阵、全量单元/集成测试、端到端真实环境验收（M1 验收 44/44 断言通过）。</li></ol>
+<div class="hr"></div>
+<h2><span class="secnum">5</span>系统功能介绍（按用户端分章节）</h2>
+<h3>5.1 公共门户与账号体系</h3>
+<ul><li>门户首页：平台介绍、实时数据概览（在校学生/入驻企业/在招岗位/成功匹配）、近期招聘岗位、三类入口。</li><li>注册认证：学生（学号 + 校内邮箱验证 + 年级/培养阶段）、企业（营业执照上传，就业办人工审核）；全站统一通知中心。</li></ul>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/01-门户首页.png" alt="![门户首页](系统介绍-截图/01-门户首页.png)"><figcaption>图 2　01 · 门户首页</figcaption></figure>
+<h3>5.2 学生端</h3>
+<p><strong>（1）工作台</strong>：资料完整度、投递/面试/指导更新指标卡、推荐岗位 Top 6、待办与通知摘要。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/02-学生-工作台.png" alt="![学生工作台](系统介绍-截图/02-学生-工作台.png)"><figcaption>图 3　02 · 学生 · 工作台</figcaption></figure>
+<p><strong>（2）结构化简历</strong>：教育经历、技能（含熟练度）、项目/实习、作品链接、附件简历（解析回填）、求职意向七个板块；简历是匹配与指导的数据底座。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/05-学生-简历编辑.png" alt="![简历编辑](系统介绍-截图/05-学生-简历编辑.png)"><figcaption>图 4　05 · 学生 · 简历编辑</figcaption></figure>
+<p><strong>（3）推荐岗位与匹配面板</strong>：按匹配度排序的岗位列表；岗位详情页展示总匹配度环形图 + 六维得分明细 + 匹配理由，支持一键投递。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/03-学生-推荐岗位.png" alt="![推荐岗位](系统介绍-截图/03-学生-推荐岗位.png)"><figcaption>图 5　03 · 学生 · 推荐岗位</figcaption></figure>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/04-学生-岗位详情匹配.png" alt="![岗位详情匹配面板](系统介绍-截图/04-学生-岗位详情匹配.png)"><figcaption>图 6　04 · 学生 · 岗位详情匹配</figcaption></figure>
+<p><strong>（4）投递管理</strong>：投递状态全程跟踪（已投递/已查看/面试邀约/录用/拒绝），时间线可查。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/09-学生-投递管理.png" alt="![投递管理](系统介绍-截图/09-学生-投递管理.png)"><figcaption>图 7　09 · 学生 · 投递管理</figcaption></figure>
+<p><strong>（5）AI 求职指导</strong>：针对选定岗位生成匹配理由、简历优化建议、投递话术、面试要点。</p>
+<p><strong>（6）就业早知道（分年级指导）</strong>：年级感知头部（认知期/准备期/冲刺期）、行业趋势摘要、本专业历年去向概览、目标方向技能需求 Top N、我的差距清单、AI 学习路径建议。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/06-学生-就业早知道.png" alt="![就业早知道](系统介绍-截图/06-学生-就业早知道.png)"><figcaption>图 8　06 · 学生 · 就业早知道</figcaption></figure>
+<p><strong>（7）趋势报告</strong>：就业办发布的学年就业趋势报告（聚合统计，无个人信息）。</p>
+<p><strong>（8）课程中心</strong>：按年级定向推荐的培训课程，支持收藏/限额报名；可维护"我感兴趣的课程类型"标签。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/07-学生-课程中心.png" alt="![课程中心](系统介绍-截图/07-学生-课程中心.png)"><figcaption>图 9　07 · 学生 · 课程中心</figcaption></figure>
+<p><strong>（9）AI 就业助手</strong>：全站悬浮球随时唤起；自然语言多轮对话，AI 结合本人简历/意向/投递数据与平台知识库（课程、岗位、趋势报告）个性化回复，答案标注来源；内置免责声明、每日限额与敏感话题转人工机制。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/08-学生-AI就业助手.png" alt="![AI 就业助手](系统介绍-截图/08-学生-AI就业助手.png)"><figcaption>图 10　08 · 学生 · AI就业助手</figcaption></figure>
+<h3>5.3 企业端</h3>
+<p><strong>（1）企业工作台</strong>：在招岗位、推荐学生数、收到投递、待处理指标一览。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/10-企业-工作台.png" alt="![企业工作台](系统介绍-截图/10-企业-工作台.png)"><figcaption>图 11　10 · 企业 · 工作台</figcaption></figure>
+<p><strong>（2）岗位发布与管理</strong>：结构化岗位表单（职责、技能标签、薪资、学历要求），发布后经就业办审核入库并参与匹配。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/11-企业-岗位发布.png" alt="![岗位发布](系统介绍-截图/11-企业-岗位发布.png)"><figcaption>图 12　11 · 企业 · 岗位发布</figcaption></figure>
+<p><strong>（3）推荐学生</strong>：按匹配度排序的候选人列表，附匹配理由摘要。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/12-企业-推荐学生.png" alt="![推荐学生](系统介绍-截图/12-企业-推荐学生.png)"><figcaption>图 13　12 · 企业 · 推荐学生</figcaption></figure>
+<p><strong>（4）候选人管理</strong>：收到的投递统一处理（查看/面试邀约/录用/拒绝），处理行为计入就业办的岗位响应时效统计。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/13-企业-候选人管理.png" alt="![候选人管理](系统介绍-截图/13-企业-候选人管理.png)"><figcaption>图 14　13 · 企业 · 候选人管理</figcaption></figure>
+<h3>5.4 就业办管理端</h3>
+<p><strong>（1）三重审核</strong>：学生认证、企业入驻、岗位发布全部人工审核（通过/驳回 + 理由），把好质量与合规第一道关。</p>
+<p><strong>（2）数据看板</strong>：注册学生、入驻企业、岗位数、投递数、抓取成功率、投递趋势、匹配度分布等运营全景。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/14-就业办-数据看板.png" alt="![数据看板](系统介绍-截图/14-就业办-数据看板.png)"><figcaption>图 15　14 · 就业办 · 数据看板</figcaption></figure>
+<p><strong>（3）学生就业分析</strong>：学院→专业级联 × 毕业年份 × 学历主轴，行业/单位性质/岗位方向/地区（大区下钻城市）四切面，学院横向对比、逐年趋势；明细到人（仅就业办可见）；Excel/PDF 双导出。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/15-就业办-学生就业分析.png" alt="![学生就业分析](系统介绍-截图/15-就业办-学生就业分析.png)"><figcaption>图 16　15 · 就业办 · 学生就业分析</figcaption></figure>
+<p><strong>（4）企业岗位需求分析</strong>：历届毕业生去向 + 平台在招岗位<strong>合并视角（标注数据来源）</strong>，行业/岗位方向/技能需求 Top N/薪资分布，历史企业按名称自动关联平台企业。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/16-就业办-企业岗位需求分析.png" alt="![企业岗位需求分析](系统介绍-截图/16-就业办-企业岗位需求分析.png)"><figcaption>图 17　16 · 就业办 · 企业岗位需求分析</figcaption></figure>
+<p><strong>（5）毕业生个体画像</strong>：在册学生列表一键打开——能力雷达（本人 vs 同年级均值）、求职意向、投递漏斗、匹配推荐 Top N、同类对比、AI 画像摘要（缓存 + 降级）、指导记录时间线与重点关注标记，支持导出 PDF。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/17-就业办-学生画像抽屉.png" alt="![学生画像抽屉](系统介绍-截图/17-就业办-学生画像抽屉.png)"><figcaption>图 18　17 · 就业办 · 学生画像抽屉</figcaption></figure>
+<p><strong>（6）企业个体画像</strong>：岗位发布统计、技能需求 Top N、招聘漏斗（浏览→投递→处理→录用）、响应时效、历史录用双视角（关联历届数据）、AI 摘要与合作备注。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/18-就业办-企业画像抽屉.png" alt="![企业画像抽屉](系统介绍-截图/18-就业办-企业画像抽屉.png)"><figcaption>图 19　18 · 就业办 · 企业画像抽屉</figcaption></figure>
+<p><strong>（7）历届就业数据管理</strong>：Excel/CSV 模板导入（含学院、统一行业字典自动归一化）、手工补录、行级错误报告、「毕业年份+学号」唯一键覆盖留痕。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/19-就业办-历届就业数据.png" alt="![历届就业数据](系统介绍-截图/19-就业办-历届就业数据.png)"><figcaption>图 20　19 · 就业办 · 历届就业数据</figcaption></figure>
+<p><strong>（8）趋势报告管理</strong>：选择年份/学院/专业范围一键生成草稿（统计快照 + AI 摘要）→ 预览编辑 → 人工发布 → 站内推送全员学生；支持版本下架。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/20-就业办-趋势报告管理.png" alt="![趋势报告管理](系统介绍-截图/20-就业办-趋势报告管理.png)"><figcaption>图 21　20 · 就业办 · 趋势报告管理</figcaption></figure>
+<p><strong>（9）课程管理与兴趣统计</strong>：课程发布（定向学院/专业/年级、限额报名）、分类字典维护；兴趣统计按学院/专业/年级 × 课程类型双口径加权分析，为课程采购提供量化依据。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/21-就业办-课程兴趣统计.png" alt="![课程兴趣统计](系统介绍-截图/21-就业办-课程兴趣统计.png)"><figcaption>图 22　21 · 就业办 · 课程兴趣统计</figcaption></figure>
+<p><strong>（10）匹配权重配置</strong>：六维权重在线调整（实时校验总和 100%），保存后全量重算匹配结果。</p>
+<p><strong>（11）抓取源管理</strong>：抓取源增删改、合规校验、启停与频率、抓取日志与失败告警、低置信度数据人工核对。</p>
+<h3>5.5 系统管理端</h3>
+<p><strong>（1）账号与权限</strong>：四类角色账号管理、角色分配、账号启用/禁用。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/22-系统-账号权限.png" alt="![账号权限](系统介绍-截图/22-系统-账号权限.png)"><figcaption>图 23　22 · 系统 · 账号权限</figcaption></figure>
+<p><strong>（2）日志审计</strong>：全站敏感操作留痕（操作人、对象、时间、IP、结果），支持多维筛选——历届明细查看、画像访问、AI 拦截等均有迹可循。</p>
+<figure><img src="D:/workspace/CSEP/系统介绍-截图/23-系统-日志审计.png" alt="![日志审计](系统介绍-截图/23-系统-日志审计.png)"><figcaption>图 24　23 · 系统 · 日志审计</figcaption></figure>
+<p><strong>（3）系统配置与备份</strong>：AI 服务、邮件/短信网关配置（密钥掩码）；每日自动备份与一键恢复。</p>
+</body>
+</html>

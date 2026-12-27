@@ -1,0 +1,669 @@
+// 学生就业平台（CSEP）核心数据模型 · Prisma schema
+// 数据库：PostgreSQL 16 + pgvector + tsvector 全文索引
+// 说明：本文件由 T02 维护；pgvector 向量列与 tsvector 全文检索列使用
+//       Unsupported() 声明，索引与触发器在 prisma/migrations 中通过原生 SQL 管理。
+// 详细字段语义、JSONB 结构、状态机与索引说明见 backend/docs/数据模型说明.md。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// 枚举
+// ---------------------------------------------------------------------------
+
+/// 四类角色：学生 / 企业 / 就业办管理员 / 系统管理员
+enum UserRole {
+  STUDENT
+  ENTERPRISE
+  EMPLOYMENT_ADMIN
+  SYSTEM_ADMIN
+
+  @@map("user_role")
+}
+
+/// 账号状态：待审核 / 正常 / 审核驳回 / 禁用
+enum AccountStatus {
+  PENDING_REVIEW
+  ACTIVE
+  REJECTED
+  DISABLED
+
+  @@map("account_status")
+}
+
+/// 性别
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  UNDISCLOSED
+
+  @@map("gender")
+}
+
+/// 学历层次；ANY（不限）仅用于岗位学历要求
+enum EducationLevel {
+  ASSOCIATE
+  BACHELOR
+  MASTER
+  DOCTORATE
+  ANY
+
+  @@map("education_level")
+}
+
+/// 工作性质：全职 / 实习 / 兼职
+enum EmploymentType {
+  FULL_TIME
+  INTERNSHIP
+  PART_TIME
+
+  @@map("employment_type")
+}
+
+/// 学生隐私档位：对企业可见（参与匹配）/ 仅就业办可见 / 完全隐私
+enum PrivacyLevel {
+  VISIBLE_TO_ENTERPRISE
+  ADMIN_ONLY
+  PRIVATE
+
+  @@map("privacy_level")
+}
+
+/// 培养阶段/年级（F1-01/F2-01 v1.1）：本科大一~大四 / 硕士研一~研三 / 博士
+enum TrainingStage {
+  BACHELOR_1
+  BACHELOR_2
+  BACHELOR_3
+  BACHELOR_4
+  MASTER_1
+  MASTER_2
+  MASTER_3
+  DOCTORATE
+
+  @@map("training_stage")
+}
+
+/// 企业规模
+enum EnterpriseScale {
+  UNDER_20
+  SIZE_20_100
+  SIZE_100_500
+  OVER_500
+
+  @@map("enterprise_scale")
+}
+
+/// 岗位来源类型：手工发布 / 抓取
+enum JobSourceType {
+  MANUAL
+  CRAWLED
+
+  @@map("job_source_type")
+}
+
+/// 岗位状态：草稿 / 待审核 / 已发布 / 已下架 / 已过期 / 审核驳回
+enum JobStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  OFFLINE
+  EXPIRED
+  REJECTED
+
+  @@map("job_status")
+}
+
+/// 投递状态：已投递 / 已查看 / 面试邀约 / 已录用 / 已拒绝 / 已撤销
+enum ApplicationStatus {
+  SUBMITTED
+  VIEWED
+  INTERVIEW_INVITED
+  OFFERED
+  REJECTED
+  WITHDRAWN
+
+  @@map("application_status")
+}
+
+/// 抓取源类型：政府平台 / 公共服务平台 / 大厂公开校招页（公开公告）
+enum CrawlSourceType {
+  GOVERNMENT
+  PUBLIC_SERVICE
+  COMPANY_CAREER
+
+  @@map("crawl_source_type")
+}
+
+/// 抓取源合规校验状态：待校验 / 已通过 / 未通过
+enum ComplianceStatus {
+  PENDING
+  PASSED
+  FAILED
+
+  @@map("compliance_status")
+}
+
+/// 抓取任务状态：待抓取 / 抓取中 / 成功 / 失败 / 部分成功
+enum CrawlStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  PARTIAL
+
+  @@map("crawl_status")
+}
+
+/// 抓取触发方式：定时 / 手动
+enum CrawlTrigger {
+  SCHEDULED
+  MANUAL
+
+  @@map("crawl_trigger")
+}
+
+/// 通知类型：系统 / 审核 / 匹配 / 投递
+enum NotificationType {
+  SYSTEM
+  AUDIT
+  MATCH
+  APPLICATION
+
+  @@map("notification_type")
+}
+
+/// 通知渠道：站内 / 邮件 / 短信
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  SMS
+
+  @@map("notification_channel")
+}
+
+/// 通知发送状态：待发送 / 已发送 / 发送失败
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+
+  @@map("delivery_status")
+}
+
+/// 审计结果：成功 / 失败 / 审核驳回 / 越权拒绝
+enum AuditResult {
+  SUCCESS
+  FAILURE
+  REJECTED
+  DENIED
+
+  @@map("audit_result")
+}
+
+// ---------------------------------------------------------------------------
+// 1. 账号 users
+// ---------------------------------------------------------------------------
+
+model User {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 登录账号：学号 / 企业账号 / 工号
+  username            String        @unique @db.VarChar(64)
+  passwordHash        String        @map("password_hash") @db.VarChar(255)
+  role                UserRole
+  status              AccountStatus @default(PENDING_REVIEW)
+  /// 姓名（学生真实姓名 / 企业联系人 / 管理员姓名）
+  name                String        @db.VarChar(64)
+  /// 登录/联系邮箱；学生为校内邮箱（注册后不可改）
+  email               String?       @unique @db.VarChar(255)
+  phone               String?       @db.VarChar(32)
+  emailVerifiedAt     DateTime?     @map("email_verified_at") @db.Timestamptz(3)
+  /// 审核驳回理由（学生/企业认证驳回时展示）
+  rejectionReason     String?       @map("rejection_reason") @db.Text
+  /// 连续登录失败次数与锁定截止时间（5 次错误锁定 15 分钟）
+  failedLoginAttempts Int           @default(0) @map("failed_login_attempts") @db.SmallInt
+  lockedUntil         DateTime?     @map("locked_until") @db.Timestamptz(3)
+  /// 最近密码重置时间；重置后早于该时间的 JWT 全部失效
+  passwordChangedAt   DateTime?     @map("password_changed_at") @db.Timestamptz(3)
+  lastLoginAt         DateTime?     @map("last_login_at") @db.Timestamptz(3)
+  /// 通知偏好（站内/邮件/短信），营销类消息需单独授权
+  notifyInApp         Boolean       @default(true) @map("notify_in_app")
+  notifyEmail         Boolean       @default(true) @map("notify_email")
+  notifySms           Boolean       @default(false) @map("notify_sms")
+  marketingOptIn      Boolean       @default(false) @map("marketing_opt_in")
+  marketingOptInAt    DateTime?     @map("marketing_opt_in_at") @db.Timestamptz(3)
+  createdAt           DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student        Student?
+  enterprise     Enterprise?
+  notifications  Notification[]
+  auditLogs      AuditLog[]     @relation("AuditActor")
+  crawlSources   CrawlSource[]  @relation("CrawlSourceCreator")
+  configsUpdated SystemConfig[] @relation("SystemConfigUpdater")
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([role, status])
+  @@index([status])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// 1.1 密码重置令牌 password_reset_tokens
+// ---------------------------------------------------------------------------
+
+model PasswordResetToken {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  /// SHA-256 后的高熵随机令牌；原文只出现在一次性邮件链接，不落库
+  tokenHash String   @unique @map("token_hash") @db.VarChar(64)
+  /// F1-07：链接有效期 30 分钟
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  /// 使用时间；请求新令牌时旧未用令牌也标记为已使用
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt], map: "password_reset_tokens_user_id_used_at_idx")
+  @@index([expiresAt], map: "password_reset_tokens_expires_at_idx")
+  @@map("password_reset_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// 2. 学生简历 students
+// ---------------------------------------------------------------------------
+
+model Student {
+  id                   String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String                       @unique @map("user_id") @db.Uuid
+  /// 学号（唯一，注册后不可改）
+  studentNo            String                       @unique @map("student_no") @db.VarChar(32)
+  name                 String                       @db.VarChar(64)
+  gender               Gender                       @default(UNDISCLOSED)
+  major                String                       @db.VarChar(120)
+  degree               EducationLevel
+  enrollmentYear       Int                          @map("enrollment_year") @db.SmallInt
+  graduationYear       Int                          @map("graduation_year") @db.SmallInt
+  school               String                       @default("本校") @db.VarChar(120)
+  /// 个人简介 / 自我评价
+  summary              String?                      @db.Text
+  /// 教育经历：[{school, major, degree, startDate, endDate, gpa?}]
+  educationExperiences Json                         @default("[]") @map("education_experiences")
+  /// 技能：[{name, level?}]（匹配时取 name）
+  skills               Json                         @default("[]")
+  /// 项目/实习：[{name, role, type?, startDate, endDate, description, link?}]
+  projects             Json                         @default("[]")
+  /// 求职意向（结构化列，便于规则打分与筛选）
+  expectedJobDirection String?                      @map("expected_job_direction") @db.VarChar(120)
+  expectedCities       String[]                     @default([]) @map("expected_cities")
+  expectedSalaryMin    Int?                         @map("expected_salary_min")
+  expectedSalaryMax    Int?                         @map("expected_salary_max")
+  employmentType       EmploymentType               @default(FULL_TIME) @map("employment_type")
+  /// 作品链接：[{name, url}]
+  portfolioLinks       Json                         @default("[]") @map("portfolio_links")
+  /// 附件简历元信息：{objectKey, fileName, mimeType, size, uploadedAt}
+  resumeAttachment     Json?                        @map("resume_attachment")
+  /// 隐私档位：默认仅就业办可见（明示授权后对企业可见并参与匹配）
+  privacyLevel         PrivacyLevel                 @default(ADMIN_ONLY) @map("privacy_level")
+  /// 培养阶段/年级（v1.1）：用于分年级指导与毕业学年自动开启匹配
+  gradeStage           TrainingStage                @default(BACHELOR_1) @map("grade_stage")
+  /// 匹配开关（F2-08 v1.1）：低年级默认关闭不参与匹配；进入毕业学年自动开启，可手动提前开启
+  matchEnabled         Boolean                      @default(false) @map("match_enabled")
+  /// 开关开启时间（毕业学年自动开启或手动提前开启）
+  matchEnabledAt       DateTime?                    @map("match_enabled_at") @db.Timestamptz(3)
+  /// 是否为系统在毕业学年自动开启（展示口径与重复开启去重）
+  matchAutoEnabled     Boolean                      @default(false) @map("match_auto_enabled")
+  /// 资料完整度 0-100
+  profileCompleteness  Int                          @default(0) @map("profile_completeness") @db.SmallInt
+  /// 岗位方向语义向量（求职方向 + 期望岗位方向）
+  intentionEmbedding   Unsupported("vector(1536)")? @map("intention_embedding")
+  /// 经历相关度语义向量（项目/实习经历）
+  experienceEmbedding  Unsupported("vector(1536)")? @map("experience_embedding")
+  embeddingModel       String?                      @map("embedding_model") @db.VarChar(100)
+  embeddingUpdatedAt   DateTime?                    @map("embedding_updated_at") @db.Timestamptz(3)
+  createdAt            DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+  matchResults MatchResult[]
+
+  @@index([privacyLevel, graduationYear])
+  @@index([matchEnabled])
+  @@index([major])
+  @@index([degree])
+  @@index([expectedJobDirection])
+  @@map("students")
+}
+
+// ---------------------------------------------------------------------------
+// 3. 企业 enterprises
+// ---------------------------------------------------------------------------
+
+model Enterprise {
+  id                        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                    String           @unique @map("user_id") @db.Uuid
+  /// 企业全称（唯一，不可修改）
+  name                      String           @unique @db.VarChar(200)
+  /// 统一社会信用代码（18 位，唯一，不可修改）
+  unifiedSocialCreditCode   String           @unique @map("unified_social_credit_code") @db.VarChar(32)
+  industry                  String?          @db.VarChar(100)
+  scale                     EnterpriseScale?
+  contactName               String           @map("contact_name") @db.VarChar(64)
+  contactPhone              String?          @map("contact_phone") @db.VarChar(32)
+  description               String?          @db.Text
+  website                   String?          @db.VarChar(512)
+  /// 营业执照扫描件（MinIO 对象元信息）
+  businessLicenseKey        String           @map("business_license_key") @db.VarChar(512)
+  businessLicenseName       String?          @map("business_license_name") @db.VarChar(255)
+  businessLicenseMimeType   String?          @map("business_license_mime_type") @db.VarChar(100)
+  businessLicenseUploadedAt DateTime?        @map("business_license_uploaded_at") @db.Timestamptz(3)
+  /// 企业认证状态（审核动作中与 users.status 同步）
+  status                    AccountStatus    @default(PENDING_REVIEW)
+  rejectionReason           String?          @map("rejection_reason") @db.Text
+  createdAt                 DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                 DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs Job[]
+
+  @@index([status])
+  @@index([industry])
+  @@map("enterprises")
+}
+
+// ---------------------------------------------------------------------------
+// 4. 岗位 jobs
+// ---------------------------------------------------------------------------
+
+model Job {
+  id                   String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 手工岗位所属企业；抓取岗位可为空（企业未入驻）
+  enterpriseId         String?                      @map("enterprise_id") @db.Uuid
+  /// 企业名称快照（手工岗位取企业全称；抓取岗位为解析结果）
+  companyName          String                       @map("company_name") @db.VarChar(200)
+  /// 来源类型：手工 / 抓取
+  sourceType           JobSourceType                @default(MANUAL) @map("source_type")
+  /// 抓取来源（手工岗位为空）
+  crawlSourceId        String?                      @map("crawl_source_id") @db.Uuid
+  /// 来源站点的岗位唯一标识（抓取去重用）
+  sourceExternalId     String?                      @map("source_external_id") @db.VarChar(200)
+  sourceUrl            String?                      @map("source_url") @db.VarChar(1024)
+  title                String                       @db.VarChar(200)
+  /// 职责要求（岗位职责与任职要求）
+  description          String                       @db.Text
+  /// 薪资范围（单位：元/月）
+  salaryMin            Int?                         @map("salary_min")
+  salaryMax            Int?                         @map("salary_max")
+  /// 工作地点展示文本与城市（城市用于筛选与地点匹配）
+  location             String                       @db.VarChar(120)
+  city                 String?                      @db.VarChar(64)
+  educationRequirement EducationLevel               @default(ANY) @map("education_requirement")
+  majorRequirement     String?                      @map("major_requirement") @db.VarChar(200)
+  /// 技能标签
+  skillTags            String[]                     @default([]) @map("skill_tags")
+  employmentType       EmploymentType               @default(FULL_TIME) @map("employment_type")
+  headcount            Int?
+  deadline             DateTime?                    @db.Timestamptz(3)
+  status               JobStatus                    @default(DRAFT)
+  rejectionReason      String?                      @map("rejection_reason") @db.Text
+  publishedAt          DateTime?                    @map("published_at") @db.Timestamptz(3)
+  /// 抓取解析置信度 0.000-1.000（< 阈值转人工核对）
+  crawlConfidence      Decimal?                     @map("crawl_confidence") @db.Decimal(4, 3)
+  needsManualReview    Boolean                      @default(false) @map("needs_manual_review")
+  crawlRaw             Json?                        @map("crawl_raw")
+  crawledAt            DateTime?                    @map("crawled_at") @db.Timestamptz(3)
+  /// 全文检索列：普通 tsvector 列，由数据库触发器维护（见 migration SQL §6），GIN 索引
+  searchVector         Unsupported("tsvector")?     @map("search_vector")
+  /// 岗位文本 embedding（标题 + 职责要求 + 技能标签）
+  embedding            Unsupported("vector(1536)")? @map("embedding")
+  embeddingModel       String?                      @map("embedding_model") @db.VarChar(100)
+  embeddingUpdatedAt   DateTime?                    @map("embedding_updated_at") @db.Timestamptz(3)
+  createdAt            DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  enterprise   Enterprise?   @relation(fields: [enterpriseId], references: [id], onDelete: SetNull)
+  crawlSource  CrawlSource?  @relation(fields: [crawlSourceId], references: [id], onDelete: SetNull)
+  applications Application[]
+  matchResults MatchResult[]
+
+  @@index([enterpriseId])
+  @@index([crawlSourceId])
+  @@index([status, publishedAt(sort: Desc)], map: "jobs_status_published_at_idx")
+  @@index([status, city], map: "jobs_status_city_idx")
+  @@index([city])
+  @@index([employmentType])
+  @@index([deadline], map: "jobs_deadline_idx")
+  @@index([sourceType], map: "jobs_source_type_idx")
+  @@index([companyName, title, location], map: "jobs_company_title_location_idx")
+  @@index([crawlSourceId, sourceExternalId], map: "jobs_crawl_source_external_id_idx")
+  @@map("jobs")
+}
+
+// ---------------------------------------------------------------------------
+// 5. 投递 applications
+// ---------------------------------------------------------------------------
+
+model Application {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId          String            @map("student_id") @db.Uuid
+  jobId              String            @map("job_id") @db.Uuid
+  status             ApplicationStatus @default(SUBMITTED)
+  /// 投递时的结构化简历快照
+  resumeSnapshot     Json              @map("resume_snapshot")
+  /// 投递时选择的附件简历快照：{objectKey, fileName, mimeType, size}
+  attachmentSnapshot Json?             @map("attachment_snapshot")
+  /// 投递时的匹配度快照（0-100）
+  matchScoreSnapshot Decimal?          @map("match_score_snapshot") @db.Decimal(5, 2)
+  /// 企业候选人备注（仅企业可见）
+  employerNote       String?           @map("employer_note") @db.Text
+  /// 状态时间线：[{status, at, byUserId?, byRole?, note?}]
+  statusHistory      Json              @default("[]") @map("status_history")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  job     Job     @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@index([studentId, status], map: "applications_student_id_status_idx")
+  @@index([jobId, status], map: "applications_job_id_status_idx")
+  @@index([studentId, jobId], map: "applications_student_id_job_id_idx")
+  @@index([createdAt(sort: Desc)], map: "applications_created_at_idx")
+  @@map("applications")
+}
+
+// ---------------------------------------------------------------------------
+// 6. 匹配结果 match_results
+// ---------------------------------------------------------------------------
+
+model MatchResult {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId               String   @map("student_id") @db.Uuid
+  jobId                   String   @map("job_id") @db.Uuid
+  /// 最终匹配度 0-100
+  matchScore              Decimal  @map("match_score") @db.Decimal(5, 2)
+  /// 6 维得分（0-100）：技能 30% / 学历专业 20% / 地点 15% / 薪资 15% / 方向语义 12% / 经历语义 8%
+  skillScore              Decimal  @map("skill_score") @db.Decimal(5, 2)
+  educationMajorScore     Decimal  @map("education_major_score") @db.Decimal(5, 2)
+  locationScore           Decimal  @map("location_score") @db.Decimal(5, 2)
+  salaryScore             Decimal  @map("salary_score") @db.Decimal(5, 2)
+  directionSemanticScore  Decimal  @map("direction_semantic_score") @db.Decimal(5, 2)
+  experienceSemanticScore Decimal  @map("experience_semantic_score") @db.Decimal(5, 2)
+  /// 匹配理由摘要（学生端/企业端卡片展示）
+  reason                  String   @db.Text
+  /// 逐维度可解释明细：{skill: {score, matched, missing, summary}, ...}
+  dimensionReasons        Json?    @map("dimension_reasons")
+  /// 计算时使用的权重快照（用于复算）
+  weightsSnapshot         Json?    @map("weights_snapshot")
+  algorithmVersion        String   @default("v1") @map("algorithm_version") @db.VarChar(32)
+  computedAt              DateTime @default(now()) @map("computed_at") @db.Timestamptz(3)
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  job     Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, jobId], map: "match_results_student_id_job_id_key")
+  @@index([studentId, matchScore(sort: Desc)], map: "match_results_student_score_idx")
+  @@index([jobId, matchScore(sort: Desc)], map: "match_results_job_score_idx")
+  @@index([computedAt(sort: Desc)], map: "match_results_computed_at_idx")
+  @@map("match_results")
+}
+
+// ---------------------------------------------------------------------------
+// 7. 抓取源 crawl_sources 与抓取日志 crawl_logs
+// ---------------------------------------------------------------------------
+
+model CrawlSource {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                String           @unique @db.VarChar(120)
+  baseUrl             String           @map("base_url") @db.VarChar(512)
+  sourceType          CrawlSourceType  @map("source_type")
+  /// 接口或页面解析规则（字段映射、选择器、接口参数等）
+  rule                Json
+  enabled             Boolean          @default(false)
+  /// 抓取频率（Cron 表达式，默认每日 02:00）
+  cronExpression      String           @default("0 2 * * *") @map("cron_expression") @db.VarChar(100)
+  /// 请求间隔限速（毫秒）
+  rateLimitMs         Int              @default(1000) @map("rate_limit_ms")
+  complianceStatus    ComplianceStatus @default(PENDING) @map("compliance_status")
+  complianceCheckedAt DateTime?        @map("compliance_checked_at") @db.Timestamptz(3)
+  complianceNote      String?          @map("compliance_note") @db.Text
+  lastCrawlAt         DateTime?        @map("last_crawl_at") @db.Timestamptz(3)
+  lastCrawlStatus     CrawlStatus?     @map("last_crawl_status")
+  lastSuccessAt       DateTime?        @map("last_success_at") @db.Timestamptz(3)
+  lastErrorMessage    String?          @map("last_error_message") @db.Text
+  createdById         String?          @map("created_by_id") @db.Uuid
+  createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy User?      @relation("CrawlSourceCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  crawlLogs CrawlLog[]
+  jobs      Job[]
+
+  @@index([enabled, sourceType], map: "crawl_sources_enabled_source_type_idx")
+  @@index([complianceStatus], map: "crawl_sources_compliance_status_idx")
+  @@map("crawl_sources")
+}
+
+model CrawlLog {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sourceId           String?      @map("source_id") @db.Uuid
+  /// 抓取源名称快照（源删除后日志仍可读）
+  sourceName         String?      @map("source_name") @db.VarChar(120)
+  status             CrawlStatus  @default(PENDING)
+  triggeredBy        CrawlTrigger @default(SCHEDULED) @map("triggered_by")
+  startedAt          DateTime     @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt         DateTime?    @map("finished_at") @db.Timestamptz(3)
+  durationMs         Int?         @map("duration_ms")
+  /// 抓取/解析统计
+  totalCount         Int          @default(0) @map("total_count")
+  successCount       Int          @default(0) @map("success_count")
+  failedCount        Int          @default(0) @map("failed_count")
+  newJobCount        Int          @default(0) @map("new_job_count")
+  updatedCount       Int          @default(0) @map("updated_count")
+  duplicateCount     Int          @default(0) @map("duplicate_count")
+  lowConfidenceCount Int          @default(0) @map("low_confidence_count")
+  /// 失败原因（失败时保留上一版岗位数据，不覆盖）
+  errorMessage       String?      @map("error_message") @db.Text
+  /// 逐条失败/告警明细
+  detail             Json?
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  source CrawlSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([sourceId, startedAt(sort: Desc)], map: "crawl_logs_source_started_at_idx")
+  @@index([status], map: "crawl_logs_status_idx")
+  @@index([startedAt(sort: Desc)], map: "crawl_logs_started_at_idx")
+  @@map("crawl_logs")
+}
+
+// ---------------------------------------------------------------------------
+// 8. 通知 notifications
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String              @map("user_id") @db.Uuid
+  type           NotificationType    @default(SYSTEM)
+  channel        NotificationChannel @default(IN_APP)
+  title          String              @db.VarChar(200)
+  content        String              @db.Text
+  /// 站内跳转链接（如 /jobs/{id}）
+  link           String?             @db.VarChar(512)
+  metadata       Json?
+  isRead         Boolean             @default(false) @map("is_read")
+  readAt         DateTime?           @map("read_at") @db.Timestamptz(3)
+  deliveryStatus DeliveryStatus      @default(SENT) @map("delivery_status")
+  sentAt         DateTime?           @map("sent_at") @db.Timestamptz(3)
+  errorMessage   String?             @map("error_message") @db.Text
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead], map: "notifications_user_id_is_read_idx")
+  @@index([userId, type], map: "notifications_user_id_type_idx")
+  @@index([userId, createdAt(sort: Desc)], map: "notifications_user_id_created_at_idx")
+  @@index([deliveryStatus], map: "notifications_delivery_status_idx")
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// 9. 审计日志 audit_logs（含审核记录；数据库触发器禁止 UPDATE/DELETE）
+// ---------------------------------------------------------------------------
+
+model AuditLog {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 操作人（系统自动任务为空）
+  actorId    String?     @map("actor_id") @db.Uuid
+  actorRole  UserRole?   @map("actor_role")
+  actorName  String?     @map("actor_name") @db.VarChar(64)
+  /// 操作类型，如 auth.login / user.review.approve / job.publish
+  action     String      @db.VarChar(100)
+  /// 操作对象类型与 ID，如 user / student / enterprise / job / application / crawl_source / config
+  targetType String?     @map("target_type") @db.VarChar(64)
+  targetId   String?     @map("target_id") @db.VarChar(128)
+  result     AuditResult
+  /// 审核理由 / 驳回理由 / 操作说明
+  reason     String?     @db.Text
+  detail     Json?
+  ipAddress  String?     @map("ip_address") @db.VarChar(64)
+  userAgent  String?     @map("user_agent") @db.VarChar(512)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt(sort: Desc)], map: "audit_logs_created_at_idx")
+  @@index([actorId, createdAt(sort: Desc)], map: "audit_logs_actor_id_created_at_idx")
+  @@index([targetType, targetId], map: "audit_logs_target_idx")
+  @@index([action, createdAt(sort: Desc)], map: "audit_logs_action_created_at_idx")
+  @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// 10. 系统配置 system_configs（匹配权重、网关与 AI 配置等）
+// ---------------------------------------------------------------------------
+
+model SystemConfig {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  category    String   @default("general") @db.VarChar(50)
+  description String?  @db.VarChar(255)
+  /// 敏感配置（如网关密钥）标记；值由应用层加密后存储
+  isSecret    Boolean  @default(false) @map("is_secret")
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  updatedBy User? @relation("SystemConfigUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([category], map: "system_configs_category_idx")
+  @@map("system_configs")
+}
