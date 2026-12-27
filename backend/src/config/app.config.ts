@@ -43,6 +43,13 @@ export interface AppConfig {
   crawlSchedulerEnabled: boolean;
   /** F5-06/07 低置信度阈值（system_configs 未配置时的兜底值） */
   crawlLowConfidenceThreshold: number;
+  /** F11 AI 摘要（OpenAI 兼容 chat/completions；不配置时自动降级纯统计） */
+  aiChatApiUrl: string;
+  aiChatApiKey: string;
+  aiChatModel: string;
+  aiChatTimeoutMs: number;
+  /** F11-04 个人身份字段加密密钥（缺省回退 JWT_SECRET 派生） */
+  analyticsCryptoKey: string;
 }
 
 /**
@@ -85,5 +92,10 @@ export default function appConfig(): AppConfig {
     crawlAuthorizedHosts: process.env.CRAWL_AUTHORIZED_HOSTS ?? '',
     crawlSchedulerEnabled: process.env.CRAWL_SCHEDULER_ENABLED !== 'false',
     crawlLowConfidenceThreshold: Number(process.env.CRAWL_LOW_CONFIDENCE_THRESHOLD ?? 0.7),
+    aiChatApiUrl: process.env.AI_CHAT_API_URL ?? '',
+    aiChatApiKey: process.env.AI_CHAT_API_KEY ?? '',
+    aiChatModel: process.env.AI_CHAT_MODEL ?? 'deepseek-chat',
+    aiChatTimeoutMs: Number(process.env.AI_CHAT_TIMEOUT_MS ?? 20000),
+    analyticsCryptoKey: process.env.ANALYTICS_CRYPTO_KEY ?? '',
   };
 }

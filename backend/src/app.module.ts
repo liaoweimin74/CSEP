@@ -15,6 +15,8 @@ import { MatchModule } from './match/match.module';
 import { ApplicationModule } from './application/application.module';
 import { CrawlModule } from './crawl/crawl.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+// F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -37,6 +39,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
     CrawlModule,
     // T16：F8-01 数据看板（P40 指标卡 + 图表 + 近期动态）
     DashboardModule,
+    // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
+    AnalyticsModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
