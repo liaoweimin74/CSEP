@@ -28,6 +28,7 @@ import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandi
 import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
 import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
 import { NotificationCenterPage } from "./pages/notification/NotificationCenterPage";
+import { SysAccountsPage } from "./pages/sys-accounts/SysAccountsPage";
 
 export default function App() {
   return (
@@ -95,7 +96,8 @@ export default function App() {
 
         {/* 系统管理：SYSTEM_ADMIN */}
         <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
-          <Route path="sys/accounts" element={<RoleDashboardPage role="SYSTEM_ADMIN" />} />
+          {/* F10-01：P50 账号权限管理（列表/新建/禁用启用/角色修改） */}
+          <Route path="sys/accounts" element={<SysAccountsPage />} />
         </Route>
 
         {/* F9-01：P60 通知中心（公共页面，全部登录用户可见自己的消息） */}

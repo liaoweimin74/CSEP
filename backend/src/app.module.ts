@@ -19,6 +19,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 // F9-01：站内消息中心（通知查询/已读/删除，P60）
 import { NotificationModule } from './notification/notification.module';
+// F10-01：账号权限管理（P50，系统管理员专属）
+import { SystemModule } from './system/system.module';
 
 @Module({
   imports: [
@@ -45,6 +47,8 @@ import { NotificationModule } from './notification/notification.module';
     AnalyticsModule,
     // F9-01：站内消息中心（通知查询/已读/删除，P60）
     NotificationModule,
+    // F10-01：账号权限管理（P50 账号列表/新建/禁用启用/角色修改，系统管理员专属）
+    SystemModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
