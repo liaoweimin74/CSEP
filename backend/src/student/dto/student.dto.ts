@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { AccountStatus } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
@@ -160,6 +161,15 @@ export class RejectStudentDto {
 /** T17 匹配开关手动开启/关闭（API-5）：仅接收开关布尔值，隐私档位不改写 */
 export class UpdateMatchEnabledDto {
   @ApiProperty({ description: '企业双向匹配开关（true=开启 / false=关闭）', example: true })
+  /**
+   * D-03（TC-I-019）：M1 全局 ValidationPipe 开启 `enableImplicitConversion:true`
+   * （main.ts:16，M1 既有配置禁改避免回归），字符串 "true"/"false" 与数字 1/0 会被
+   * 隐式转换成布尔后骗过 @IsBoolean（TC-I-019 实得 200）。class-transformer 中
+   * @Transform 优先于隐式转换——此处原样透传原始值：真布尔照常通过 @IsBoolean；
+   * 非布尔（含 "true"/"false"/1/0）保持原类型被 @IsBoolean 拒绝 → 400「matchEnabled
+   * 须为布尔值」，与契约 v1.1 API-5「缺失/非布尔 400」口径一致。
+   */
+  @Transform(({ value }) => value, { toClassOnly: true })
   @IsBoolean({ message: 'matchEnabled 须为布尔值' })
   matchEnabled!: boolean;
 }

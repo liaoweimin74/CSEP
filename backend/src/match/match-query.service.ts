@@ -442,6 +442,13 @@ export class MatchQueryService {
     jobId: string,
     studentId: string,
   ): Promise<MatchDetailResponse> {
+    // D-02（TC-I-033）：API-9 错误码仅 200/404（无 400）——jobId/studentId 非 UUID 不进 Prisma
+    // （Prisma 对非法 UUID 抛 Inconsistent column data → 500），与「不存在 / 不合规」同口径
+    // 404「未找到该学生的匹配结果」，不泄露存在性（RISK-2）。
+    if (!UUID_RE.test(jobId) || !UUID_RE.test(studentId)) {
+      throw new NotFoundException('未找到该学生的匹配结果');
+    }
+
     const enterprise = await this.requireEnterprise(userId);
     await this.requireOwnedOpenJob(enterprise.id, jobId);
 
