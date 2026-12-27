@@ -17,6 +17,8 @@ import { CrawlModule } from './crawl/crawl.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 // F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
 import { AnalyticsModule } from './analytics/analytics.module';
+// F13：培训课程管理（P49 课程发布/分类字典/兴趣统计 + P18 学生课程中心）
+import { CourseModule } from './course/course.module';
 
 @Module({
   imports: [
@@ -41,6 +43,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
     DashboardModule,
     // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
     AnalyticsModule,
+    // F13：培训课程管理（P49 课程管理/兴趣统计 + P18 学生课程中心）
+    CourseModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
