@@ -7,6 +7,9 @@ import { ResumeController } from './resume.controller';
 import { ResumeService } from './resume.service';
 import { PrivacyController } from './privacy.controller';
 import { PrivacyService } from './privacy.service';
+import { MatchAutoSchedulerService } from './match-auto-scheduler.service';
+import { MatchAutoService } from './match-auto.service';
+import { MatchAutoNotificationService } from './match-auto-notification.service';
 
 /**
  * StudentModule（T04 注册认证 + T06 结构化简历 + T07 隐私设置）。
@@ -20,12 +23,21 @@ import { PrivacyService } from './privacy.service';
  *  - /api/students/me/privacy/**（STUDENT）：隐私档位三档 + 数据授权与撤回（T07，见 privacy.controller.ts）
  *
  * T13 接线：导入 MatchQueueModule，简历/隐私/审核变更经触发钩子发 match.calculate 任务。
+ * F12-04 接线：MatchAutoService（毕业学年自动开启匹配）+ MatchAutoSchedulerService
+ * （每日心跳）+ MatchAutoNotificationService（站内通知，F9 通知中心）。
  * 接线提示（协调会话执行）：在 AppModule imports 中加入 StudentModule。
  */
 @Module({
   imports: [EnterpriseModule, MatchQueueModule],
   controllers: [StudentController, ResumeController, PrivacyController],
-  providers: [StudentService, ResumeService, PrivacyService],
-  exports: [StudentService, ResumeService, PrivacyService],
+  providers: [
+    StudentService,
+    ResumeService,
+    PrivacyService,
+    MatchAutoService,
+    MatchAutoSchedulerService,
+    MatchAutoNotificationService,
+  ],
+  exports: [StudentService, ResumeService, PrivacyService, MatchAutoService],
 })
 export class StudentModule {}
