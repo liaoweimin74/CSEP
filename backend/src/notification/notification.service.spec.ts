@@ -50,9 +50,10 @@ const match = (a: Row, where: Row): boolean => {
   return true;
 };
 
-function makePrisma(notifications: Row[] = []) {
+function makePrisma(notifications: Row[] = [], users: Row[] = []) {
   const rows: Row[] = [...notifications];
-  return {
+  const userRows: Row[] = [...users];
+  const db = {
     notification: {
       count: jest.fn(
         async ({ where }: { where: Row }) => rows.filter((r) => match(r, where)).length,
@@ -93,7 +94,27 @@ function makePrisma(notifications: Row[] = []) {
         return { count };
       }),
     },
+    user: {
+      findUnique: jest.fn(async ({ where }: { where: Row }) => {
+        const row = userRows.find((r) => r.id === where.id);
+        return row ? { ...row } : null;
+      }),
+      update: jest.fn(async ({ where, data }: { where: Row; data: Row }) => {
+        const row = userRows.find((r) => r.id === where.id);
+        if (!row) throw new Error('record not found');
+        Object.assign(row, data);
+        return { ...row };
+      }),
+    },
+    auditLog: {
+      create: jest.fn(async ({ data }: { data: Row }) => data),
+    },
+    /** 事务透传：直接以同一桩对象执行回调（单测无需真实事务语义） */
+    $transaction: jest.fn(
+      async (fn: (tx: never) => Promise<unknown>) => fn(db as never),
+    ),
   };
+  return db;
 }
 
 function makeService(prisma: ReturnType<typeof makePrisma>) {
@@ -284,6 +305,156 @@ describe('NotificationService（F9-01 站内消息中心 · 查询侧）', () =>
       const prisma = makePrisma(seed());
       await expect(
         makeService(prisma).remove(USER_ID, '77777777-7777-4777-8777-777777777777'),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 通知偏好（F9-04 / P60 通知偏好设置区）
+// ---------------------------------------------------------------------------
+
+/** 用户偏好行构造器（users 表本服务用到的字段） */
+function makeUserRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: USER_ID,
+    name: '张三',
+    role: 'STUDENT',
+    email: 'zhang@example.com',
+    phone: '13800000000',
+    notifyInApp: true,
+    notifyEmail: true,
+    notifySms: false,
+    marketingOptIn: false,
+    marketingOptInAt: null,
+    updatedAt: new Date('2026-01-01T00:00:00Z'),
+    ...overrides,
+  };
+}
+
+describe('NotificationService（F9-04 通知偏好）', () => {
+  describe('getPreferences（读取偏好）', () => {
+    it('返回当前用户的通知偏好（含邮箱/手机绑定状态）', async () => {
+      const prisma = makePrisma([], [makeUserRow()]);
+      const res = await makeService(prisma).getPreferences(USER_ID);
+
+      expect(res).toMatchObject({
+        notifyInApp: true,
+        notifyEmail: true,
+        notifySms: false,
+        marketingOptIn: false,
+        marketingOptInAt: null,
+        emailBound: true,
+        phoneBound: true,
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      });
+    });
+
+    it('未绑定邮箱/手机号时 emailBound/phoneBound 为 false', async () => {
+      const prisma = makePrisma([], [makeUserRow({ email: null, phone: null })]);
+      const res = await makeService(prisma).getPreferences(USER_ID);
+
+      expect(res.emailBound).toBe(false);
+      expect(res.phoneBound).toBe(false);
+    });
+
+    it('账号不存在返回 404', async () => {
+      const prisma = makePrisma();
+      await expect(makeService(prisma).getPreferences(USER_ID)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updatePreferences（保存偏好）', () => {
+    it('只更新传入的渠道开关字段，其余保持不变', async () => {
+      const prisma = makePrisma([], [makeUserRow()]);
+      const res = await makeService(prisma).updatePreferences(USER_ID, { notifySms: true });
+
+      expect(res.notifySms).toBe(true);
+      expect(res.notifyInApp).toBe(true);
+      expect(res.notifyEmail).toBe(true);
+      expect(res.marketingOptIn).toBe(false);
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: USER_ID },
+          data: { notifySms: true },
+        }),
+      );
+      // 纯渠道开关不写营销授权审计
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it('营销订阅授权：写入 marketingOptIn/At 并记审计日志', async () => {
+      const prisma = makePrisma([], [makeUserRow()]);
+      const res = await makeService(prisma).updatePreferences(USER_ID, { marketingOptIn: true });
+
+      expect(res.marketingOptIn).toBe(true);
+      expect(res.marketingOptInAt).toBeTruthy();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            actorId: USER_ID,
+            actorRole: 'STUDENT',
+            action: 'privacy.marketing.grant',
+            targetType: 'user',
+            targetId: USER_ID,
+          }),
+        }),
+      );
+    });
+
+    it('营销订阅撤回：清除授权时间并记撤回审计', async () => {
+      const prisma = makePrisma(
+        [],
+        [makeUserRow({ marketingOptIn: true, marketingOptInAt: new Date('2026-01-02T00:00:00Z') })],
+      );
+      const res = await makeService(prisma).updatePreferences(USER_ID, { marketingOptIn: false });
+
+      expect(res.marketingOptIn).toBe(false);
+      expect(res.marketingOptInAt).toBeNull();
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ action: 'privacy.marketing.withdraw' }),
+        }),
+      );
+    });
+
+    it('营销订阅值未变化时不重复记审计', async () => {
+      const prisma = makePrisma([], [makeUserRow({ marketingOptIn: false })]);
+      await makeService(prisma).updatePreferences(USER_ID, { marketingOptIn: false });
+
+      expect(prisma.auditLog.create).not.toHaveBeenCalled();
+    });
+
+    it('渠道开关与营销订阅可一次同时保存', async () => {
+      const prisma = makePrisma([], [makeUserRow()]);
+      const res = await makeService(prisma).updatePreferences(USER_ID, {
+        notifyEmail: false,
+        notifySms: true,
+        marketingOptIn: true,
+      });
+
+      expect(res).toMatchObject({ notifyEmail: false, notifySms: true, marketingOptIn: true });
+    });
+
+    it('企业用户同样可保存偏好（审计 actorRole 为 ENTERPRISE）', async () => {
+      const prisma = makePrisma(
+        [],
+        [makeUserRow({ role: 'ENTERPRISE', email: null, phone: '13900000000' })],
+      );
+      const res = await makeService(prisma).updatePreferences(USER_ID, { marketingOptIn: true });
+
+      expect(res.emailBound).toBe(false);
+      expect(prisma.auditLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ actorRole: 'ENTERPRISE' }),
+        }),
+      );
+    });
+
+    it('账号不存在返回 404', async () => {
+      const prisma = makePrisma();
+      await expect(
+        makeService(prisma).updatePreferences(USER_ID, { notifyInApp: false }),
       ).rejects.toThrow(NotFoundException);
     });
   });

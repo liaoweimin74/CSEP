@@ -9,6 +9,7 @@ import {
   Pagination,
   Popconfirm,
   Space,
+  Switch,
   Tag,
   Tooltip,
   Typography,
@@ -29,6 +30,8 @@ import {
   NOTIFICATION_TYPE_META,
   type NotificationItem,
   type NotificationList,
+  type NotificationPreferences,
+  type NotificationPreferencesUpdate,
   type NotificationType,
 } from "../../api/notification";
 
@@ -68,16 +71,40 @@ function formatDateTime(value: string): string {
   return value.slice(0, 19).replace("T", " ");
 }
 
+/** 渠道开关行（P60 通知偏好设置区：站内/邮件/短信开关） */
+const CHANNEL_ROWS: Array<{
+  key: "notifyInApp" | "notifyEmail" | "notifySms";
+  title: string;
+  description: string;
+}> = [
+  {
+    key: "notifyInApp",
+    title: "站内消息",
+    description: "匹配、审核、投递等关键事件的站内通知（P60 消息列表）",
+  },
+  {
+    key: "notifyEmail",
+    title: "邮件提醒",
+    description: "关键事件同步发送邮件提醒（需已绑定邮箱）",
+  },
+  {
+    key: "notifySms",
+    title: "短信提醒",
+    description: "关键事件同步发送短信提醒（需已绑定手机号）",
+  },
+];
+
 /**
- * P60 通知中心（F9-01 站内消息中心，原型 #page-notifications）：
+ * P60 通知中心（F9-01 站内消息中心 + F9-04 通知偏好设置，原型 #page-notifications）：
  * - 筛选 Tab：全部/未读/匹配/审核/投递；消息列表：类型图标、标题、内容摘要、时间、已读状态；
  * - 点击未读消息自动标记已读；携带站内跳转链接的消息可跳转对应页面；
- * - 操作：全部已读 / 删除单条（仅接收方本人可见自己的消息）。
- * 通知偏好设置区（F9-04 渠道开关）由后续任务在同一页面接入。
+ * - 操作：全部已读 / 删除单条（仅接收方本人可见自己的消息）；
+ * - 通知偏好设置区（F9-04）：站内/邮件/短信接收开关 + 营销类订阅（需单独明示授权），
+ *   保存即时生效，与 F9-02/03 的邮件/短信分发判断同源。
  */
 export function NotificationCenterPage() {
   const navigate = useNavigate();
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
 
   const [tab, setTab] = useState<"ALL" | "UNREAD" | NotificationType>("ALL");
   const [page, setPage] = useState(1);
@@ -91,6 +118,57 @@ export function NotificationCenterPage() {
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  // ---- 通知偏好（F9-04）----
+  const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);
+  const [prefsLoading, setPrefsLoading] = useState(true);
+  const [savingPrefs, setSavingPrefs] = useState(false);
+
+  const loadPreferences = useCallback(async () => {
+    setPrefsLoading(true);
+    try {
+      const { data } = await notificationApi.getPreferences();
+      setPrefs(data);
+    } catch {
+      // 错误提示由 axios 拦截器统一弹出
+    } finally {
+      setPrefsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPreferences();
+  }, [loadPreferences]);
+
+  /** 保存偏好（开关切换即保存，保存即时生效） */
+  const savePreferences = async (patch: NotificationPreferencesUpdate) => {
+    setSavingPrefs(true);
+    try {
+      const { data } = await notificationApi.updatePreferences(patch);
+      setPrefs(data);
+      void message.success("通知偏好已保存");
+    } catch {
+      // 错误提示由 axios 拦截器统一弹出
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  /** 营销类订阅需单独明示授权：开启前二次确认，撤回直接生效 */
+  const toggleMarketingOptIn = (checked: boolean) => {
+    if (!checked) {
+      void savePreferences({ marketingOptIn: false });
+      return;
+    }
+    modal.confirm({
+      title: "同意接收营销类消息？",
+      content:
+        "营销类消息（如平台活动、精选岗位推荐）与关键事件通知分开授权；你可以随时在此撤回订阅。",
+      okText: "同意并开启",
+      cancelText: "暂不",
+      onOk: () => savePreferences({ marketingOptIn: true }),
+    });
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -314,6 +392,83 @@ export function NotificationCenterPage() {
             showSizeChanger={false}
             showTotal={(t) => `共 ${t} 条`}
             onChange={(p) => setPage(p)}
+          />
+        </div>
+      </Card>
+
+      {/* F9-04 通知偏好设置区：渠道开关切换即保存，保存即时生效 */}
+      <Card title="通知偏好设置" style={{ marginTop: 24 }} loading={prefsLoading}>
+        <Space direction="vertical" size={4} style={{ width: "100%", marginBottom: 8 }}>
+          <Text type="secondary">
+            设置站内消息、邮件、短信的接收偏好；保存后即时生效，影响后续关键事件的分发渠道
+          </Text>
+        </Space>
+        {CHANNEL_ROWS.map(({ key, title, description }) => {
+          const channelHint =
+            (key === "notifyEmail" && prefs && !prefs.emailBound && "未绑定邮箱，邮件无法送达") ||
+            (key === "notifySms" && prefs && !prefs.phoneBound && "未绑定手机号，短信无法送达");
+          return (
+            <div
+              key={key}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+                paddingBlock: 12,
+                borderTop: "1px solid rgba(5, 5, 5, 0.06)",
+                flexWrap: "wrap",
+              }}
+            >
+              <div>
+                <div style={{ fontWeight: 600 }}>{title}</div>
+                <Text type="secondary" style={{ fontSize: 13 }}>
+                  {description}
+                  {channelHint && (
+                    <Tag color="warning" style={{ marginInlineStart: 8, marginInlineEnd: 0 }}>
+                      {channelHint}
+                    </Tag>
+                  )}
+                </Text>
+              </div>
+              <Switch
+                checked={prefs?.[key] ?? false}
+                loading={savingPrefs}
+                onChange={(checked) => void savePreferences({ [key]: checked })}
+              />
+            </div>
+          );
+        })}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+            paddingBlock: 12,
+            borderTop: "1px solid rgba(5, 5, 5, 0.06)",
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 600 }}>
+              营销类消息订阅
+              {prefs?.marketingOptIn && (
+                <Tag color="green" style={{ marginInlineStart: 8, marginInlineEnd: 0 }}>
+                  已授权
+                </Tag>
+              )}
+            </div>
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              平台活动、精选岗位推荐等营销类消息，与关键事件通知分开授权，可随时撤回
+              {prefs?.marketingOptInAt &&
+                `（授权时间 ${formatDateTime(prefs.marketingOptInAt)}）`}
+            </Text>
+          </div>
+          <Switch
+            checked={prefs?.marketingOptIn ?? false}
+            loading={savingPrefs}
+            onChange={(checked) => toggleMarketingOptIn(checked)}
           />
         </div>
       </Card>

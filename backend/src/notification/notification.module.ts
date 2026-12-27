@@ -11,6 +11,8 @@ import { NotificationSmsSender } from './channels/notification-sms.sender';
  * 路由（前缀 /api/notifications）：
  *  - GET    /notifications               我的通知列表（类型/已读状态筛选 + 分页 + 未读数）
  *  - GET    /notifications/unread-count  未读数（顶栏角标）
+ *  - GET    /notifications/preferences   通知偏好读取（F9-04：站内/邮件/短信 + 营销订阅）
+ *  - PUT    /notifications/preferences   通知偏好保存（F9-04，保存即时生效）
  *  - POST   /notifications/read-all      全部已读
  *  - POST   /notifications/:id/read      标记单条已读
  *  - DELETE /notifications/:id           删除单条通知

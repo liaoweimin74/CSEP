@@ -49,3 +49,39 @@ export class NotificationListQueryDto {
   @Max(50)
   pageSize?: number = 10;
 }
+
+// ---------------------------------------------------------------------------
+// 通知偏好设置（F9-04 / 原型 P60 通知偏好设置区：站内/邮件/短信开关 + 营销订阅）
+// ---------------------------------------------------------------------------
+
+/**
+ * 通知偏好更新（全量字段可选，只更新传入的字段）。
+ *
+ * 渠道开关（notifyInApp / notifyEmail / notifySms）保存后即时生效：
+ * F9-02/03 的 NotificationDispatchService 分发时按 users 表的同一批字段判断，
+ * 无需额外同步。营销类通知（marketingOptIn）需单独明示授权，可随时撤回。
+ */
+export class UpdateNotificationPreferenceDto {
+  @ApiPropertyOptional({ description: '站内消息接收开关', example: true })
+  @IsOptional()
+  @IsBoolean({ message: 'notifyInApp 必须为布尔值' })
+  notifyInApp?: boolean;
+
+  @ApiPropertyOptional({ description: '邮件提醒开关（需已绑定邮箱）', example: true })
+  @IsOptional()
+  @IsBoolean({ message: 'notifyEmail 必须为布尔值' })
+  notifyEmail?: boolean;
+
+  @ApiPropertyOptional({ description: '短信提醒开关（需已绑定手机号）', example: false })
+  @IsOptional()
+  @IsBoolean({ message: 'notifySms 必须为布尔值' })
+  notifySms?: boolean;
+
+  @ApiPropertyOptional({
+    description: '营销类消息订阅（需单独明示授权；false = 撤回订阅）',
+    example: false,
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'marketingOptIn 必须为布尔值' })
+  marketingOptIn?: boolean;
+}
