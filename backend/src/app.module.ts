@@ -13,6 +13,7 @@ import { EnterpriseModule } from './enterprise/enterprise.module';
 import { JobModule } from './job/job.module';
 import { MatchModule } from './match/match.module';
 import { ApplicationModule } from './application/application.module';
+import { CrawlModule } from './crawl/crawl.module';
 
 @Module({
   imports: [
@@ -31,6 +32,8 @@ import { ApplicationModule } from './application/application.module';
     MatchModule,
     // T15：投递闭环（一键投递 / 学生投递管理 / 企业候选人管理 / 状态通知事件）
     ApplicationModule,
+    // F5：抓取引擎（抓取源管理/合规校验/定时抓取/结构化解析/人工核对/去重/失败告警/日志）
+    CrawlModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
