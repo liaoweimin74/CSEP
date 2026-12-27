@@ -96,8 +96,9 @@ export function AdminStudentsPage() {
         params: {
           status: tab,
           keyword: searchKeyword || undefined,
-          page,
-          pageSize,
+          // 分页参数显式 Number 化（后端 DTO 校验 @IsInt/@Min/@Max，query 恒为字符串）
+          page: Number(page),
+          pageSize: Number(pageSize),
         },
       });
       setData(res);

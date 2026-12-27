@@ -7,7 +7,7 @@
  *   不再被 enableImplicitConversion 隐式转换成布尔后返回 200。
  */
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
-import { UpdateMatchEnabledDto } from './student.dto';
+import { StudentReviewQueryDto, UpdateMatchEnabledDto } from './student.dto';
 
 /** 与 main.ts 全局 ValidationPipe 逐项一致的配置（改动 main.ts 时须同步） */
 const GLOBAL_PIPE = new ValidationPipe({
@@ -43,5 +43,44 @@ describe('UpdateMatchEnabledDto · matchEnabled 非布尔拒绝（D-03 / API-5�
     await expect(
       GLOBAL_PIPE.transform({ matchEnabled: true, privacyLevel: 'PRIVATE' }, BODY_META),
     ).rejects.toThrow(BadRequestException);
+  });
+});
+
+/**
+ * 学生审核列表分页参数行为锁（P41 / GET /api/students/review/list）：
+ * query 参数恒以字符串到达（page=1&pageSize=10），而 M1 全局 pipe 的
+ * enableImplicitConversion 对 StudentReviewQueryDto 实测不生效（字符串原样透传），
+ * 须由 DTO 上的 @Type(() => Number) 显式转换后再过 @IsInt/@Min/@Max——
+ * 与 match-query/notification/application/system 各分页 DTO 同一口径。
+ * 未加 @Type 时字符串 "1"/"10" 会被拒绝并返回 5 条校验错误（页面复现的根因）。
+ */
+const QUERY_META = { type: 'query' as const, metatype: StudentReviewQueryDto };
+
+describe('StudentReviewQueryDto · 分页参数字符串转换行为锁', () => {
+  const passRows: Array<Record<string, string>> = [
+    { status: 'PENDING_REVIEW', page: '1', pageSize: '10' },
+    { status: 'ACTIVE', keyword: '张', page: '2', pageSize: '50' },
+    { status: 'REJECTED' },
+  ];
+  it.each(passRows)('正例：%p 通过校验且 page/pageSize 转为数字（缺失时用默认值）', async (plain) => {
+    const out = await GLOBAL_PIPE.transform({ ...plain }, QUERY_META);
+    expect(out).toBeInstanceOf(StudentReviewQueryDto);
+    expect(typeof out.page).toBe('number');
+    expect(typeof out.pageSize).toBe('number');
+    expect(out.page).toBe(plain.page !== undefined ? Number(plain.page) : 1);
+    expect(out.pageSize).toBe(plain.pageSize !== undefined ? Number(plain.pageSize) : 10);
+  });
+
+  const rejectRows: Array<Record<string, string>> = [
+    { status: 'PENDING_REVIEW', page: '0' },
+    { status: 'PENDING_REVIEW', page: 'abc' },
+    { status: 'PENDING_REVIEW', pageSize: '0' },
+    { status: 'PENDING_REVIEW', pageSize: '101' },
+    { status: 'PENDING_REVIEW', pageSize: 'NaN' },
+  ];
+  it.each(rejectRows)('负例：%p → 400（越界/非整数不被放行）', async (plain) => {
+    await expect(GLOBAL_PIPE.transform({ ...plain }, QUERY_META)).rejects.toThrow(
+      BadRequestException,
+    );
   });
 });

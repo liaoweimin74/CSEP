@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { AccountStatus } from '@prisma/client';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEmail,
@@ -135,11 +135,19 @@ export class StudentReviewQueryDto {
   keyword?: string;
 
   @ApiProperty({ description: '页码（从 1 开始）', example: 1 })
+  /**
+   * query 参数恒以字符串到达（page=1），M1 全局 pipe 的 enableImplicitConversion
+   * 对本 DTO 实测不生效（字符串原样透传，见 student.dto.spec.ts 行为锁），
+   * 须显式 @Type(() => Number) 后再过 @IsInt/@Min/@Max——与 match-query/notification/
+   * application/system 各分页 DTO 同一口径。
+   */
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   page = 1;
 
   @ApiProperty({ description: '每页条数（1-100）', example: 10 })
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
