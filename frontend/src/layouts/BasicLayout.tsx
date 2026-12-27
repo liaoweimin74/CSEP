@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Avatar, Button, Dropdown, Layout, Menu, Space, Tag } from "antd";
 import type { ItemType as MenuItemType } from "antd/es/menu/interface";
 import {
+  AuditOutlined,
   BellOutlined,
   BankOutlined,
   BarChartOutlined,
@@ -14,6 +15,7 @@ import {
   LogoutOutlined,
   MenuOutlined,
   SearchOutlined,
+  SettingOutlined,
   SlidersOutlined,
   TableOutlined,
   TeamOutlined,
@@ -203,6 +205,18 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         label: <Link to="/sys/accounts">账号权限</Link>,
         roles: ["SYSTEM_ADMIN"],
       },
+      {
+        key: "/sys/config",
+        icon: <SettingOutlined />,
+        label: <Link to="/sys/config">系统配置</Link>,
+        roles: ["SYSTEM_ADMIN"],
+      },
+      {
+        key: "/sys/logs",
+        icon: <AuditOutlined />,
+        label: <Link to="/sys/logs">日志审计</Link>,
+        roles: ["SYSTEM_ADMIN"],
+      },
     ],
   },
 ];
@@ -232,6 +246,8 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/admin/trend-report": "就业趋势报告",
   "/student/trend-reports": "就业趋势报告",
   "/sys/accounts": "账号权限",
+  "/sys/config": "系统配置",
+  "/sys/logs": "操作日志审计",
 };
 
 /** 按当前用户角色过滤导航组（组内无可见项时整组隐藏） */

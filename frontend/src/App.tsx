@@ -27,6 +27,8 @@ import { StudentApplicationsPage } from "./pages/student-applications/StudentApp
 import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandidatesPage";
 import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
 import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
+import { SystemConfigPage } from "./pages/sys-config/SystemConfigPage";
+import { AuditLogsPage } from "./pages/sys-logs/AuditLogsPage";
 
 export default function App() {
   return (
@@ -95,6 +97,10 @@ export default function App() {
         {/* 系统管理：SYSTEM_ADMIN */}
         <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
           <Route path="sys/accounts" element={<RoleDashboardPage role="SYSTEM_ADMIN" />} />
+          {/* F10-02：P50 系统配置管理（敏感值掩码显示） */}
+          <Route path="sys/config" element={<SystemConfigPage />} />
+          {/* F10-03：P51 操作日志审计 */}
+          <Route path="sys/logs" element={<AuditLogsPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
