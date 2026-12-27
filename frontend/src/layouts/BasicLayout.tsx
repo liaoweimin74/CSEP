@@ -31,6 +31,7 @@ import { useAuthStore } from "../stores/auth";
 import { ROLE_LABELS } from "../auth/roles";
 import type { Role } from "../auth/roles";
 import { notificationApi } from "../api/notification";
+import { AssistantFloatingBall } from "../components/assistant/AssistantFloatingBall";
 
 const { Header, Sider, Content } = Layout;
 
@@ -452,6 +453,8 @@ export function BasicLayout() {
           </div>
         </Content>
       </Layout>
+      {/* F14：P19 AI 就业助手悬浮球（仅学生登录后可见） */}
+      <AssistantFloatingBall />
     </Layout>
   );
 }

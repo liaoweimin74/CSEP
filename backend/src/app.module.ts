@@ -23,6 +23,8 @@ import { BackupModule } from './backup/backup.module';
 import { CourseModule } from './course/course.module';
 // F12：全员就业指导（P17 就业指导中心 + F12-02 课程/资料推荐）
 import { CareerCenterModule } from './career-center/career-center.module';
+// F14：学生 AI 求职助手（P19 悬浮球：对话 / 会话管理 / 风控限额）
+import { AssistantModule } from './assistant/assistant.module';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { CareerCenterModule } from './career-center/career-center.module';
     CourseModule,
     // F12：就业指导中心（P17 分年级指导 + 课程/资料推荐）
     CareerCenterModule,
+    // F14：学生 AI 求职助手（P19 悬浮球，仅学生端可用）
+    AssistantModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
