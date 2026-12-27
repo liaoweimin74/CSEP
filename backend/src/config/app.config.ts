@@ -37,6 +37,12 @@ export interface AppConfig {
   matchJobMaxAttempts: number;
   /** T13 全量重算的学生分页大小 */
   matchRecalcPageSize: number;
+  /** F5-03 合规校验：授权域名清单（逗号分隔；未配置视为未授权，抓取源不可启用） */
+  crawlAuthorizedHosts: string;
+  /** F5-05 定时抓取调度器：false 时停用分钟级心跳（多实例部署可只在主实例开启） */
+  crawlSchedulerEnabled: boolean;
+  /** F5-06/07 低置信度阈值（system_configs 未配置时的兜底值） */
+  crawlLowConfidenceThreshold: number;
 }
 
 /**
@@ -76,5 +82,8 @@ export default function appConfig(): AppConfig {
     matchWorkerConcurrency: Number(process.env.MATCH_WORKER_CONCURRENCY ?? 2),
     matchJobMaxAttempts: Number(process.env.MATCH_JOB_MAX_ATTEMPTS ?? 3),
     matchRecalcPageSize: Number(process.env.MATCH_RECALC_PAGE_SIZE ?? 100),
+    crawlAuthorizedHosts: process.env.CRAWL_AUTHORIZED_HOSTS ?? '',
+    crawlSchedulerEnabled: process.env.CRAWL_SCHEDULER_ENABLED !== 'false',
+    crawlLowConfidenceThreshold: Number(process.env.CRAWL_LOW_CONFIDENCE_THRESHOLD ?? 0.7),
   };
 }
