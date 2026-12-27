@@ -27,6 +27,7 @@ import { StudentApplicationsPage } from "./pages/student-applications/StudentApp
 import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandidatesPage";
 import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
 import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
+import { SysAccountsPage } from "./pages/sys-accounts/SysAccountsPage";
 
 export default function App() {
   return (
@@ -94,7 +95,8 @@ export default function App() {
 
         {/* 系统管理：SYSTEM_ADMIN */}
         <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
-          <Route path="sys/accounts" element={<RoleDashboardPage role="SYSTEM_ADMIN" />} />
+          {/* F10-01：P50 账号权限管理（列表/新建/禁用启用/角色修改） */}
+          <Route path="sys/accounts" element={<SysAccountsPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

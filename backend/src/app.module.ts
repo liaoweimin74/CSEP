@@ -17,6 +17,8 @@ import { CrawlModule } from './crawl/crawl.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 // F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
 import { AnalyticsModule } from './analytics/analytics.module';
+// F10-01：账号权限管理（P50，系统管理员专属）
+import { SystemModule } from './system/system.module';
 
 @Module({
   imports: [
@@ -41,6 +43,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
     DashboardModule,
     // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
     AnalyticsModule,
+    // F10-01：账号权限管理（P50 账号列表/新建/禁用启用/角色修改，系统管理员专属）
+    SystemModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
