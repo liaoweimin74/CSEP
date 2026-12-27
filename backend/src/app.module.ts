@@ -19,6 +19,10 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 // F10-04：数据备份恢复（备份列表/立即备份/下载/恢复 + 每日自动备份，仅系统管理员）
 import { BackupModule } from './backup/backup.module';
+// F9-01：站内消息中心（通知查询/已读/删除，P60）
+import { NotificationModule } from './notification/notification.module';
+// F10：系统管理（F10-01 账号权限管理 P50 / F10-02 系统配置 / F10-03 操作日志审计）
+import { SystemModule } from './system/system.module';
 // F13：培训课程管理（P49 课程发布/分类字典/兴趣统计 + P18 学生课程中心）
 import { CourseModule } from './course/course.module';
 // F12：全员就业指导（P17 就业指导中心 + F12-02 课程/资料推荐）
@@ -51,6 +55,10 @@ import { AssistantModule } from './assistant/assistant.module';
     AnalyticsModule,
     // F10-04：数据备份恢复（P52 备份列表/立即备份/下载/恢复 + 每日自动备份）
     BackupModule,
+    // F9-01：站内消息中心（通知查询/已读/删除，P60）
+    NotificationModule,
+    // F10：系统管理（F10-01 账号列表/新建/禁用启用/角色修改，F10-02 系统配置，F10-03 日志审计，系统管理员专属）
+    SystemModule,
     // F13：培训课程管理（P49 课程管理/兴趣统计 + P18 学生课程中心）
     CourseModule,
     // F12：就业指导中心（P17 分年级指导 + 课程/资料推荐）
