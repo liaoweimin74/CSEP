@@ -440,7 +440,7 @@
 | TC-I-T17-023 | 异常场景 | P2 | API-6 | API-6 空列表与分页越界仍返回正确顶层双态字段，鉴权/无档案返回 401/403/404 | TC-F-T17-019 |
 | TC-I-T17-024 | 全量场景 | P1 | API-7 | 未开启态 GET match/me/jobs/:jobId 一律返回 404 且不查 match_results | TC-F-T17-019 |
 | TC-I-T17-025 | 全量场景 | P1 | API-7 | 开启态 GET match/me/jobs/:jobId 返回原 M1 MatchDetailResponse，student 字段为 null | TC-F-T17-020 |
-| TC-I-T17-026 | 异常场景 | P2 | API-7 | 开启态无匹配结果/岗位不在招/非法 jobId 返回 404，未登录 401、角色不符 403 | TC-F-T17-019, TC-F-T17-020 |
+| TC-I-T17-026 | 异常场景 | P2 | API-7 | 开启态无匹配结果/岗位不在招/非法 jobId 返回 404/400，未登录 401、角色不符 403 | TC-F-T17-019, TC-F-T17-020 |
 | TC-I-T17-036 | 全量场景 | P1 | API-6 | B-1 惰性兜底入口：毕业学年未开启态首次列表查询触发 CAS 自动开启并即时按开启态返回，重复查询不重复通知 | TC-F-T17-014, TC-F-T17-019, TC-F-T17-024 |
 
 #### TC-I-T17-020｜未开启态双态 DTO：4 个匹配字段全 null + 顶层 matchEnabled:false/hint，仅 PUBLISHED 未过期岗位且不读 match_results
@@ -542,11 +542,11 @@
   - 步骤 3. 核对响应字段结构与学生视角脱敏
   - 预期 3. student 为 null（学生视角不暴露其他学生信息），dimensions 每键含 score/summary/matched/missing/cosine/source
 
-#### TC-I-T17-026｜开启态无匹配结果/岗位不在招/非法 jobId 返回 404，未登录 401、角色不符 403
+#### TC-I-T17-026｜开启态无匹配结果/岗位不在招/非法 jobId 返回 404/400，未登录 401、角色不符 403
 
 - API-ID / 方法路径：`API-7` · `GET /api/match/me/jobs/{jobId}`
 - 模块 / 维度 / 优先级 / 类型：学生端匹配结果/双态 DTO（API-6、API-7） / 异常场景 / P2 / 接口场景
-- 追溯：API-7 / AC-5 / TC-F-T17-019, TC-F-T17-020
+- 追溯：API-7 / AC-5 / TC-F-T17-019, TC-F-T17-020（D-04 契约 v1.2 补记）
 - 前置条件：
   - 1. 已开启匹配的 S_ON；未登录态与 E_AUTH token；不存在 jobId 与非法字符串 "not-a-uuid"
 - 测试数据：jobId=<不存在UUID> / not-a-uuid / 无匹配结果的 PUBLISHED 岗位 / 过期岗位
@@ -554,7 +554,7 @@
   - 步骤 1. 不带 token、以 E_AUTH 分别调用 GET /api/match/me/jobs/{J_PUB}
   - 预期 1. 依次返回 401 与 403
   - 步骤 2. 以 S_ON 分别调用不存在 UUID、非法字符串、无匹配结果与过期岗位
-  - 预期 2. 4 类请求均返回 404 且为 Nest 默认错误格式 {statusCode:404, message, error:"Not Found"}，无 500 或堆栈泄露
+  - 预期 2. 不存在 UUID、无匹配结果与过期岗位 3 类请求均返回 404 且为 Nest 默认错误格式 {statusCode:404, message, error:"Not Found"}；非法字符串 "not-a-uuid" 返回 400 且 message 数组含「岗位 ID 格式不正确」（M1 既有 MatchJobIdParamDto @IsUUID 口径，API 契约 v1.2 D-04 补记）；无 500 或堆栈泄露
 
 #### TC-I-T17-036｜B-1 惰性兜底入口：毕业学年未开启态首次列表查询触发 CAS 自动开启并即时按开启态返回，重复查询不重复通知
 

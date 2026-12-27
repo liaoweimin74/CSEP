@@ -603,4 +603,42 @@ describe('MatchQueryService · 企业端匹配明细（GET /match/jobs/:jobId/st
       service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, OTHER_STUDENT_ID),
     ).rejects.toThrow(NotFoundException);
   });
+
+  it('D-02（TC-I-033）：jobId/studentId 非 UUID 一律 404「未找到该学生的匹配结果」，不进 Prisma 不泄露存在性', async () => {
+    const prisma = makePrismaMock();
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
+
+    // jobId 非法 / studentId 非法 / 双非法——修复前直穿 Prisma 抛 Inconsistent column data 500
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, 'not-a-uuid', OTHER_STUDENT_ID),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, 'not-a-uuid'),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, 'not-a-uuid', 'not-a-uuid'),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+
+    // 守卫在任何 DB 访问之前：无 500、无数据面探查（RISK-2 不泄露存在性）
+    expect(prisma.enterprise.findUnique).not.toHaveBeenCalled();
+    expect(prisma.job.findUnique).not.toHaveBeenCalled();
+    expect(prisma.matchResult.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('D-02：合法 UUID 但无匹配结果仍走原 404 语义（守卫不影响既有行为）', async () => {
+    const prisma = makePrismaMock();
+    prisma.enterprise.findUnique.mockResolvedValue({ id: ENTERPRISE_ID, name: '星辰科技' });
+    prisma.job.findUnique.mockResolvedValue({
+      id: JOB_ID,
+      enterpriseId: ENTERPRISE_ID,
+      status: 'PUBLISHED',
+      deadline: null,
+    });
+    prisma.matchResult.findUnique.mockResolvedValue(null);
+    const service = new MatchQueryService(prisma as never, makeGraduationMock() as never);
+
+    await expect(
+      service.getJobStudentMatch(ENTERPRISE_USER_ID, JOB_ID, OTHER_STUDENT_ID),
+    ).rejects.toThrow(new NotFoundException('未找到该学生的匹配结果'));
+  });
 });

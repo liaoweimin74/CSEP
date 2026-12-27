@@ -122,12 +122,12 @@ function check(c, m) { L.assert(c, m); }
     const r2 = await L.req('GET', '/api/match/me/jobs/00000000-0000-4000-8000-000000000000', { token: seedStuToken });
     check(r2.status === 404, `nonexistent uuid ${r2.status}`);
     const rBad = await L.req('GET', '/api/match/me/jobs/not-a-uuid', { token: seedStuToken });
-    check(rBad.status === 404, `invalid string jobId expected 404 got ${rBad.status} ${JSON.stringify(rBad.body)}`);
+    check(rBad.status === 400 && Array.isArray(rBad.body.message) && rBad.body.message.some((m) => String(m).includes('岗位 ID 格式不正确')), `invalid string jobId expected 400 got ${rBad.status} ${JSON.stringify(rBad.body)}`);
     const r3 = await L.req('GET', `/api/match/me/jobs/${JOB_EXPIRED}`, { token: seedStuToken });
     check(r3.status === 404, `expired job ${r3.status}`);
     const r4 = await L.req('GET', `/api/match/me/jobs/${JOB_PENDING}`, { token: seedStuToken });
     check(r4.status === 404, `pending job ${r4.status}`);
-    return `401/403; invalid uuid/expired/pending job all 404`;
+    return `401/403; invalid uuid=400(岗位 ID 格式不正确); expired/pending job=404`;
   });
 
   // TC-I-027: API-8 三条件资格过滤
@@ -150,15 +150,24 @@ function check(c, m) { L.assert(c, m); }
     for (const s of [ok, offS, priv, dis]) {
       await L.upsertMR(p, s.studentId, JOB_STAR, 90);
     }
-    const r = await L.req('GET', `/api/match/jobs/${JOB_STAR}/students?pageSize=50`, { token: ent });
-    check(r.status === 200, `status ${r.status}`);
-    const ids = r.body.items.map(x => x.student.studentId);
+    const ids = [];
+    let total = null;
+    let allScores = true;
+    for (let page = 1; page <= 20; page++) {
+      const rp = await L.req('GET', `/api/match/jobs/${JOB_STAR}/students?pageSize=50&page=${page}`, { token: ent });
+      check(rp.status === 200, `status ${rp.status}`);
+      if (total === null) total = rp.body.total;
+      check(rp.body.total === total, `total changed across pages`);
+      ids.push(...rp.body.items.map(x => x.student.studentId));
+      allScores = allScores && rp.body.items.every(x => x.matchScore !== null);
+      if (ids.length >= total) break;
+    }
     check(ids.includes(ok.studentId), 'eligible missing');
     for (const [name, s] of [['off', offS], ['priv', priv], ['disabled', dis]]) {
       check(!ids.includes(s.studentId), `${name} leaked`);
     }
-    check(r.body.total === r.body.items.length && r.body.items.every(x => x.matchScore !== null), 'total/items');
-    return `eligible included; off/ADMIN_ONLY/DISABLED excluded; total=${r.body.total}`;
+    check(total === ids.length && allScores, 'total/items');
+    return `eligible included; off/ADMIN_ONLY/DISABLED excluded; total=${total} (paged)`;
   });
 
   // TC-I-028: API-5 开关后企业列表实时增删，隐私切回且开关已开也出现

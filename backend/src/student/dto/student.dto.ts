@@ -163,13 +163,21 @@ export class UpdateMatchEnabledDto {
   @ApiProperty({ description: '企业双向匹配开关（true=开启 / false=关闭）', example: true })
   /**
    * D-03（TC-I-019）：M1 全局 ValidationPipe 开启 `enableImplicitConversion:true`
-   * （main.ts:16，M1 既有配置禁改避免回归），字符串 "true"/"false" 与数字 1/0 会被
-   * 隐式转换成布尔后骗过 @IsBoolean（TC-I-019 实得 200）。class-transformer 中
-   * @Transform 优先于隐式转换——此处原样透传原始值：真布尔照常通过 @IsBoolean；
-   * 非布尔（含 "true"/"false"/1/0）保持原类型被 @IsBoolean 拒绝 → 400「matchEnabled
-   * 须为布尔值」，与契约 v1.1 API-5「缺失/非布尔 400」口径一致。
+   * （main.ts:16，M1 既有配置禁改避免回归）。class-transformer 0.5.1 的执行顺序是
+   * **先隐式转换（Boolean(value)）、后 @Transform**——恒等 @Transform 拿到的已是
+   * 转换后的布尔，拦不住 "true"/"false"/1/0 被放行（TC-I-019 实得 200）。
+   * 因此在 transformFn 内改从 `obj`（原始 plain body）取回 raw 值：仅真布尔放行，
+   * 其余（字符串/数字/null/缺失）原样返回保持原类型，由 @IsBoolean 拒绝 →
+   * 400「matchEnabled 须为布尔值」，与契约 v1.1 API-5「缺失/非布尔 400」口径一致。
+   * 行为锁见 student.dto.spec.ts（以与 main.ts 逐项一致的全局 pipe 配置实测）。
    */
-  @Transform(({ value }) => value, { toClassOnly: true })
+  @Transform(
+    ({ value, key, obj }) => {
+      const raw: unknown = obj?.[key];
+      return typeof raw === 'boolean' ? value : raw;
+    },
+    { toClassOnly: true },
+  )
   @IsBoolean({ message: 'matchEnabled 须为布尔值' })
   matchEnabled!: boolean;
 }

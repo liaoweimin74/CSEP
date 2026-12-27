@@ -3,7 +3,7 @@
   "info": {
     "title": "CSEP T17 学生年级字段与匹配开关 API 契约",
     "description": "JING-5 (T17) API contract v1.0, aligned with 技术设计 v0.3 (G1 PASS) and G0 定稿. Base path /api (global prefix). Error shape: Nest default {statusCode, message, error}. Academic year rule (OP-1): Y = month >= 9 ? year : year - 1; auto-enable when graduationYear == Y + 1 (timezone Asia/Shanghai).",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "servers": [{ "url": "/api" }],
   "tags": [
@@ -227,7 +227,7 @@
     "/match/me/jobs/{jobId}": {
       "get": {
         "tags": ["T17 匹配结果"],
-        "summary": "API-7 学生端单对匹配明细（未开启态 404，不查 match_results）",
+        "summary": "API-7 学生端单对匹配明细（未开启态 404，不查 match_results；路径参数非法 UUID → 400）",
         "operationId": "getMyJobMatch",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -248,6 +248,15 @@
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ErrorResponse" },
                 "example": { "statusCode": 404, "message": "匹配未开启，暂不提供匹配分析", "error": "Not Found" }
+              }
+            }
+          },
+          "400": {
+            "description": "路径参数 jobId 非法 UUID（M1 既有 MatchJobIdParamDto @IsUUID('all') 口径，契约 v1.2 D-04 显式化）",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "example": { "statusCode": 400, "message": ["岗位 ID 格式不正确"] }
               }
             }
           },

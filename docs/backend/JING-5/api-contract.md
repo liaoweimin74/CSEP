@@ -4,9 +4,9 @@
 | --- | --- |
 | **创建者** | BackendDev-liaoweimin |
 | **创建时间** | 2026-12-27 12:40 |
-| **修订时间** | 2026-12-27 12:55 |
-| **版本** | v1.1 |
-| **状态** | 评审中（BackendReviewer 第 2 / 3 轮复审待评审） |
+| **修订时间** | 2026-12-27 16:05 |
+| **版本** | v1.2 |
+| **状态** | 评审中（G3 缺陷退回修复轮：D-02/D-03 实现修复 + D-04 契约补记） |
 | **JIRA** | JING-5（T17，父 JING-4） |
 | **上游 PRD** | 《学生就业平台-需求规格说明书-v1.5》（§2.3/§3/§6 F1-01、F2-01、F2-08、F12-04/§6A P02、P11、P12、P17/§7 Student/§8/§9）；G0 定稿见 JING-5 评论 `01a2b54a-d05e-7575-b070-1e07186ff437` |
 | **架构设计** | [JING-5 技术设计 — T17 学生年级字段与匹配开关（v0.3，revision 3）](mention://doc/f7965863-3d64-47e5-85dd-8761bc2df24e)（G1 已 PASS，本文契约不得偏离其 §3/§4/§5/§7 定稿口径） |
@@ -288,7 +288,7 @@ interface MatchedJobList {
 { "statusCode": 404, "message": "匹配未开启，暂不提供匹配分析", "error": "Not Found" }
 ```
 
-- **错误码**：`200`（开启态）、`404`（未开启 / 无匹配结果 / 岗位不在招）、`401/403`。
+- **错误码**：`200`（开启态）、`400`（**路径参数 `jobId` 非法 UUID**——M1 既有 `MatchJobIdParamDto` `@IsUUID('all')` 校验口径，T3 `TC-I-T17-026` 后显式化补记，D-04；`message` 含『岗位 ID 格式不正确』）、`404`（未开启 / 无匹配结果 / 岗位不在招）、`401/403`。
 
 ### API-8 · GET `/api/match/jobs/:jobId/students`
 
@@ -302,6 +302,7 @@ interface MatchedJobList {
 
 - **鉴权**：`ENTERPRISE`。
 - **行为**：明细复核同一三条件资格过滤；**不合规（`matchEnabled=false`、非对企业可见、非 ACTIVE）一律 404，不泄露存在性**（RISK-2）。
+- **补记（v1.2 / D-02，仅口径明确化）**：路径参数 `jobId`/`studentId` **非法 UUID 同样一律 404**「未找到该学生的匹配结果」——API-9 错误码无 400，非法串在 service 入口守卫即拦截（不进 Prisma，杜绝 `Inconsistent column data` 500），与「不存在 / 不合规」同口径不泄露存在性。与 API-7（400）口径刻意不同：API-7 是 M1 既有 DTO 校验路径，API-9 走 404 兜底。
 - **响应 Schema**：开启态同 M1 `MatchDetailResponse`（含 `student` 简要信息）；不合规/不存在：
 
 ```json
@@ -330,8 +331,9 @@ interface MatchedJobList {
 | API-4 | `graduation-match.service.spec.ts`：惰性兜底幂等、hint 口径、404 | `TC-F-T17-010/012/014/019` |
 | API-5 | `graduation-match.service.spec.ts`（开/关 CAS、opt-out 标记查重）+ `student.service.spec.ts`（DTO 校验与审计）：`privacyHint` 条件返回、审计字段 | `TC-F-T17-013/015/023/024/027` |
 | API-6 | `match-query.service.spec.ts`：未开启态 4 字段 null + 顶层双字段、MATCH 降级排序、分页 | `TC-F-T17-019/020` |
-| API-7 | 未开启 404、开启态明细回归 | `TC-F-T17-019/020` |
-| API-8/9 | 资格三条件过滤、不合规 404、回归 M1 可见性 | `TC-F-T17-009/012/016/017/018` |
+| API-7 | 未开启 404、开启态明细回归、非法 UUID → 400（`MatchJobIdParamDto @IsUUID` 既有口径） | `TC-F-T17-019/020`、`TC-I-T17-026` |
+| API-8/9 | 资格三条件过滤、不合规 404、非法 UUID → 404（`match-query.service.spec.ts` D-02 守卫用例）、回归 M1 可见性 | `TC-F-T17-009/012/016/017/018`、`TC-I-T17-033` |
+| API-5 | `student.dto.spec.ts`（D-03：非布尔四态负例 `"true"/"false"/1/0` → 400，以 main.ts 同配置全局 pipe 实测） | `TC-I-T17-019` |
 
 ## 修订记录
 
@@ -339,3 +341,4 @@ interface MatchedJobList {
 | --- | --- | --- | --- |
 | 2026-12-27 | v1.0 | BackendDev-liaoweimin | 依据技术设计 v0.3（G1 PASS）与 G0 定稿产出首版：8 条 `/api` 路由请求/响应 Schema、错误码、鉴权与示例 JSON；未开启态 DTO 按 REV-3 定稿；opt-out 标记语义按 SUG-6；隐私接口契约不变标注 N/A |
 | 2026-12-27 | v1.1 | BackendDev-liaoweimin | 按 BackendReviewer 第 1/3 轮 B-1~B-5 + 建议项原地升版：B-1 API-3 非 DTO 白名单属性提交改 400（`forbidNonWhitelisted:true`，实测 `main.ts` 配置）；B-2 PUT basic-info 200 恢复完整 `ResumeView`（保住无 Breaking change）；B-3 API-2 无学生档案改 403（`getOwnedStudent()` ForbiddenException）；B-4 API-4 示例按 OP-1 公式修正（`graduationYear=2027, academicYear=2026, targetGraduationYear=2027`）；B-5 显式登记 M1 既有 `GET /students/me/resume` 响应增量（`basicInfo.gradeStage`）与 P11 数据源口径（GET resume 为主，API-2 轻量回显）。建议项：API-4/API-6 `hint` 开启态统一 `null`、提示文案统一为设计 §7 原文；openapi `privacyHint` 移除 `nullable`（契约「字段缺省」为准）；TDD 映射 API-5 补 spec 落点；API-7 正文补 `student` 字段。openapi.json 同步（版本 1.1.0，PUT 引用 `ResumeView`、GET basic-info 403、示例修正） |
+| 2026-12-27 | v1.2 | BackendDev-liaoweimin | G3 缺陷退回修复轮（T3 门禁 FAIL → D-02/D-03/D-04），**无行为性契约变更**：D-04 API-7 错误码补记「路径参数非法 UUID → 400」（M1 既有 `MatchJobIdParamDto` `@IsUUID` 口径的显式化，`TC-I-T17-026` 缺口关闭，Tester 同步修订该用例预期）；API-9 补记「非法 UUID 一律 404」（D-02 实现修复的口径明确化：service 入口守卫、不进 Prisma，与既有 404 不泄露口径一致）；TDD 映射补 API-5（`student.dto.spec.ts` D-03 非布尔四态负例）与 API-9（D-02 守卫用例）落点。openapi.json 同步（版本 1.2.0，API-7 增 400 响应） |
