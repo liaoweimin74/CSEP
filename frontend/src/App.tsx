@@ -13,6 +13,7 @@ import { AdminEmploymentDataPage } from "./pages/admin-employment-data/AdminEmpl
 import { AdminEmploymentAnalysisPage } from "./pages/admin-employment-analysis/AdminEmploymentAnalysisPage";
 import { AdminTrendReportPage } from "./pages/admin-trend-report/AdminTrendReportPage";
 import { StudentTrendReportsPage } from "./pages/student-trend/StudentTrendReportsPage";
+import { StudentEarlyPage } from "./pages/student-early/StudentEarlyPage";
 import { CompanyRegisterPage } from "./pages/CompanyRegisterPage";
 import { CompanyProfilePage } from "./pages/company-profile/CompanyProfilePage";
 import { AdminCompaniesPage } from "./pages/AdminCompaniesPage";
@@ -54,7 +55,9 @@ export default function App() {
           <Route path="student/privacy" element={<StudentPrivacyPage />} />
           {/* T15：P16 投递管理（状态筛选 + 时间线详情 + 撤销） */}
           <Route path="student/applications" element={<StudentApplicationsPage />} />
-          {/* F11：P36 学生端已发布就业趋势报告 */}
+          {/* F12：P17 就业早知道（F12-03 趋势报告查看入口） */}
+          <Route path="student/early" element={<StudentEarlyPage />} />
+          {/* F11/F12-03：P17b 学生端已发布就业趋势报告（?id= 直达详情） */}
           <Route path="student/trend-reports" element={<StudentTrendReportsPage />} />
         </Route>
 

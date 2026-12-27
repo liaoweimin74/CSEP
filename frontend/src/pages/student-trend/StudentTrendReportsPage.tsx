@@ -1,19 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Card, Col, Empty, Row, Space, Spin, Statistic, Tag, Typography } from "antd";
 import { fetchPublishedTrendReport, fetchPublishedTrendReports } from "../../api/analytics";
 import type { TrendReportDetail, TrendReportItem } from "../../api/analytics";
 import { SimpleChart } from "../../components/charts/SimpleChart";
+import {
+  formatPublishedAt,
+  formatPublishedDateTime,
+  formatReportScope,
+} from "./trendReport.helpers";
 
-const { Paragraph, Text } = Typography;
+const { Paragraph, Text, Title } = Typography;
 
 /**
- * 学生端已发布趋势报告（F11-09 发布闭环 / F12-03 数据授权展示边界）：
- * 仅可见 status=PUBLISHED 的报告（含只读统计快照与 AI 摘要），不含明细数据。
+ * P17b 学生端趋势报告列表（#student-reports；F11-09 发布闭环 / F12-03）：
+ * 仅可见 status=PUBLISHED 的报告（含只读统计快照与 AI 摘要），不含明细数据；
+ * 支持 ?id= 直达详情（P17 就业早知道等入口跳转）。
  */
 export function StudentTrendReportsPage() {
   const [reports, setReports] = useState<TrendReportItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<TrendReportDetail | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const detailId = searchParams.get("id");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -30,12 +39,24 @@ export function StudentTrendReportsPage() {
     void load();
   }, [load]);
 
-  const openDetail = async (id: string) => {
+  const openDetail = useCallback(async (id: string) => {
     try {
       setDetail(await fetchPublishedTrendReport(id));
     } catch {
       // 拦截器提示
     }
+  }, []);
+
+  // 外部入口（P17 就业早知道）以 ?id= 直达报告详情
+  useEffect(() => {
+    if (detailId) void openDetail(detailId);
+  }, [detailId, openDetail]);
+
+  const backToList = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("id");
+    setSearchParams(params, { replace: true });
+    setDetail(null);
   };
 
   if (loading) return <Spin />;
@@ -50,7 +71,7 @@ export function StudentTrendReportsPage() {
               <Tag>{detail.graduationYear} 届</Tag>
               <Tag color="green">已发布</Tag>
               <button
-                onClick={() => setDetail(null)}
+                onClick={backToList}
                 style={{ border: "none", background: "none", color: "#0369a1", cursor: "pointer", padding: 0 }}
               >
                 返回列表
@@ -59,7 +80,7 @@ export function StudentTrendReportsPage() {
           }
         >
           <Paragraph>{detail.aiSummary}</Paragraph>
-          <Text type="secondary">发布时间：{detail.publishedAt?.slice(0, 16).replace("T", " ") ?? "—"}</Text>
+          <Text type="secondary">发布时间：{formatPublishedDateTime(detail.publishedAt)}</Text>
         </Card>
 
         <Row gutter={16}>
@@ -133,34 +154,41 @@ export function StudentTrendReportsPage() {
   }
 
   return (
-    <Row gutter={[16, 16]}>
-      {reports.length === 0 && (
-        <Col span={24}>
-          <Card>
-            <Empty description="暂无已发布的就业趋势报告" />
-          </Card>
-        </Col>
-      )}
-      {reports.map((r) => (
-        <Col key={r.id} span={8}>
-          <Card
-            hoverable
-            title={r.title}
-            onClick={() => void openDetail(r.id)}
-            extra={<Tag>{r.graduationYear} 届</Tag>}
-          >
-            <Space direction="vertical" size={4}>
-              <Text type="secondary">
-                范围：{r.colleges.length || r.majors.length ? [...r.colleges, ...r.majors].join("、") : "全校"}
-              </Text>
-              <Text type="secondary">发布时间：{r.publishedAt?.slice(0, 10) ?? "—"}</Text>
-              <Text type="secondary">
-                AI 摘要：{r.aiSource === "AI" ? "AI 生成" : "统计口径说明"}
-              </Text>
-            </Space>
-          </Card>
-        </Col>
-      ))}
-    </Row>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div>
+        <Title level={4} style={{ marginBottom: 4 }}>
+          就业趋势报告
+        </Title>
+        <Text type="secondary">就业办定期发布，内容为聚合统计与 AI 摘要，不含任何个人信息</Text>
+      </div>
+
+      <Row gutter={[16, 16]}>
+        {reports.length === 0 && (
+          <Col span={24}>
+            <Card>
+              <Empty description="暂无已发布的就业趋势报告" />
+            </Card>
+          </Col>
+        )}
+        {reports.map((r) => (
+          <Col key={r.id} span={8}>
+            <Card
+              hoverable
+              title={r.title}
+              onClick={() => void openDetail(r.id)}
+              extra={<Tag>{r.graduationYear} 届</Tag>}
+            >
+              <Space direction="vertical" size={4}>
+                <Text type="secondary">范围：{formatReportScope(r)}</Text>
+                <Text type="secondary">发布时间：{formatPublishedAt(r.publishedAt)}</Text>
+                <Text type="secondary">
+                  AI 摘要：{r.aiSource === "AI" ? "AI 生成" : "统计口径说明"}
+                </Text>
+              </Space>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+    </div>
   );
 }
