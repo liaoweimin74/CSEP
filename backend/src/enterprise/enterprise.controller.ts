@@ -86,6 +86,19 @@ export class EnterpriseController {
     return this.enterpriseService.getOwn(user.id);
   }
 
+  @Get('dashboard')
+  @Roles('ENTERPRISE')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: '企业工作台聚合数据（本企业岗位计数 + 收到投递统计 + 最近投递列表，P10 企业版）',
+  })
+  async dashboard(@CurrentUser() user: RequestUser | undefined) {
+    if (!user) {
+      throw new BadRequestException('未登录');
+    }
+    return this.enterpriseService.dashboardFor(user.id);
+  }
+
   @Patch('me')
   @ApiBearerAuth()
   @ApiOperation({

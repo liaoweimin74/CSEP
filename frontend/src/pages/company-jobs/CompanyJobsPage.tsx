@@ -5,6 +5,7 @@ import {
   Card,
   Descriptions,
   Drawer,
+  Input,
   Pagination,
   Segmented,
   Space,
@@ -21,6 +22,7 @@ import {
   EyeOutlined,
   PlusOutlined,
   ReloadOutlined,
+  SearchOutlined,
   StopOutlined,
 } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -57,6 +59,8 @@ const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
 export function CompanyJobsPage() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<StatusFilter>("ALL");
+  const [keyword, setKeyword] = useState("");
+  const [searchKeyword, setSearchKeyword] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize] = useState(10);
   const [data, setData] = useState<JobOwnList>({ total: 0, page: 1, pageSize: 10, items: [] });
@@ -72,6 +76,7 @@ export function CompanyJobsPage() {
     try {
       const params: JobOwnListQuery = { page, pageSize };
       if (status !== "ALL") params.status = status;
+      if (searchKeyword.trim()) params.keyword = searchKeyword.trim();
       const { data: res } = await api.get<JobOwnList>("/jobs/mine", { params });
       setData(res);
     } catch {
@@ -79,7 +84,7 @@ export function CompanyJobsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, status]);
+  }, [page, pageSize, status, searchKeyword]);
 
   useEffect(() => {
     void load();
@@ -288,7 +293,16 @@ export function CompanyJobsPage() {
       </div>
 
       <Card bodyStyle={{ paddingTop: 8 }}>
-        <div style={{ marginBottom: 12 }}>
+        <div
+          style={{
+            marginBottom: 12,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 8,
+          }}
+        >
           <Segmented<StatusFilter>
             value={status}
             onChange={(v) => {
@@ -296,6 +310,25 @@ export function CompanyJobsPage() {
               setPage(1);
             }}
             options={STATUS_FILTERS}
+          />
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="按岗位名称搜索"
+            value={keyword}
+            onChange={(e) => {
+              setKeyword(e.target.value);
+              if (!e.target.value && searchKeyword) {
+                // 清空输入即重置搜索（与「回车搜索」成对）
+                setSearchKeyword("");
+                setPage(1);
+              }
+            }}
+            onPressEnter={() => {
+              setSearchKeyword(keyword);
+              setPage(1);
+            }}
+            style={{ width: 240 }}
           />
         </div>
         <Table<JobOwnItem>

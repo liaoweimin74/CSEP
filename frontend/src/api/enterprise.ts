@@ -131,6 +131,23 @@ export interface EnterpriseProfilePayload {
   description?: string;
 }
 
+/** 企业工作台聚合数据（P10 企业版：岗位计数 + 投递统计 + 最近投递） */
+export interface EnterpriseDashboard {
+  enterpriseName: string;
+  jobs: {
+    total: number;
+    byStatus: Partial<Record<"DRAFT" | "PENDING_REVIEW" | "PUBLISHED" | "OFFLINE" | "EXPIRED" | "REJECTED", number>>;
+  };
+  applications: { total: number; pending: number };
+  recentApplications: Array<{
+    id: string;
+    status: string;
+    createdAt: string;
+    job: { id: string; title: string };
+    student: { id: string; name: string | null; studentNo: string };
+  }>;
+}
+
 /** 状态 → 展示文案/颜色 */
 export const ENTERPRISE_STATUS_META: Record<EnterpriseStatus, { label: string; color: string }> = {
   PENDING_REVIEW: { label: "待审核", color: "gold" },
