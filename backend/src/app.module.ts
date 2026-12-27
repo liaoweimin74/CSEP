@@ -14,6 +14,7 @@ import { JobModule } from './job/job.module';
 import { MatchModule } from './match/match.module';
 import { ApplicationModule } from './application/application.module';
 import { CrawlModule } from './crawl/crawl.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -34,6 +35,8 @@ import { CrawlModule } from './crawl/crawl.module';
     ApplicationModule,
     // F5：抓取引擎（抓取源管理/合规校验/定时抓取/结构化解析/人工核对/去重/失败告警/日志）
     CrawlModule,
+    // T16：F8-01 数据看板（P40 指标卡 + 图表 + 近期动态）
+    DashboardModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

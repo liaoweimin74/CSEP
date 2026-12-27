@@ -22,6 +22,7 @@ import { JobDetailPage } from "./pages/job-detail/JobDetailPage";
 import { StudentApplicationsPage } from "./pages/student-applications/StudentApplicationsPage";
 import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandidatesPage";
 import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
+import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
 
 export default function App() {
   return (
@@ -68,13 +69,17 @@ export default function App() {
 
         {/* 就业办后台：EMPLOYMENT_ADMIN */}
         <Route element={<RequireAuth roles={["EMPLOYMENT_ADMIN"]} />}>
-          <Route path="admin/dashboard" element={<RoleDashboardPage role="EMPLOYMENT_ADMIN" />} />
           <Route path="admin/students" element={<AdminStudentsPage />} />
           <Route path="admin/companies" element={<AdminCompaniesPage />} />
           {/* T09：P43 岗位审核 */}
           <Route path="admin/jobs" element={<AdminJobsPage />} />
           {/* T11：P44 匹配权重配置 */}
           <Route path="admin/weights" element={<AdminWeightsPage />} />
+        </Route>
+
+        {/* F8-01：P40 数据看板（就业办管理员/系统管理员共用） */}
+        <Route element={<RequireAuth roles={["EMPLOYMENT_ADMIN", "SYSTEM_ADMIN"]} />}>
+          <Route path="admin/dashboard" element={<AdminDashboardPage />} />
         </Route>
 
         {/* 系统管理：SYSTEM_ADMIN */}

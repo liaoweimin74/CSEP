@@ -137,7 +137,7 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         key: "/admin/dashboard",
         icon: <DashboardOutlined />,
         label: <Link to="/admin/dashboard">数据看板</Link>,
-        roles: ["EMPLOYMENT_ADMIN"],
+        roles: ["EMPLOYMENT_ADMIN", "SYSTEM_ADMIN"],
       },
       {
         key: "/admin/students",
