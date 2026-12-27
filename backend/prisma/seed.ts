@@ -1108,6 +1108,27 @@ async function seedBusinessData(
 }
 
 // ---------------------------------------------------------------------------
+// F13 课程分类字典种子（求职技巧/简历面试/行业认知/技能提升/心理调适）
+// ---------------------------------------------------------------------------
+
+async function seedCourseCategories(adminId: string): Promise<void> {
+  const defaults: Array<{ name: string; description: string }> = [
+    { name: '求职技巧', description: '求职流程、信息渠道与话术类课程' },
+    { name: '简历面试', description: '简历撰写与面试实战类课程' },
+    { name: '行业认知', description: '行业趋势与职业方向认知类课程' },
+    { name: '技能提升', description: '岗位技能与证书备考类课程' },
+    { name: '心理调适', description: '求职心理与压力调适类课程' },
+  ];
+  for (const item of defaults) {
+    await prisma.courseCategory.upsert({
+      where: { name: item.name },
+      update: {},
+      create: { ...item, enabled: true, createdById: adminId, createdByName: '系统种子' },
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 主流程
 // ---------------------------------------------------------------------------
 
@@ -1128,6 +1149,10 @@ async function main(): Promise<void> {
   console.log(
     '[seed] match_results / applications / notifications / audit_logs / system_configs 完成',
   );
+
+  await seedCourseCategories(admin.id);
+  console.log('[seed] course_categories 完成（F13 五个默认分类）');
+
   console.log('[seed] 种子数据写入完成。演示账号密码均为 Passw0rd!（仅开发/演示环境）');
 }
 
