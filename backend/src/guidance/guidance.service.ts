@@ -4,14 +4,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { MatchQueryService } from '../match/match-query.service';
 import type { MatchDetailResponse, MatchedJobBrief } from '../match/match-query.service';
 import type { MatchDimension } from '../match/match-engine/types';
+import { GuidanceAiService } from './guidance-ai.service';
+import type { GuidanceAiBlocks } from './guidance-ai.service';
 
 /**
- * F2-11 / P15 求职指导（T19 AI 服务未落地前的规则模板兜底）。
+ * F2-11 / P15 求职指导（F7-01~03 指导引擎已接入 AI 生成）。
  *
  * 可用性口径与 F2-11 一致：仅「账号 ACTIVE + 学生隐私档位=对企业可见」的学生可用；
  * 岗位与匹配明细复用 T14 的已发布/未过期/匹配结果口径。
- * 输出固定为「匹配理由 / 简历优化建议 / 投递话术 / 面试要点」四块，
- * 内容全部取自学生简历、岗位字段与匹配明细，随岗位变化。
+ * 输出固定为「匹配理由 / 简历优化建议 / 投递话术 / 面试要点」四块。
+ * 生成链路：优先 AI（复用 aiChat 网关配置，结果随岗位/简历/匹配明细缓存），
+ * 未配置网关或 AI 失败时降级为下方规则模板（source=RULE_TEMPLATE，行为与原实现一致）。
  */
 
 /** JSON 对象数组清洗 */
@@ -80,9 +83,11 @@ export interface GuidanceDimensionView {
 }
 
 export interface GuidanceResponse {
-  /** RULE_TEMPLATE=当前兜底；后续 T19 可扩展为 AI */
-  source: 'RULE_TEMPLATE';
+  /** AI = 网关生成；RULE_TEMPLATE = AI 不可用时的规则模板兜底 */
+  source: 'AI' | 'RULE_TEMPLATE';
   generatedAt: string;
+  /** 是否命中 AI 结果缓存 */
+  cached: boolean;
   job: MatchedJobBrief;
   match: {
     matchId: string;
@@ -114,6 +119,7 @@ export class GuidanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly matchQuery: MatchQueryService,
+    private readonly guidanceAi: GuidanceAiService,
   ) {}
 
   /** P15 岗位选择器：默认匹配度降序，一次最多返回 100 条推荐岗位 */
@@ -138,8 +144,12 @@ export class GuidanceService {
     };
   }
 
-  /** 指定岗位的完整指导内容；生成结果每次实时组装，保证随最新简历/匹配明细变化 */
-  async getGuidance(userId: string, jobId: string): Promise<GuidanceResponse> {
+  /** 指定岗位的完整指导内容：AI 生成（带缓存）+ 规则模板兜底，保证随最新简历/匹配明细变化 */
+  async getGuidance(
+    userId: string,
+    jobId: string,
+    options: { refresh?: boolean } = {},
+  ): Promise<GuidanceResponse> {
     const student = await this.requireEligibleStudent(userId);
     const detail = await this.matchQuery.getStudentJobMatch(student.id, jobId);
     if (!detail.job) {
@@ -165,10 +175,27 @@ export class GuidanceService {
     );
     const applicationPitch = this.buildApplicationPitch(detail, student, skillNames, projects);
     const interviewPoints = this.buildInterviewPoints(detail, student, projects);
+    const ruleTemplate: GuidanceAiBlocks = {
+      matchReason,
+      resumeSuggestions,
+      applicationPitch,
+      interviewPoints,
+    };
+
+    // F7-01~03：优先 AI 生成（缓存见 GuidanceAiService）；失败/未配置回退规则模板结果
+    const ai = await this.guidanceAi.generate({
+      studentId: student.id,
+      jobId: detail.job.id,
+      snapshot: this.buildSnapshot(detail, student, skillNames, projects),
+      prompt: this.buildPrompt(detail, student, skillNames, projects, ruleTemplate),
+      ruleTemplate,
+      refresh: options.refresh,
+    });
 
     return {
-      source: 'RULE_TEMPLATE',
+      source: ai.source,
       generatedAt: new Date().toISOString(),
+      cached: ai.cached,
       job: detail.job,
       match: {
         matchId: detail.matchId,
@@ -177,10 +204,10 @@ export class GuidanceService {
         computedAt: detail.computedAt,
         dimensions: detail.dimensions,
       },
-      matchReason,
-      resumeSuggestions,
-      applicationPitch,
-      interviewPoints,
+      matchReason: ai.matchReason,
+      resumeSuggestions: ai.resumeSuggestions,
+      applicationPitch: ai.applicationPitch,
+      interviewPoints: ai.interviewPoints,
       resume: {
         name: student.name,
         major: student.major,
@@ -223,6 +250,70 @@ export class GuidanceService {
     return objectArray(skills)
       .map((skill) => str(skill.name))
       .filter((name): name is string => !!name);
+  }
+
+  /** AI 缓存快照：岗位 + 匹配明细 + 简历上下文；任一变化即视为数据重大变化 */
+  private buildSnapshot(
+    detail: MatchDetailResponse,
+    student: GuidanceStudent,
+    skillNames: string[],
+    projects: Array<{ name: string; role: string | null; description: string }>,
+  ): unknown {
+    return {
+      job: detail.job,
+      match: {
+        matchScore: detail.matchScore,
+        dimensions: detail.dimensions,
+      },
+      resume: {
+        major: student.major,
+        degree: degreeLabel(student.degree),
+        school: student.school,
+        summary: str(student.summary),
+        skills: skillNames,
+        projects,
+        portfolioLinks: objectArray(student.portfolioLinks).length,
+        expectedJobDirection: student.expectedJobDirection,
+        expectedCities: student.expectedCities,
+        expectedSalaryMin: student.expectedSalaryMin,
+        expectedSalaryMax: student.expectedSalaryMax,
+        profileCompleteness: student.profileCompleteness,
+      },
+    };
+  }
+
+  /** AI 提示词：输入结构化上下文，并附规则模板结果作为基准参考 */
+  private buildPrompt(
+    detail: MatchDetailResponse,
+    student: GuidanceStudent,
+    skillNames: string[],
+    projects: Array<{ name: string; role: string | null; description: string }>,
+    ruleTemplate: GuidanceAiBlocks,
+  ): string {
+    const job = detail.job;
+    if (!job) {
+      // T14 学生视角必然携带岗位；此处仅为类型安全兜底（AI 分支不会走到）
+      return '';
+    }
+    const dimensions = detail.dimensions;
+    const lines: string[] = [
+      `目标岗位：${job.title}（${job.companyName}，${job.city || job.location}，${job.educationRequirement}，要求专业：${job.majorRequirement || '不限'}）`,
+      `岗位职责技能标签：${job.skillTags.join('、') || '无'}`,
+      `综合匹配度：${Math.round(detail.matchScore)}/100；各维度：技能 ${Math.round(dimensions.skill.score)}（命中：${dimensions.skill.matched?.join('、') || '无'}；缺失：${dimensions.skill.missing?.join('、') || '无'}）、学历/专业 ${Math.round(dimensions.educationMajor.score)}、地点 ${Math.round(dimensions.location.score)}、薪资 ${Math.round(dimensions.salary.score)}、方向语义 ${Math.round(dimensions.directionSemantic.score)}、经历相关 ${Math.round(dimensions.experienceSemantic.score)}。`,
+      `学生：${student.school} ${student.major} ${degreeLabel(student.degree)}，求职方向「${student.expectedJobDirection || '未填写'}」，期望城市 ${student.expectedCities.join('、') || '未填写'}，期望薪资 ${student.expectedSalaryMin ?? '不限'}~${student.expectedSalaryMax ?? '不限'} 元/月，简历完整度 ${student.profileCompleteness}/100。`,
+      `掌握技能：${skillNames.join('、') || '无'}`,
+      `项目/实习经历：${projects.map((project) => `${project.name}${project.role ? `（${project.role}）` : ''}：${project.description}`).join('；') || '无'}`,
+      `个人简介：${str(student.summary) || '未填写'}`,
+      '',
+      '规则模板生成的基准参考（请在保持信息准确的前提下重写为更个性化、具体、可执行的表述，不要照抄）：',
+      `【匹配理由】${ruleTemplate.matchReason.join(' ')}`,
+      `【简历优化建议】${ruleTemplate.resumeSuggestions.join(' ')}`,
+      `【投递话术】${ruleTemplate.applicationPitch.join(' ')}`,
+      `【面试要点】${ruleTemplate.interviewPoints.join(' ')}`,
+      '',
+      '请按系统提示输出 JSON：四个字段均为字符串数组，匹配理由 3~6 条，简历优化建议 2~6 条，投递话术 2~4 条（可直接作为发送给 HR 的完整话术），面试要点 3~6 条。',
+    ];
+    return lines.join('\n');
   }
 
   private buildMatchReason(detail: MatchDetailResponse, student: GuidanceStudent): string[] {

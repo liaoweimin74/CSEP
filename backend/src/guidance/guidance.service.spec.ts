@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { GuidanceService } from './guidance.service';
+import { GuidanceAiService } from './guidance-ai.service';
 import type { MatchQueryService, MatchDetailResponse } from '../match/match-query.service';
 
 function makeStudent(overrides: Record<string, unknown> = {}) {
@@ -82,10 +83,19 @@ function makeDetail(
   };
 }
 
+const AI_BLOCKS = {
+  matchReason: ['AI：技能与岗位高度契合。'],
+  resumeSuggestions: ['AI：建议补充 Redis 实战经历。'],
+  applicationPitch: ['AI：您好，我非常适合「Java开发工程师」岗位。'],
+  interviewPoints: ['AI：重点准备高并发场景问答。'],
+};
+
 describe('GuidanceService', () => {
   let service: GuidanceService;
   let prisma: { user: { findUnique: jest.Mock } };
   let matchQuery: { listStudentMatchedJobs: jest.Mock; getStudentJobMatch: jest.Mock };
+  let aiDb: Record<string, any>;
+  let aiConfig: Record<string, unknown>;
 
   beforeEach(() => {
     prisma = {
@@ -115,7 +125,19 @@ describe('GuidanceService', () => {
         .fn()
         .mockImplementation(async (_userId: string, jobId: string) => makeDetail(jobId)),
     };
-    service = new GuidanceService(prisma as never, matchQuery as unknown as MatchQueryService);
+    // GuidanceAiService 依赖：默认未配置网关（回退规则模板），AI 用例里再覆盖
+    aiDb = {
+      aiSummaryCache: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        upsert: jest.fn().mockResolvedValue(null),
+      },
+    };
+    aiConfig = {};
+    service = new GuidanceService(
+      prisma as never,
+      matchQuery as unknown as MatchQueryService,
+      new GuidanceAiService(aiDb as never, { get: (key: string) => aiConfig[key] } as never),
+    );
   });
 
   it('仅账号激活且对企业可见的学生可获取推荐岗位', async () => {
@@ -169,5 +191,130 @@ describe('GuidanceService', () => {
     expect(first.applicationPitch.join(' ')).toContain('Java开发工程师');
     expect(second.applicationPitch.join(' ')).toContain('平台开发工程师');
     expect(first.interviewPoints.join(' ')).not.toBe(second.interviewPoints.join(' '));
+  });
+
+  it('未配置 AI 网关时不写 AI 缓存（行为等同原规则模板）', async () => {
+    const result = await service.getGuidance('user-1', 'job-1');
+
+    expect(result.source).toBe('RULE_TEMPLATE');
+    expect(result.cached).toBe(false);
+    // 缓存查询照常发生（无 AI 记录后回退），但不落任何降级结果
+    expect(aiDb.aiSummaryCache.findUnique).toHaveBeenCalledTimes(1);
+    expect(aiDb.aiSummaryCache.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('GuidanceService F7-01~03 AI 生成接入', () => {
+  const originalFetch = global.fetch;
+  let service: GuidanceService;
+  let prisma: { user: { findUnique: jest.Mock } };
+  let matchQuery: { getStudentJobMatch: jest.Mock; listStudentMatchedJobs: jest.Mock };
+  let aiDb: Record<string, any>;
+  let aiConfig: Record<string, unknown>;
+
+  beforeEach(() => {
+    prisma = {
+      user: {
+        findUnique: jest.fn().mockResolvedValue({
+          status: 'ACTIVE',
+          student: makeStudent({ privacyLevel: 'VISIBLE_TO_ENTERPRISE' }),
+        }),
+      },
+    };
+    matchQuery = {
+      listStudentMatchedJobs: jest.fn(),
+      getStudentJobMatch: jest
+        .fn()
+        .mockImplementation(async (_userId: string, jobId: string) => makeDetail(jobId)),
+    };
+    aiConfig = {
+      aiChatApiUrl: 'https://gateway.example.com/v1/chat/completions',
+      aiChatApiKey: 'test-key',
+      aiChatModel: 'deepseek-chat',
+      aiChatTimeoutMs: 20000,
+    };
+    // AiSummaryCache 内存 store，支撑缓存命中用例
+    const store = new Map<string, Record<string, unknown>>();
+    aiDb = {
+      aiSummaryCache: {
+        findUnique: jest.fn().mockImplementation(({ where }: any) => {
+          const key = `${where.targetType_targetId.targetType}:${where.targetType_targetId.targetId}`;
+          return Promise.resolve(store.get(key) ?? null);
+        }),
+        upsert: jest.fn().mockImplementation(({ where, create, update }: any) => {
+          const key = `${where.targetType_targetId.targetType}:${where.targetType_targetId.targetId}`;
+          const existing = store.get(key);
+          const row = existing ? { ...existing, ...update } : { ...create };
+          store.set(key, row);
+          return Promise.resolve(row);
+        }),
+      },
+    };
+    service = new GuidanceService(
+      prisma as never,
+      matchQuery as unknown as MatchQueryService,
+      new GuidanceAiService(aiDb as never, { get: (key: string) => aiConfig[key] } as never),
+    );
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
+  function mockAiFetch(content: unknown) {
+    return jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        choices: [{ message: { content: `\`\`\`json\n${JSON.stringify(content)}\n\`\`\`` } }],
+      }),
+    });
+  }
+
+  it('AI 网关可用时四个区块来自 AI 结果（source=AI）', async () => {
+    global.fetch = mockAiFetch(AI_BLOCKS) as unknown as typeof fetch;
+
+    const result = await service.getGuidance('user-1', 'job-1');
+
+    expect(result.source).toBe('AI');
+    expect(result.cached).toBe(false);
+    expect(result.matchReason).toEqual(AI_BLOCKS.matchReason);
+    expect(result.resumeSuggestions).toEqual(AI_BLOCKS.resumeSuggestions);
+    expect(result.applicationPitch).toEqual(AI_BLOCKS.applicationPitch);
+    expect(result.interviewPoints).toEqual(AI_BLOCKS.interviewPoints);
+    expect(result.match.matchScore).toBe(82);
+    expect(result.resume.projectNames).toEqual(['校园招聘平台']);
+  });
+
+  it('AI 调用失败时回退规则模板内容（source=RULE_TEMPLATE）', async () => {
+    global.fetch = jest
+      .fn()
+      .mockRejectedValue(new Error('network down')) as unknown as typeof fetch;
+
+    const result = await service.getGuidance('user-1', 'job-1');
+
+    expect(result.source).toBe('RULE_TEMPLATE');
+    expect(result.cached).toBe(false);
+    expect(result.matchReason.join(' ')).toContain('已覆盖：Java、Spring Boot');
+    expect(result.resumeSuggestions.join(' ')).toContain('Redis');
+  });
+
+  it('AI 结果缓存命中时直接返回（cached=true），降级不再触发 AI 调用', async () => {
+    const fetchSpy = mockAiFetch(AI_BLOCKS);
+    global.fetch = fetchSpy as unknown as typeof fetch;
+
+    const first = await service.getGuidance('user-1', 'job-1');
+    expect(first.cached).toBe(false);
+
+    // 第二次请求网关故障，但数据快照未变化，应命中缓存
+    global.fetch = jest
+      .fn()
+      .mockRejectedValue(new Error('network down')) as unknown as typeof fetch;
+    const second = await service.getGuidance('user-1', 'job-1');
+
+    expect(second.source).toBe('AI');
+    expect(second.cached).toBe(true);
+    expect(second.matchReason).toEqual(AI_BLOCKS.matchReason);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });

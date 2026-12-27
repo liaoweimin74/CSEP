@@ -3,6 +3,7 @@ import { MatchQueryService } from '../match/match-query.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GuidanceController } from './guidance.controller';
 import { GuidanceService } from './guidance.service';
+import { GuidanceAiService } from './guidance-ai.service';
 
 /**
  * GuidanceModule：F2-11 / P15 求职指导。
@@ -13,7 +14,7 @@ import { GuidanceService } from './guidance.service';
  */
 @Module({
   controllers: [GuidanceController],
-  providers: [GuidanceService, MatchQueryService, PrismaService],
+  providers: [GuidanceService, GuidanceAiService, MatchQueryService, PrismaService],
   exports: [GuidanceService],
 })
 export class GuidanceModule {}

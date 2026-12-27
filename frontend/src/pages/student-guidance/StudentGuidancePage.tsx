@@ -23,6 +23,7 @@ import {
   MessageOutlined,
   ReloadOutlined,
   SolutionOutlined,
+  ThunderboltOutlined,
 } from "@ant-design/icons";
 import { api, silentConfig } from "../../api/client";
 import {
@@ -86,13 +87,13 @@ export function StudentGuidancePage() {
     }
   }, [searchParams, selectedJobId, setSearchParams]);
 
-  const loadDetail = useCallback(async (jobId: string) => {
+  const loadDetail = useCallback(async (jobId: string, refresh = false) => {
     setDetailLoading(true);
     setDetail(null);
     try {
       const { data } = await api.get<GuidanceDetail>(
         `/students/me/guidance/jobs/${jobId}`,
-        silentConfig(),
+        refresh ? { ...silentConfig(), params: { refresh: "true" } } : silentConfig(),
       );
       setDetail(data);
     } catch {
@@ -175,6 +176,15 @@ export function StudentGuidancePage() {
           >
             刷新岗位
           </Button>
+          {detail?.source === "AI" && (
+            <Button
+              icon={<ThunderboltOutlined />}
+              loading={detailLoading}
+              onClick={() => selectedJobId && void loadDetail(selectedJobId, true)}
+            >
+              重新生成
+            </Button>
+          )}
           <Button icon={<CopyOutlined />} disabled={!detail} onClick={() => void copyText(buildGuidanceText(detail!), "全部指导")}>
             复制全部
           </Button>
@@ -185,10 +195,14 @@ export function StudentGuidancePage() {
       </div>
 
       <Alert
-        type="info"
+        type={detail?.source === "AI" ? "success" : "info"}
         showIcon
         style={{ marginBottom: 16 }}
-        message="当前使用规则模板生成指导；AI 求职指导（T19）上线后会在相同结构上接入个性化生成。"
+        message={
+          detail?.source === "AI"
+            ? "本指导由 AI 基于你的简历、目标岗位与匹配明细生成；简历或匹配结果变化后会自动重新生成。"
+            : "当前 AI 生成暂不可用（未配置或调用失败），以下为规则模板生成的指导，内容随岗位与简历变化。"
+        }
       />
 
       <Card style={{ marginBottom: 16 }}>

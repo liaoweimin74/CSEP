@@ -2,9 +2,10 @@ import type { MatchedJobBrief } from "./match";
 
 /**
  * 求职指导（F2-11 / P15）：
- * 当前后端为 T19 AI 服务未接入前的规则模板；字段结构与后续 AI 输出保持一致。
+ * 后端优先 AI 生成（F7-01~03 接入 aiChat 网关），AI 不可用时回退规则模板；
+ * 两种来源的响应结构一致。
  */
-export type GuidanceSource = "RULE_TEMPLATE";
+export type GuidanceSource = "AI" | "RULE_TEMPLATE";
 
 export interface GuidanceJobItem {
   jobId: string;
@@ -45,6 +46,8 @@ export interface GuidanceResumeView {
 export interface GuidanceDetail {
   source: GuidanceSource;
   generatedAt: string;
+  /** 是否命中后端 AI 结果缓存 */
+  cached?: boolean;
   job: MatchedJobBrief;
   match: {
     matchId: string;
