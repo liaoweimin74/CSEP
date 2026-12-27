@@ -29,6 +29,8 @@ import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
 import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
 import { NotificationCenterPage } from "./pages/notification/NotificationCenterPage";
 import { SysAccountsPage } from "./pages/sys-accounts/SysAccountsPage";
+import { SystemConfigPage } from "./pages/sys-config/SystemConfigPage";
+import { AuditLogsPage } from "./pages/sys-logs/AuditLogsPage";
 
 export default function App() {
   return (
@@ -98,6 +100,10 @@ export default function App() {
         <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
           {/* F10-01：P50 账号权限管理（列表/新建/禁用启用/角色修改） */}
           <Route path="sys/accounts" element={<SysAccountsPage />} />
+          {/* F10-02：P50 系统配置管理（敏感值掩码显示） */}
+          <Route path="sys/config" element={<SystemConfigPage />} />
+          {/* F10-03：P51 操作日志审计 */}
+          <Route path="sys/logs" element={<AuditLogsPage />} />
         </Route>
 
         {/* F9-01：P60 通知中心（公共页面，全部登录用户可见自己的消息） */}

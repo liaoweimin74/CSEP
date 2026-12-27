@@ -19,7 +19,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 // F9-01：站内消息中心（通知查询/已读/删除，P60）
 import { NotificationModule } from './notification/notification.module';
-// F10-01：账号权限管理（P50，系统管理员专属）
+// F10：系统管理（F10-01 账号权限管理 P50 / F10-02 系统配置 / F10-03 操作日志审计）
 import { SystemModule } from './system/system.module';
 
 @Module({
@@ -47,7 +47,7 @@ import { SystemModule } from './system/system.module';
     AnalyticsModule,
     // F9-01：站内消息中心（通知查询/已读/删除，P60）
     NotificationModule,
-    // F10-01：账号权限管理（P50 账号列表/新建/禁用启用/角色修改，系统管理员专属）
+    // F10：系统管理（F10-01 账号列表/新建/禁用启用/角色修改，F10-02 系统配置，F10-03 日志审计，系统管理员专属）
     SystemModule,
   ],
   controllers: [AppController, HealthController],
