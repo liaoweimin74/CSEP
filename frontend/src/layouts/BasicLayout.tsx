@@ -23,7 +23,6 @@ import {
   TableOutlined,
   TeamOutlined,
   UserOutlined,
-  BulbOutlined,
 } from "@ant-design/icons";
 import { useCallback, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -291,7 +290,6 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/admin/trend-report": "就业趋势报告",
   "/student/trend-reports": "就业趋势报告",
   "/student/early": "就业早知道",
-  "/student/career-center": "就业指导中心",
   "/sys/accounts": "账号权限",
   "/sys/config": "系统配置",
   "/sys/logs": "操作日志审计",
