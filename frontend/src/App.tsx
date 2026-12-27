@@ -27,6 +27,7 @@ import { StudentApplicationsPage } from "./pages/student-applications/StudentApp
 import { CompanyCandidatesPage } from "./pages/company-applications/CompanyCandidatesPage";
 import { AdminWeightsPage } from "./pages/admin-weights/AdminWeightsPage";
 import { AdminDashboardPage } from "./pages/admin-dashboard/AdminDashboardPage";
+import { SysBackupPage } from "./pages/sys-backup/SysBackupPage";
 
 export default function App() {
   return (
@@ -95,6 +96,8 @@ export default function App() {
         {/* 系统管理：SYSTEM_ADMIN */}
         <Route element={<RequireAuth roles={["SYSTEM_ADMIN"]} />}>
           <Route path="sys/accounts" element={<RoleDashboardPage role="SYSTEM_ADMIN" />} />
+          {/* F10-04：P52 备份恢复（备份列表/立即备份/下载/恢复 + 每日自动备份） */}
+          <Route path="sys/backup" element={<SysBackupPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

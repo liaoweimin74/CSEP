@@ -17,6 +17,8 @@ import { CrawlModule } from './crawl/crawl.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 // F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
 import { AnalyticsModule } from './analytics/analytics.module';
+// F10-04：数据备份恢复（备份列表/立即备份/下载/恢复 + 每日自动备份，仅系统管理员）
+import { BackupModule } from './backup/backup.module';
 
 @Module({
   imports: [
@@ -41,6 +43,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
     DashboardModule,
     // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
     AnalyticsModule,
+    // F10-04：数据备份恢复（P52 备份列表/立即备份/下载/恢复 + 每日自动备份）
+    BackupModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
