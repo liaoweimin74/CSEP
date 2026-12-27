@@ -55,6 +55,12 @@ export interface AppConfig {
   aiChatTimeoutMs: number;
   /** F11-04 个人身份字段加密密钥（缺省回退 JWT_SECRET 派生） */
   analyticsCryptoKey: string;
+  /** F10-04 备份目录（相对路径按进程工作目录解析；默认运行目录下 backups/） */
+  backupDir: string;
+  /** F10-04 每日自动备份调度器：false 时停用（多实例部署可只在主实例开启） */
+  backupSchedulerEnabled: boolean;
+  /** F10-04 每日自动备份时刻（本地小时数，默认凌晨 3 点） */
+  backupDailyHour: number;
 }
 
 /**
@@ -105,5 +111,8 @@ export default function appConfig(): AppConfig {
     aiChatModel: process.env.AI_CHAT_MODEL ?? 'deepseek-chat',
     aiChatTimeoutMs: Number(process.env.AI_CHAT_TIMEOUT_MS ?? 20000),
     analyticsCryptoKey: process.env.ANALYTICS_CRYPTO_KEY ?? '',
+    backupDir: process.env.BACKUP_DIR ?? 'backups',
+    backupSchedulerEnabled: process.env.BACKUP_SCHEDULER_ENABLED !== 'false',
+    backupDailyHour: Number(process.env.BACKUP_DAILY_HOUR ?? 3),
   };
 }

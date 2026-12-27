@@ -31,6 +31,7 @@ import { NotificationCenterPage } from "./pages/notification/NotificationCenterP
 import { SysAccountsPage } from "./pages/sys-accounts/SysAccountsPage";
 import { SystemConfigPage } from "./pages/sys-config/SystemConfigPage";
 import { AuditLogsPage } from "./pages/sys-logs/AuditLogsPage";
+import { SysBackupPage } from "./pages/sys-backup/SysBackupPage";
 
 export default function App() {
   return (
@@ -104,6 +105,8 @@ export default function App() {
           <Route path="sys/config" element={<SystemConfigPage />} />
           {/* F10-03：P51 操作日志审计 */}
           <Route path="sys/logs" element={<AuditLogsPage />} />
+          {/* F10-04：P52 备份恢复（备份列表/立即备份/下载/恢复 + 每日自动备份） */}
+          <Route path="sys/backup" element={<SysBackupPage />} />
         </Route>
 
         {/* F9-01：P60 通知中心（公共页面，全部登录用户可见自己的消息） */}

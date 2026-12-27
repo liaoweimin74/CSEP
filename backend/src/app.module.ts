@@ -21,6 +21,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
 import { NotificationModule } from './notification/notification.module';
 // F10：系统管理（F10-01 账号权限管理 P50 / F10-02 系统配置 / F10-03 操作日志审计）
 import { SystemModule } from './system/system.module';
+// F10-04：数据备份恢复（备份列表/立即备份/下载/恢复 + 每日自动备份，仅系统管理员）
+import { BackupModule } from './backup/backup.module';
 
 @Module({
   imports: [
@@ -49,6 +51,8 @@ import { SystemModule } from './system/system.module';
     NotificationModule,
     // F10：系统管理（F10-01 账号列表/新建/禁用启用/角色修改，F10-02 系统配置，F10-03 日志审计，系统管理员专属）
     SystemModule,
+    // F10-04：数据备份恢复（P52 备份列表/立即备份/下载/恢复 + 每日自动备份）
+    BackupModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
