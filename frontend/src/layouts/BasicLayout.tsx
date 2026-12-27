@@ -23,6 +23,7 @@ import {
   TableOutlined,
   TeamOutlined,
   UserOutlined,
+  BulbOutlined,
 } from "@ant-design/icons";
 import { useCallback, useEffect } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -101,6 +102,12 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         roles: ["STUDENT"],
       },
       {
+        key: "/student/early",
+        icon: <BulbOutlined />,
+        label: <Link to="/student/early">就业早知道</Link>,
+        roles: ["STUDENT"],
+      },
+      {
         key: "/student/career-center",
         icon: <BulbOutlined />,
         label: <Link to="/student/career-center">就业指导中心</Link>,
@@ -109,7 +116,7 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
       {
         key: "/student/trend-reports",
         icon: <BarChartOutlined />,
-        label: <Link to="/student/trend-reports">就业趋势</Link>,
+        label: <Link to="/student/trend-reports">趋势报告</Link>,
         roles: ["STUDENT"],
       },
       {
@@ -282,6 +289,8 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/admin/employment-analysis": "就业数据分析",
   "/admin/trend-report": "就业趋势报告",
   "/student/trend-reports": "就业趋势报告",
+  "/student/early": "就业早知道",
+  "/student/career-center": "就业指导中心",
   "/sys/accounts": "账号权限",
   "/sys/config": "系统配置",
   "/sys/logs": "操作日志审计",

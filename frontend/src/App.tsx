@@ -16,6 +16,7 @@ import { StudentTrendReportsPage } from "./pages/student-trend/StudentTrendRepor
 import { StudentCoursesPage } from "./pages/student-courses/StudentCoursesPage";
 import { StudentCareerCenterPage } from "./pages/student-career/StudentCareerCenterPage";
 import { AdminCoursesPage } from "./pages/admin-courses/AdminCoursesPage";
+import { StudentEarlyPage } from "./pages/student-early/StudentEarlyPage";
 import { CompanyRegisterPage } from "./pages/CompanyRegisterPage";
 import { CompanyProfilePage } from "./pages/company-profile/CompanyProfilePage";
 import { AdminCompaniesPage } from "./pages/AdminCompaniesPage";
@@ -64,7 +65,9 @@ export default function App() {
           <Route path="student/applications" element={<StudentApplicationsPage />} />
           {/* F12-01：P17 就业指导中心（分年级指导 + 课程/资料推荐 + 报告入口） */}
           <Route path="student/career-center" element={<StudentCareerCenterPage />} />
-          {/* F11：P36 学生端已发布就业趋势报告 */}
+          {/* F12：P17 就业早知道（F12-03 趋势报告查看入口） */}
+          <Route path="student/early" element={<StudentEarlyPage />} />
+          {/* F11/F12-03：P17b 学生端已发布就业趋势报告（?id= 直达详情） */}
           <Route path="student/trend-reports" element={<StudentTrendReportsPage />} />
           {/* F13：P18 课程中心（定向浏览/收藏/报名/兴趣标签） */}
           <Route path="student/courses" element={<StudentCoursesPage />} />
