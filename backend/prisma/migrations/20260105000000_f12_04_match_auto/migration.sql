@@ -13,8 +13,14 @@
 
 -- --------------------------------------------------------------------------
 -- 1. 枚举：培养阶段/年级
+--    全新库场景下已由 20260103120000_f11_training_stage_enum 提前创建，
+--    此处 duplicate_object 兜底，保证可重复执行（与 T17 迁移同款写法）。
 -- --------------------------------------------------------------------------
-CREATE TYPE "training_stage" AS ENUM ('BACHELOR_1', 'BACHELOR_2', 'BACHELOR_3', 'BACHELOR_4', 'MASTER_1', 'MASTER_2', 'MASTER_3', 'DOCTORATE');
+DO $$ BEGIN
+  CREATE TYPE "training_stage" AS ENUM ('BACHELOR_1', 'BACHELOR_2', 'BACHELOR_3', 'BACHELOR_4', 'MASTER_1', 'MASTER_2', 'MASTER_3', 'DOCTORATE');
+EXCEPTION
+  WHEN duplicate_object THEN NULL; -- 幂等：重放/前置迁移已创建时容忍
+END $$;
 
 -- --------------------------------------------------------------------------
 -- 2. 学生表新增列
