@@ -13,6 +13,8 @@ import { AdminEmploymentDataPage } from "./pages/admin-employment-data/AdminEmpl
 import { AdminEmploymentAnalysisPage } from "./pages/admin-employment-analysis/AdminEmploymentAnalysisPage";
 import { AdminTrendReportPage } from "./pages/admin-trend-report/AdminTrendReportPage";
 import { StudentTrendReportsPage } from "./pages/student-trend/StudentTrendReportsPage";
+import { StudentCoursesPage } from "./pages/student-courses/StudentCoursesPage";
+import { AdminCoursesPage } from "./pages/admin-courses/AdminCoursesPage";
 import { CompanyRegisterPage } from "./pages/CompanyRegisterPage";
 import { CompanyProfilePage } from "./pages/company-profile/CompanyProfilePage";
 import { AdminCompaniesPage } from "./pages/AdminCompaniesPage";
@@ -56,6 +58,8 @@ export default function App() {
           <Route path="student/applications" element={<StudentApplicationsPage />} />
           {/* F11：P36 学生端已发布就业趋势报告 */}
           <Route path="student/trend-reports" element={<StudentTrendReportsPage />} />
+          {/* F13：P18 课程中心（定向浏览/收藏/报名/兴趣标签） */}
+          <Route path="student/courses" element={<StudentCoursesPage />} />
         </Route>
 
         {/* 企业中心：ENTERPRISE */}
@@ -85,6 +89,8 @@ export default function App() {
           <Route path="admin/employment-data" element={<AdminEmploymentDataPage />} />
           <Route path="admin/employment-analysis" element={<AdminEmploymentAnalysisPage />} />
           <Route path="admin/trend-report" element={<AdminTrendReportPage />} />
+          {/* F13：P49 课程管理（课程列表/分类字典/兴趣统计） */}
+          <Route path="admin/courses" element={<AdminCoursesPage />} />
         </Route>
 
         {/* F8-01：P40 数据看板（就业办管理员/系统管理员共用） */}
