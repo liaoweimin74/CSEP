@@ -9,6 +9,7 @@ import {
   FileDoneOutlined,
   FileTextOutlined,
   LockOutlined,
+  BulbOutlined,
   ReadOutlined,
   HomeOutlined,
   LogoutOutlined,
@@ -85,6 +86,12 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         key: "/student/privacy",
         icon: <LockOutlined />,
         label: <Link to="/student/privacy">隐私设置</Link>,
+        roles: ["STUDENT"],
+      },
+      {
+        key: "/student/career-center",
+        icon: <BulbOutlined />,
+        label: <Link to="/student/career-center">就业指导中心</Link>,
         roles: ["STUDENT"],
       },
       {
@@ -229,6 +236,7 @@ const TITLE_BY_PATH: Record<string, string> = {
   "/student/applications": "投递管理",
   "/student/resume": "简历编辑",
   "/student/privacy": "隐私设置",
+  "/student/career-center": "就业指导中心",
   "/company/dashboard": "企业工作台",
   "/company/profile": "企业资料",
   "/company/students": "推荐学生",

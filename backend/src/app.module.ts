@@ -19,6 +19,8 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 // F13：培训课程管理（P49 课程发布/分类字典/兴趣统计 + P18 学生课程中心）
 import { CourseModule } from './course/course.module';
+// F12：全员就业指导（P17 就业指导中心 + F12-02 课程/资料推荐）
+import { CareerCenterModule } from './career-center/career-center.module';
 
 @Module({
   imports: [
@@ -45,6 +47,8 @@ import { CourseModule } from './course/course.module';
     AnalyticsModule,
     // F13：培训课程管理（P49 课程管理/兴趣统计 + P18 学生课程中心）
     CourseModule,
+    // F12：就业指导中心（P17 分年级指导 + 课程/资料推荐）
+    CareerCenterModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
