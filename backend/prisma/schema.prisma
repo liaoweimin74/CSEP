@@ -876,3 +876,43 @@ model EnterpriseProfileNote {
   @@index([enterpriseId, createdAt(sort: Desc)], map: "enterprise_profile_notes_enterprise_idx")
   @@map("enterprise_profile_notes")
 }
+
+// ---------------------------------------------------------------------------
+// 18. AI 求职助手会话 ai_conversations / ai_messages（F14-01 ~ F14-03）
+// ---------------------------------------------------------------------------
+
+/// AI 对话会话：学生维度隔离（跨学生数据隔离）；保留 90 天（超期清理），
+/// 学生删除即彻底删除。新开会话清空上下文。
+model AiConversation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId     String   @map("student_id") @db.Uuid
+  /// 会话标题（默认取首条提问截断）
+  title         String   @db.VarChar(100)
+  /// 最近消息时间（列表排序 + 90 天保留期起算）
+  lastMessageAt DateTime @map("last_message_at") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  messages AiMessage[]
+
+  @@index([studentId, lastMessageAt(sort: Desc)], map: "ai_conversations_student_last_message_idx")
+  @@map("ai_conversations")
+}
+
+/// AI 消息：USER=学生提问 / ASSISTANT=AI 回复；
+/// sources 记录回复引用来源（岗位/课程/趋势报告，前端展示可点击标签）。
+model AiMessage {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  conversationId String         @map("conversation_id") @db.Uuid
+  /// 角色：USER / ASSISTANT
+  role           String         @db.VarChar(16)
+  content        String         @db.Text
+  /// 引用来源 [{type: 'JOB'|'COURSE'|'TREND_REPORT', id, title}]（仅 ASSISTANT 消息）
+  sources        Json?
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt], map: "ai_messages_conversation_created_at_idx")
+  @@map("ai_messages")
+}

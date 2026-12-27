@@ -17,6 +17,8 @@ import { CrawlModule } from './crawl/crawl.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 // F11：就业数据分析（历届数据导入管理 / 学生·企业分析 / 趋势报告 / 个体画像）
 import { AnalyticsModule } from './analytics/analytics.module';
+// F14：学生 AI 求职助手（P19 悬浮球：对话 / 会话管理 / 风控限额）
+import { AssistantModule } from './assistant/assistant.module';
 
 @Module({
   imports: [
@@ -41,6 +43,8 @@ import { AnalyticsModule } from './analytics/analytics.module';
     DashboardModule,
     // F11：就业数据分析（P46/P47/P48 + P41a/P42a 画像抽屉）
     AnalyticsModule,
+    // F14：学生 AI 求职助手（P19 悬浮球，仅学生端可用）
+    AssistantModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
