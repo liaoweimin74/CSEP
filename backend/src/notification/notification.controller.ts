@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Body,
   Controller,
   Delete,
   Get,
@@ -7,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
@@ -14,7 +16,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtRolesGuard } from '../auth/jwt-roles.guard';
 import type { RequestUser } from '../auth/auth.types';
-import { NotificationListQueryDto } from './dto/notification.dto';
+import { NotificationListQueryDto, UpdateNotificationPreferenceDto } from './dto/notification.dto';
 import { NotificationService } from './notification.service';
 
 /**
@@ -26,6 +28,10 @@ import { NotificationService } from './notification.service';
  * - POST   /notifications/read-all      全部已读（字面量路由置于 :id 之前）
  * - POST   /notifications/:id/read      标记单条已读
  * - DELETE /notifications/:id           删除单条通知
+ *
+ * 通知偏好设置（F9-04 / P60 通知偏好设置区，字面量路由置于 :id 之前）：
+ * - GET    /notifications/preferences   读取站内/邮件/短信开关与营销订阅
+ * - PUT    /notifications/preferences   保存偏好（保存即时生效，与 F9-02/03 分发判断同源）
  *
  * 全部挂 JwtRolesGuard（全局守卫 + 双保险），查询/操作范围严格限定接收方本人。
  */
@@ -52,6 +58,29 @@ export class NotificationController {
   async unreadCount(@CurrentUser() user: RequestUser | undefined) {
     this.assertUser(user);
     return this.notificationService.unreadCount(user.id);
+  }
+
+  @Get('preferences')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: '读取通知偏好（F9-04：站内/邮件/短信开关 + 营销订阅，全角色可用）',
+  })
+  async getPreferences(@CurrentUser() user: RequestUser | undefined) {
+    this.assertUser(user);
+    return this.notificationService.getPreferences(user.id);
+  }
+
+  @Put('preferences')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: '保存通知偏好（只更新传入字段；保存即时生效；营销订阅需单独明示授权）',
+  })
+  async updatePreferences(
+    @Body() dto: UpdateNotificationPreferenceDto,
+    @CurrentUser() user: RequestUser | undefined,
+  ) {
+    this.assertUser(user);
+    return this.notificationService.updatePreferences(user.id, dto);
   }
 
   /** 字面量路由置于 :id 之前，避免被参数路由捕获 */

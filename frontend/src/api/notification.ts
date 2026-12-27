@@ -55,6 +55,29 @@ export interface NotificationQuery {
   pageSize?: number;
 }
 
+/** 通知偏好（F9-04 / P60 通知偏好设置区） */
+export interface NotificationPreferences {
+  /** 站内消息接收开关 */
+  notifyInApp: boolean;
+  /** 邮件提醒开关（需已绑定邮箱） */
+  notifyEmail: boolean;
+  /** 短信提醒开关（需已绑定手机号） */
+  notifySms: boolean;
+  /** 营销类消息订阅（需单独明示授权） */
+  marketingOptIn: boolean;
+  marketingOptInAt: string | null;
+  /** 是否已绑定邮箱（未绑定时邮件通道无法送达） */
+  emailBound: boolean;
+  /** 是否已绑定手机号（未绑定时短信通道无法送达） */
+  phoneBound: boolean;
+  updatedAt: string;
+}
+
+/** 通知偏好更新（只传需要修改的字段） */
+export type NotificationPreferencesUpdate = Partial<
+  Pick<NotificationPreferences, "notifyInApp" | "notifyEmail" | "notifySms" | "marketingOptIn">
+>;
+
 // ---------------------------------------------------------------------------
 // API 调用
 // ---------------------------------------------------------------------------
@@ -80,4 +103,11 @@ export const notificationApi = {
 
   /** 删除单条通知 */
   remove: (id: string) => api.delete<{ id: string }>(`/notifications/${id}`),
+
+  /** 读取通知偏好（F9-04：站内/邮件/短信开关 + 营销订阅） */
+  getPreferences: () => api.get<NotificationPreferences>("/notifications/preferences"),
+
+  /** 保存通知偏好（只更新传入字段；保存即时生效；营销订阅需单独明示授权） */
+  updatePreferences: (data: NotificationPreferencesUpdate) =>
+    api.put<NotificationPreferences>("/notifications/preferences", data),
 };
