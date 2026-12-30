@@ -14,8 +14,6 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtRolesGuard } from '../auth/jwt-roles.guard';
-import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
-import { Public } from '../auth/public.decorator';
 import { Roles } from '../auth/roles.decorator';
 import type { RequestUser } from '../auth/auth.types';
 import {
@@ -55,24 +53,31 @@ export class JobController {
 
   // 字面量路由统一声明在参数路由（/:id）之前，避免被通配捕获
 
-  @Public()
+  /**
+   * 岗位库统一列表（P30，F4-01~04）：登录可见，仅 STUDENT / EMPLOYMENT_ADMIN /
+   * SYSTEM_ADMIN（企业无岗位库浏览权限，匿名访客亦不可见——2026-12 口径）。
+   */
   @Get()
-  @ApiOperation({ summary: '岗位库统一列表（手工+抓取，来源标注；仅已发布且未过期岗位）' })
+  @Roles('STUDENT', 'EMPLOYMENT_ADMIN', 'SYSTEM_ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: '岗位库统一列表（手工+抓取，来源标注；仅已发布且未过期岗位；学生/就业办/系统管理员可见）',
+  })
   async library(@Query() query: JobLibraryQueryDto) {
     return this.jobService.library(query);
   }
 
   /**
-   * 岗位搜索（T10，P13/P14）：公开可访问；
-   * 请求携带有效 Bearer token 且角色为 STUDENT 时，联查该学生的 match_results
-   * 返回匹配度与理由并支持匹配度排序（匿名请求按全文相关度/发布时间排序）。
+   * 岗位搜索（T10，P13/P14）：登录可见，角色口径与岗位库一致（企业拒绝）；
+   * STUDENT 请求联查该学生的 match_results 返回匹配度与理由并支持匹配度排序，
+   * 其余角色按全文相关度/发布时间排序。
    */
-  @Public()
-  @UseGuards(OptionalJwtGuard)
+  @Roles('STUDENT', 'EMPLOYMENT_ADMIN', 'SYSTEM_ADMIN')
   @Get('search')
+  @ApiBearerAuth()
   @ApiOperation({
     summary:
-      '岗位搜索（tsvector 全文检索 + 方向/城市/薪资/学历/专业/来源/时间筛选 + 匹配度/时间/薪资排序，分页）',
+      '岗位搜索（tsvector 全文检索 + 方向/城市/薪资/学历/专业/来源/时间筛选 + 匹配度/时间/薪资排序，分页；学生/就业办/系统管理员可见）',
   })
   async search(@Query() query: JobSearchQueryDto, @CurrentUser() user: RequestUser | undefined) {
     const studentId = user?.role === 'STUDENT' ? user.id : null;
@@ -183,10 +188,14 @@ export class JobController {
     });
   }
 
-  /** 公开岗位详情放在最后声明，避免与 mine/admin 等字面量路由冲突 */
-  @Public()
+  /**
+   * 岗位详情（仅已发布岗位可见；角色口径与岗位库一致——企业/匿名不可见）。
+   * 放在最后声明，避免与 mine/admin 等字面量路由冲突。
+   */
+  @Roles('STUDENT', 'EMPLOYMENT_ADMIN', 'SYSTEM_ADMIN')
   @Get(':id')
-  @ApiOperation({ summary: '岗位详情（公开；仅已发布岗位可见）' })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: '岗位详情（学生/就业办/系统管理员可见；仅已发布岗位）' })
   async detail(@Param('id', ParseUUIDPipe) id: string) {
     return this.jobService.getPublicDetail(id);
   }

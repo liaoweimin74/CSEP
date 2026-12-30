@@ -348,6 +348,22 @@ describe('Job (e2e, in-process, mocked Prisma)', () => {
       expect(prismaMock.job.updateMany).toHaveBeenCalled();
     });
 
+    it('GET /api/jobs/mine?keyword=：按岗位名称关键字过滤（P23 查询增补）', async () => {
+      prismaMock.$transaction.mockResolvedValue([0, []] as never);
+
+      await request(app.getHttpServer())
+        .get('/api/jobs/mine')
+        .query({ keyword: '数据' })
+        .set('Authorization', `Bearer ${enterpriseToken}`)
+        .expect(200);
+
+      expect(prismaMock.job.count).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ title: { contains: '数据' } }),
+        }),
+      );
+    });
+
     it('PUT /api/jobs/:id：已发布岗位不可直接编辑（F3-03，须先下架）', async () => {
       prismaMock.job.findUnique.mockResolvedValue(publishedJob);
       const res = await request(app.getHttpServer())
@@ -487,8 +503,21 @@ describe('Job (e2e, in-process, mocked Prisma)', () => {
     });
   });
 
-  describe('岗位库（P30，F4-01~04）', () => {
-    it('GET /api/jobs：公开访问，仅返回已发布岗位并标注来源', async () => {
+  describe('岗位库（P30，F4-01~04；2026-12 收紧为学生/就业办/系统管理员可见）', () => {
+    it('RBAC：匿名 401、企业 403（企业无岗位库浏览权限）', async () => {
+      await request(app.getHttpServer()).get('/api/jobs').expect(401);
+      await request(app.getHttpServer())
+        .get('/api/jobs')
+        .set('Authorization', `Bearer ${enterpriseToken}`)
+        .expect(403);
+      await request(app.getHttpServer()).get(`/api/jobs/${publishedJob.id}`).expect(401);
+      await request(app.getHttpServer())
+        .get(`/api/jobs/${publishedJob.id}`)
+        .set('Authorization', `Bearer ${enterpriseToken}`)
+        .expect(403);
+    });
+
+    it('GET /api/jobs：学生可见，仅返回已发布岗位并标注来源', async () => {
       prismaMock.$transaction.mockResolvedValue([
         2,
         [
@@ -507,6 +536,7 @@ describe('Job (e2e, in-process, mocked Prisma)', () => {
       const res = await request(app.getHttpServer())
         .get('/api/jobs')
         .query({ page: 1, pageSize: 10 })
+        .set('Authorization', `Bearer ${studentToken}`)
         .expect(200);
 
       expect(res.body.total).toBe(2);
@@ -519,7 +549,7 @@ describe('Job (e2e, in-process, mocked Prisma)', () => {
       );
     });
 
-    it('GET /api/jobs/:id：公开详情仅对已发布岗位可见（过期返回 404）', async () => {
+    it('GET /api/jobs/:id：学生可看已发布岗位详情（过期返回 404）', async () => {
       prismaMock.job.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
         Promise.resolve(
           where.id === publishedJob.id
@@ -530,13 +560,20 @@ describe('Job (e2e, in-process, mocked Prisma)', () => {
         ),
       );
 
-      const ok = await request(app.getHttpServer()).get(`/api/jobs/${publishedJob.id}`).expect(200);
+      const ok = await request(app.getHttpServer())
+        .get(`/api/jobs/${publishedJob.id}`)
+        .set('Authorization', `Bearer ${studentToken}`)
+        .expect(200);
       expect(ok.body.title).toBe('数据分析师');
       expect(ok.body.description).toBeDefined();
 
-      await request(app.getHttpServer()).get(`/api/jobs/${expiredJob.id}`).expect(404);
+      await request(app.getHttpServer())
+        .get(`/api/jobs/${expiredJob.id}`)
+        .set('Authorization', `Bearer ${studentToken}`)
+        .expect(404);
       await request(app.getHttpServer())
         .get('/api/jobs/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
+        .set('Authorization', `Bearer ${studentToken}`)
         .expect(404);
     });
   });

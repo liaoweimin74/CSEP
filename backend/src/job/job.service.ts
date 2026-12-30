@@ -416,7 +416,7 @@ export class JobService {
     return { id: updated.id, status: updated.status, message: '岗位已下架，不再展示与参与匹配' };
   }
 
-  /** 企业端岗位列表（P23：状态筛选 + 投递数 + 分页） */
+  /** 企业端岗位列表（P23：状态/关键字筛选 + 投递数 + 分页） */
   async listMine(
     userId: string,
     query: JobOwnListQueryDto,
@@ -430,6 +430,7 @@ export class JobService {
     const where: Prisma.JobWhereInput = {
       enterpriseId: enterprise.id,
       ...(query.status ? { status: query.status } : {}),
+      ...(query.keyword ? { title: { contains: query.keyword } } : {}),
     };
 
     const [total, rows] = await this.prisma.$transaction([

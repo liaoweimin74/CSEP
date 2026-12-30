@@ -5,6 +5,8 @@ import request from 'supertest';
  * T10 岗位搜索 e2e（in-process，mock Prisma）：
  * 覆盖 GET /api/jobs/search —— tsvector 全文检索参数、多条件筛选、
  * 匹配度/时间/薪资排序、分页，以及登录学生的匹配结果联查（P13/P14）。
+ * 权限口径（2026-12）：登录可见，仅 STUDENT/EMPLOYMENT_ADMIN/SYSTEM_ADMIN
+ * （企业与匿名被拒）——与岗位库一致。
  *
  * 与 job.e2e-spec.ts 同构：自行组装测试模块（JobModule + PrismaModule + AuthModule
  * + 全局 JWT/RBAC 守卫），PrismaService 以 mock 替身注入。
@@ -12,8 +14,12 @@ import request from 'supertest';
 describe('Job search (e2e, in-process, mocked Prisma)', () => {
   let app: INestApplication;
   let studentToken: string;
+  let adminToken: string;
+  let enterpriseToken: string;
 
   const studentUserId = '66666666-6666-4666-8666-666666666666';
+  const adminUserId = '55555555-5555-4555-8555-555555555555';
+  const enterpriseUserId = '44444444-4444-4444-8444-444444444444';
 
   const studentUser = {
     id: studentUserId,
@@ -22,6 +28,32 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
     role: 'STUDENT',
     status: 'ACTIVE',
     name: '张明',
+    email: null,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+    lastLoginAt: null,
+  };
+
+  const adminUser = {
+    id: adminUserId,
+    username: 'admin01',
+    passwordHash: '$2a$10$mock',
+    role: 'EMPLOYMENT_ADMIN',
+    status: 'ACTIVE',
+    name: '就业办管理员',
+    email: null,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+    lastLoginAt: null,
+  };
+
+  const enterpriseUser = {
+    id: enterpriseUserId,
+    username: 'star-tech',
+    passwordHash: '$2a$10$mock',
+    role: 'ENTERPRISE',
+    status: 'ACTIVE',
+    name: '星辰科技',
     email: null,
     failedLoginAttempts: 0,
     lockedUntil: null,
@@ -73,6 +105,12 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
           const w = where ?? {};
           if (w.username === '2023123456' || w.id === studentUserId) {
             return Promise.resolve(studentUser);
+          }
+          if (w.username === 'admin01' || w.id === adminUserId) {
+            return Promise.resolve(adminUser);
+          }
+          if (w.username === 'star-tech' || w.id === enterpriseUserId) {
+            return Promise.resolve(enterpriseUser);
           }
           return Promise.resolve(null);
         }),
@@ -127,11 +165,23 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
     );
     await app.init();
 
-    const login = await request(app.getHttpServer())
+    const studentLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: '2023123456', password: 'Passw0rd!' });
-    expect(login.status).toBe(200);
-    studentToken = login.body.accessToken as string;
+    expect(studentLogin.status).toBe(200);
+    studentToken = studentLogin.body.accessToken as string;
+
+    const adminLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'admin01', password: 'Passw0rd!' });
+    expect(adminLogin.status).toBe(200);
+    adminToken = adminLogin.body.accessToken as string;
+
+    const enterpriseLogin = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username: 'star-tech', password: 'Passw0rd!' });
+    expect(enterpriseLogin.status).toBe(200);
+    enterpriseToken = enterpriseLogin.body.accessToken as string;
   });
 
   afterAll(async () => {
@@ -144,12 +194,21 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
     return calls[calls.length - 1][0];
   };
 
-  it('匿名可访问：默认按发布时间排序，来源标签与分页正确', async () => {
+  it('RBAC：匿名 401、企业 403（岗位库同口径，企业无岗位库浏览权限）', async () => {
+    await request(app.getHttpServer()).get('/api/jobs/search').expect(401);
+    await request(app.getHttpServer())
+      .get('/api/jobs/search')
+      .set('Authorization', `Bearer ${enterpriseToken}`)
+      .expect(403);
+  });
+
+  it('非学生登录（就业办）：默认按发布时间排序，来源标签与分页正确', async () => {
     prismaMock.$transaction.mockResolvedValue([[{ count: 1 }], [searchRow]] as never);
 
     const res = await request(app.getHttpServer())
       .get('/api/jobs/search')
       .query({ page: 1, pageSize: 10 })
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
     expect(res.body.total).toBe(1);
@@ -190,6 +249,7 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
     await request(app.getHttpServer())
       .get('/api/jobs/search')
       .query({ keyword: 'Java 开发', page: 1, pageSize: 10 })
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
     const sql = itemsSql();
@@ -216,6 +276,7 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
         page: 1,
         pageSize: 10,
       })
+      .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
     const sql = itemsSql();
@@ -233,8 +294,16 @@ describe('Job search (e2e, in-process, mocked Prisma)', () => {
   });
 
   it('非法排序与超限分页返回 400', async () => {
-    await request(app.getHttpServer()).get('/api/jobs/search').query({ sort: 'BOGUS' }).expect(400);
+    await request(app.getHttpServer())
+      .get('/api/jobs/search')
+      .query({ sort: 'BOGUS' })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
 
-    await request(app.getHttpServer()).get('/api/jobs/search').query({ pageSize: 100 }).expect(400);
+    await request(app.getHttpServer())
+      .get('/api/jobs/search')
+      .query({ pageSize: 100 })
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(400);
   });
 });

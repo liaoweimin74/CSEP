@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import type { AccountStatus, UserRole } from '@prisma/client';
 import {
   IsEmail,
@@ -57,15 +58,19 @@ export class AccountListQueryDto {
   keyword?: string;
 
   @ApiProperty({ description: '页码（从 1 开始）', example: 1 })
+  // query string 到达时是字符串，须显式转数字（implicit conversion 依赖 design:type，
+  // 无类型注解的字段编译为 Object 会导致转换失效）
+  @Type(() => Number)
   @IsInt()
   @Min(1)
-  page = 1;
+  page: number = 1;
 
   @ApiProperty({ description: '每页条数（1-100）', example: 10 })
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(100)
-  pageSize = 10;
+  pageSize: number = 10;
 }
 
 export class CreateAccountDto {

@@ -48,9 +48,12 @@ export default function App() {
       {/* 公开页面（门户） */}
       <Route element={<BasicLayout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="jobs" element={<JobLibraryPage />} />
-        {/* T10：P14 岗位详情（公开完整字段 + 来源标签） */}
-        <Route path="jobs/:id" element={<JobDetailPage />} />
+        {/* 岗位库与岗位详情：仅学生/就业办/系统管理员（企业无岗位库浏览权限，匿名跳登录） */}
+        <Route element={<RequireAuth roles={["STUDENT", "EMPLOYMENT_ADMIN", "SYSTEM_ADMIN"]} />}>
+          <Route path="jobs" element={<JobLibraryPage />} />
+          {/* T10：P14 岗位详情（完整字段 + 来源标签） */}
+          <Route path="jobs/:id" element={<JobDetailPage />} />
+        </Route>
 
         {/* 学生中心：STUDENT */}
         <Route element={<RequireAuth roles={["STUDENT"]} />}>

@@ -56,6 +56,8 @@ const NAV_ITEMS: Array<{ key: string; type: "group"; label: string; children: Na
         key: "/jobs",
         icon: <SearchOutlined />,
         label: <Link to="/jobs">岗位库</Link>,
+        // 岗位库仅学生/就业办/系统管理员可见（企业无岗位库浏览权限，匿名访客不可见）
+        roles: ["STUDENT", "EMPLOYMENT_ADMIN", "SYSTEM_ADMIN"],
       },
       {
         key: "/notifications",

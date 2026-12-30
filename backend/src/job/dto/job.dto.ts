@@ -130,6 +130,12 @@ export class JobOwnListQueryDto {
   @IsEnum(JobStatus, { message: '状态取值不正确' })
   status?: JobStatus;
 
+  @ApiProperty({ description: '关键字（岗位名称模糊匹配）', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  keyword?: string;
+
   @ApiProperty({ description: '页码，从 1 开始', required: false, default: 1 })
   @IsOptional()
   @IsInt()

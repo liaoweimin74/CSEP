@@ -319,6 +319,8 @@ export type JobOwnDetail = JobOwnItem & {
 /** 企业端岗位列表查询 */
 export interface JobOwnListQuery {
   status?: JobStatus;
+  /** 岗位名称关键字（模糊匹配） */
+  keyword?: string;
   page?: number;
   pageSize?: number;
 }

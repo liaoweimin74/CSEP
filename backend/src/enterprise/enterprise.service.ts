@@ -512,6 +512,82 @@ export class EnterpriseService {
     };
   }
 
+  // -------------------------------------------------------------------------
+  // 企业工作台聚合数据（P10 企业版：岗位计数 + 投递统计 + 最近投递）
+  // -------------------------------------------------------------------------
+
+  /**
+   * 企业工作台聚合数据（GET /enterprise/dashboard，仅本企业口径）：
+   * - 岗位计数：按状态分组（在招=已发布、待审核、已驳回等）；
+   * - 投递统计：本企业岗位收到的投递（不含已撤销）总数与待处理（已投递未查看）数；
+   * - 最近投递：最新 5 条（候选人姓名/学号 + 岗位标题 + 状态 + 时间），供首页直接展示。
+   */
+  async dashboardFor(userId: string): Promise<Record<string, unknown>> {
+    const e = await this.prisma.enterprise.findUnique({
+      where: { userId },
+      select: { id: true, name: true },
+    });
+    if (!e) {
+      throw new ForbiddenException('当前账号没有企业资料');
+    }
+
+    const jobGroups = await this.prisma.job.groupBy({
+      by: ['status'],
+      where: { enterpriseId: e.id },
+      _count: { _all: true },
+    });
+    const jobsByStatus: Record<string, number> = {};
+    let jobsTotal = 0;
+    for (const g of jobGroups) {
+      jobsByStatus[g.status] = g._count._all;
+      jobsTotal += g._count._all;
+    }
+
+    // 收到投递口径：投递到本企业岗位且非已撤销（企业看到的候选人池）
+    const receivedWhere: Prisma.ApplicationWhereInput = {
+      job: { enterpriseId: e.id },
+      status: { not: 'WITHDRAWN' },
+    };
+    const [receivedTotal, pendingTotal, recentRows] = await this.prisma.$transaction([
+      this.prisma.application.count({ where: receivedWhere }),
+      this.prisma.application.count({
+        where: { ...receivedWhere, status: 'SUBMITTED' },
+      }),
+      this.prisma.application.findMany({
+        where: receivedWhere,
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        include: {
+          job: { select: { id: true, title: true } },
+          student: {
+            select: {
+              id: true,
+              studentNo: true,
+              user: { select: { name: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      enterpriseName: e.name,
+      jobs: { total: jobsTotal, byStatus: jobsByStatus },
+      applications: { total: receivedTotal, pending: pendingTotal },
+      recentApplications: recentRows.map((row) => ({
+        id: row.id,
+        status: row.status,
+        createdAt: row.createdAt,
+        job: { id: row.job.id, title: row.job.title },
+        student: {
+          id: row.student.id,
+          name: row.student.user.name,
+          studentNo: row.student.studentNo,
+        },
+      })),
+    };
+  }
+
   private writeAudit(entry: {
     actorId: string;
     actorRole: 'ENTERPRISE' | 'EMPLOYMENT_ADMIN';
